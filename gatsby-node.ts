@@ -183,7 +183,7 @@ export const createPages: GatsbyNode['createPages'] = async ({
     'talks'
   )) {
     talks.forEach(talk => {
-      if (!talk.paper.title) {
+      if (!talk.paper?.title) {
         console.error('Talk wrong format', talk.id)
         return
       }
