@@ -69,7 +69,7 @@ const SpeakerPage: FunctionComponent<
   const contacts = transformContacts(speaker)
 
   const talks = (speaker.talks ?? [])
-    .filter(talk => Boolean(talk.talks_id.meetup_id))
+    .filter(talk => Boolean(talk.talks_id?.meetup_id))
     .sort((talkA, talkB) => {
       return (
         new Date(talkB.talks_id.meetup_id!.date_start).valueOf() -
