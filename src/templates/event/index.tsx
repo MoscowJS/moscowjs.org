@@ -1,7 +1,8 @@
 import React, { FunctionComponent } from 'react'
 import { graphql, PageProps } from 'gatsby'
 
-import type { Meetup, WrappedWithDirectus } from '../../models'
+import type { Meetup } from '../../models'
+import type { WrappedWithDirectus } from '../../gatsby/types'
 import { Container, Footer, Header } from '../../components/layout'
 import { Event } from '../../features/events/event'
 import SEO from '../../utils/seo'

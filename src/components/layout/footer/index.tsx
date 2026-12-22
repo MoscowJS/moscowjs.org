@@ -3,10 +3,8 @@ import { Twitter, Youtube } from 'react-feather'
 import styled from 'styled-components'
 import { graphql, Link, useStaticQuery } from 'gatsby'
 
-import type {
-  Navigation as NavigationType,
-  WrappedWithDirectus,
-} from '../../../models'
+import type { Navigation as NavigationType } from '../../../models'
+import type { WrappedWithDirectus } from '../../../gatsby/types'
 import { pagePath } from '../../../utils/paths'
 import { rhythm } from '../../../utils/typography'
 import { Telegram } from '../../icons/telegram'

@@ -72,11 +72,12 @@
     "develop": "node --require dotenv/config node_modules/.bin/gatsby develop",
     "lint:prettier": "prettier . --check",
     "lint:tsc": "tsc --noEmit --skipLibCheck --incremental --pretty",
+    "lint:tsc:directus": "tsc -p tsconfig.directus.json --noEmit --pretty",
     "start": "npm run develop",
     "serve": "gatsby serve",
     "clean": "gatsby clean",
     "deploy": "npm run build:combined && gh-pages --dotfiles -d build-combined",
-    "test": "node --test scripts/combine-builds.test.mjs",
+    "test": "tsc -p tsconfig.directus.json && node --test scripts/combine-builds.test.mjs .cache/directus-build/directus/__tests__/*.test.js",
     "prepare": "npx husky"
   },
   "repository": {

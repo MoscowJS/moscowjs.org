@@ -22,7 +22,7 @@ npm run astro:dev      # astro dev with dotenv loaded — local Astro dev server
 npm run astro:build    # astro build (outputs to dist/)
 npm run astro:check    # astro check --tsconfig tsconfig.astro.json (Astro typecheck)
 npm run build:combined # gatsby build + astro build + overlay into build-combined/
-npm test               # unit tests for scripts/ (no build necessary)
+npm test               # unit tests for scripts/ and src/directus/ (no site build necessary)
 npm run serve          # serve the Gatsby production build locally
 npm run clean          # gatsby clean (clear .cache/public, fixes stale graphql/type errors)
 npm run lint:tsc       # tsc --noEmit (Gatsby TypeScript check, excludes src-astro/)
