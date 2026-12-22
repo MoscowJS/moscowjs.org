@@ -5,6 +5,7 @@ import styled from 'styled-components'
 import { rhythm } from '../../../utils/typography'
 import { Select } from '../../../components/forms'
 import { SessionContext } from '../sessionContext'
+import { QnaProvider } from '../qnaContext'
 import { QuestionForm } from '../questionForm'
 import { QuestionsList } from '../questionsList'
 import { useIsAdmin } from '../hooks/useIsAdmin'
@@ -28,7 +29,7 @@ const QnaTab = styled(Tab)`
   }
 `
 
-const QnaAsyncContainer: FunctionComponent = () => {
+const QnaAsyncContainerContent: FunctionComponent = () => {
   const [list, allTalks, loading] = useQnaList()
   const tab = useTabState()
   const isAdmin = useIsAdmin()
@@ -100,5 +101,11 @@ const QnaAsyncContainer: FunctionComponent = () => {
     </>
   )
 }
+
+const QnaAsyncContainer: FunctionComponent = () => (
+  <QnaProvider>
+    <QnaAsyncContainerContent />
+  </QnaProvider>
+)
 
 export default QnaAsyncContainer

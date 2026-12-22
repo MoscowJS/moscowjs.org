@@ -1,16 +1,14 @@
 import { useContext } from 'react'
-import { useAuthState } from 'react-firebase-hooks/auth'
 
-import { useIsAdmin } from './useIsAdmin'
 import { SessionContext } from '../sessionContext'
-import { database, auth } from '../../firebase'
+import { QnaContext } from '../qnaContext'
+import { database } from '../../firebase'
 
 export const useAdminActions = (questionId: string) => {
   const sessionId = useContext(SessionContext)
   const sessionRef = 'questions/' + sessionId
 
-  const [user] = useAuthState(auth())
-  const isAdmin = useIsAdmin()
+  const { user, isAdmin } = useContext(QnaContext)
 
   const publish = async () => {
     if (!user || !isAdmin) {

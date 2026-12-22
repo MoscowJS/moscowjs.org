@@ -1,29 +1,14 @@
-import { useContext, useEffect, useState } from 'react'
-import { useAuthState } from 'react-firebase-hooks/auth'
+import { useContext } from 'react'
 
 import { SessionContext } from '../sessionContext'
-import { database, auth } from '../../firebase'
+import { QnaContext } from '../qnaContext'
+import { database } from '../../firebase'
 
 export const useUpvote = () => {
   const sessionId = useContext(SessionContext)
   const sessionRef = 'questions/' + sessionId
 
-  const [user] = useAuthState(auth())
-  const [userVotes, setVotes] = useState<Record<string, string>>()
-
-  useEffect(() => {
-    if (!user) {
-      return
-    }
-
-    const votesRef = database().ref(`users/${user.uid}/votes`)
-    const onUpdate = (result: any) => {
-      setVotes(result.val() || {})
-    }
-    votesRef.on('value', onUpdate)
-
-    return () => votesRef.off('value', onUpdate)
-  }, [user])
+  const { user, userVotes } = useContext(QnaContext)
 
   const upvote = async (questionId: string) => {
     if (!user || !userVotes || userVotes[questionId] === questionId) {
