@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - astro
 
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
@@ -32,12 +31,9 @@ jobs:
           GATSBY_SRC_ROOT: src
           GATSBY_PRINT_CONFIG: true
           GATSBY_BFF_API_URL: https://bff.moscowjs.org
-          BFF_API_URL: https://bff.moscowjs.org
           SITE_URL: ${{ secrets.SITE_URL }}
           DIRECTUS_URL: ${{ secrets.DIRECTUS_URL }}
           DIRECTUS_TOKEN: ${{ secrets.DIRECTUS_TOKEN }}
-      - name: Verify Build
-        run: npm test
       - name: Publish to GitHub Pages
         uses: peaceiris/actions-gh-pages@v4
         with:

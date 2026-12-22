@@ -1,9 +1,8 @@
 import path from 'node:path'
 import type { GatsbyConfig } from 'gatsby'
 
-import { getGatsbyConfig } from './config'
+import { config } from './config'
 
-const config = getGatsbyConfig()
 const GATSBY_SRC_ROOT = config.gatsby.src
 
 const gatsbyConfig: GatsbyConfig = {
