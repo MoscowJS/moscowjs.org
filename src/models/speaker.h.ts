@@ -1,12 +1,6 @@
-import type { Meetup } from './meetup.h'
-import type { Paper } from './paper.h'
-import type { Talk } from './talk.h'
+import type { DirectusAsset } from './asset.h'
 
-export type Speaker<
-  TTalk extends Partial<
-    Talk<Partial<Meetup>, Partial<Speaker>, Partial<Paper>>
-  > = never
-> = {
+export type Speaker<TTalk = never, TPhoto = DirectusAsset | null> = {
   id: string
   status: string
   telegram: string
@@ -17,20 +11,7 @@ export type Speaker<
   about?: string
   github?: string
   link?: string
-  photo: {
-    id: string
-    imageFile: {
-      childImageSharp: {
-        fluid: {
-          base64: string
-          aspectRatio: number
-          src: string
-          srcSet: string
-          sizes: string
-        }
-      }
-    }
-  } | null
+  photo: TPhoto
   talks: Array<{
     talks_id: TTalk
   }>

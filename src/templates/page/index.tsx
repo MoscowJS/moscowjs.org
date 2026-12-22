@@ -1,7 +1,8 @@
 import React, { FunctionComponent } from 'react'
 import { graphql, PageProps } from 'gatsby'
 
-import type { Page as PageType, WrappedWithDirectus } from '../../models'
+import type { Page as PageType } from '../../models'
+import type { WrappedWithDirectus } from '../../gatsby/types'
 import { Container, Footer, Header, Markdown } from '../../components/layout'
 import SEO from '../../utils/seo'
 

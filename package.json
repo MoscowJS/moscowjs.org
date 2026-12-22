@@ -66,11 +66,12 @@
     "develop": "node --require dotenv/config node_modules/.bin/gatsby develop",
     "lint:prettier": "prettier . --check",
     "lint:tsc": "tsc --noEmit --skipLibCheck --incremental --pretty",
+    "lint:tsc:directus": "tsc -p tsconfig.directus.json --noEmit --pretty",
     "start": "npm run develop",
     "serve": "gatsby serve",
     "clean": "gatsby clean",
     "deploy": "gatsby build --prefix-paths && gh-pages -d public",
-    "test": "echo \"Write tests! -> https://gatsby.dev/unit-testing\" && exit 1",
+    "test": "tsc -p tsconfig.directus.json && node --test .cache/directus-build/directus/__tests__/*.test.js",
     "prepare": "npx husky"
   },
   "repository": {
