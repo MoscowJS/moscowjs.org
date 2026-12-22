@@ -9,9 +9,9 @@ import type {
   Meetup,
   Paper,
   Partner,
-  Speaker,
   Talk as TalkType,
 } from '../../../models'
+import type { GatsbySpeaker as Speaker } from '../../../gatsby/types'
 import { Markdown, Meta } from '../../../components/layout'
 import { rhythm } from '../../../utils/typography'
 import { PartnerLink } from '../../partners'

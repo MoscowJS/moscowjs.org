@@ -1,11 +1,8 @@
 import React, { FunctionComponent } from 'react'
 import { graphql, PageProps } from 'gatsby'
 
-import type {
-  Config,
-  Page as PageType,
-  WrappedWithDirectus,
-} from '../../models'
+import type { Config, Page as PageType } from '../../models'
+import type { WrappedWithDirectus } from '../../gatsby/types'
 import { Container, Footer, Header, Markdown } from '../../components/layout'
 import { transformConfig } from '../../utils/transformConfig'
 import CfpForm from '../../features/cfp'

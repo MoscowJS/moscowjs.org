@@ -1,0 +1,936 @@
+import assert from 'node:assert/strict'
+import { describe, it } from 'node:test'
+
+import { ALLOWED_PAGE_TEMPLATES } from '../../models'
+import { eventPath, pagePath, speakerPath, talkPath } from '../../utils/paths'
+import {
+  DirectusError,
+  HERO_ASSET_ID,
+  LOGO_ASSET_ID,
+  createDirectusCache,
+  createDirectusClient,
+  createDirectusLoaders,
+  getAllConfig,
+  getFooterNavigation,
+  getHeaderNavigation,
+  getHeroAsset,
+  getHomePageData,
+  getLatestMeetups,
+  getLogoAsset,
+  getMeetupById,
+  getMeetupRoutes,
+  getOrganizersAndVolunteers,
+  getPageById,
+  getPageRoutes,
+  getPersonRoutes,
+  getPublishedMeetups,
+  getPublishedMeetupsCount,
+  getQnaConfig,
+  getQnaSessionConfig,
+  getSiteChrome,
+  getSiteMetadata,
+  getSpeakerById,
+  getSpeakersList,
+  getTalkById,
+  getTalkRoutes,
+  resolveDirectusConfig,
+  type ContentLayerDataStore,
+} from '../index'
+
+const BASE_URL = 'https://cms.moscowjs.test'
+const TOKEN = 'secret-test-token'
+
+type RecordedRequest = {
+  url: URL
+  authorization: string | null
+}
+
+function createMockFetch(
+  handler: (url: URL, init?: RequestInit) => { status?: number; body: unknown }
+) {
+  const requests: RecordedRequest[] = []
+
+  const mockFetch = (async (
+    input: string | URL | Request,
+    init?: RequestInit
+  ) => {
+    const url = new URL(typeof input === 'string' ? input : input.toString())
+    const headers = new Headers(init?.headers)
+    requests.push({
+      url,
+      authorization: headers.get('Authorization'),
+    })
+
+    const { status = 200, body } = handler(url, init)
+    return new Response(JSON.stringify(body), {
+      status,
+      headers: { 'Content-Type': 'application/json' },
+    })
+  }) as typeof fetch
+
+  return { mockFetch, requests }
+}
+
+function createMockStore() {
+  const entries = new Map<
+    string,
+    { id: string; data: Record<string, unknown>; digest?: string }
+  >()
+
+  const store: ContentLayerDataStore = {
+    set(entry) {
+      entries.set(entry.id, entry)
+      return true
+    },
+    clear() {
+      entries.clear()
+    },
+    keys() {
+      return Array.from(entries.keys())
+    },
+  }
+
+  return { store, entries }
+}
+
+describe('Directus REST configuration', () => {
+  it('resolves DIRECTUS_URL and DIRECTUS_TOKEN without requiring Gatsby env vars', () => {
+    const prodConfig = resolveDirectusConfig({
+      DIRECTUS_URL: 'https://admin.moscowjs.org/',
+      DIRECTUS_TOKEN: 'my-token',
+      GITHUB_ACTIONS_PR: '0',
+    })
+
+    assert.equal(prodConfig.url, 'https://admin.moscowjs.org')
+    assert.equal(prodConfig.token, 'my-token')
+    assert.equal(prodConfig.isBuildMode, true)
+
+    const prConfig = resolveDirectusConfig({
+      DIRECTUS_URL: 'https://admin.moscowjs.org',
+      DIRECTUS_TOKEN: 'my-token',
+      GITHUB_ACTIONS_PR: '1',
+    })
+    assert.equal(prConfig.isBuildMode, false)
+  })
+
+  it('throws clear errors when DIRECTUS_URL or DIRECTUS_TOKEN is missing', () => {
+    assert.throws(
+      () => resolveDirectusConfig({ DIRECTUS_TOKEN: 'tok' }),
+      /DIRECTUS_URL is required/
+    )
+    assert.throws(
+      () => resolveDirectusConfig({ DIRECTUS_URL: BASE_URL }),
+      /DIRECTUS_TOKEN is required/
+    )
+  })
+})
+
+describe('isBuildMode pagination parity', () => {
+  const totalPersons = 25
+  const totalTalks = 25
+  const totalMeetups = 25
+  const totalPages = 23
+
+  const personsData = Array.from({ length: totalPersons }, (_, i) => ({
+    id: `p-${i + 1}`,
+    name: `Спикер ${i + 1}`,
+  }))
+  const talksData = Array.from({ length: totalTalks }, (_, i) => ({
+    id: `t-${i + 1}`,
+    paper: i === 2 ? null : { title: `Доклад ${i + 1}` },
+  }))
+  const meetupsData = Array.from({ length: totalMeetups }, (_, i) => ({
+    id: `m-${i + 1}`,
+    slug: `moscowjs-${i + 1}`,
+    title: `MoscowJS ${i + 1}`,
+  }))
+  const pagesData = Array.from({ length: totalPages }, (_, i) => ({
+    id: `pg-${i + 1}`,
+    slug: `page-${i + 1}`,
+    template: ALLOWED_PAGE_TEMPLATES[i % ALLOWED_PAGE_TEMPLATES.length],
+    status: 'published',
+  }))
+
+  function makePaginatedMock() {
+    return createMockFetch(url => {
+      const limit = Number(url.searchParams.get('limit') ?? '100')
+      const offset = Number(url.searchParams.get('offset') ?? '0')
+      const slice = <T>(arr: T[]) => arr.slice(offset, offset + limit)
+
+      if (url.pathname === '/items/persons') {
+        return { body: { data: slice(personsData) } }
+      }
+      if (url.pathname === '/items/talks') {
+        return { body: { data: slice(talksData) } }
+      }
+      if (url.pathname === '/items/meetups') {
+        return { body: { data: slice(meetupsData) } }
+      }
+      if (url.pathname === '/items/pages') {
+        return { body: { data: slice(pagesData) } }
+      }
+      return { status: 404, body: { errors: [{ message: 'Not found' }] } }
+    })
+  }
+
+  it('caps persons, talks, and meetups at 1 page of 10 when GITHUB_ACTIONS_PR=1 while fetching all published pages', async () => {
+    const { mockFetch, requests } = makePaginatedMock()
+    const client = createDirectusClient({
+      url: BASE_URL,
+      token: TOKEN,
+      isBuildMode: false,
+      fetch: mockFetch,
+    })
+    const cache = createDirectusCache()
+
+    const [persons, talks, meetups, pages] = await Promise.all([
+      getPersonRoutes(client, cache),
+      getTalkRoutes(client, cache),
+      getMeetupRoutes(client, cache),
+      getPageRoutes(client, cache),
+    ])
+
+    assert.equal(persons.length, 10)
+    // 10 fetched, index 2 has null paper so 9 valid talk routes
+    assert.equal(talks.length, 9)
+    assert.equal(meetups.length, 10)
+    // pages always paginates regardless of PR mode (23 items across 3 pages of 10)
+    assert.equal(pages.length, totalPages)
+
+    const personReqs = requests.filter(r => r.url.pathname === '/items/persons')
+    const pageReqs = requests.filter(r => r.url.pathname === '/items/pages')
+    assert.equal(personReqs.length, 1)
+    assert.equal(personReqs[0].url.searchParams.get('limit'), '10')
+    assert.equal(pageReqs.length, 3)
+
+    // Verify pages filter includes all 6 allowed templates and published status
+    const pagesFilter = JSON.parse(
+      pageReqs[0].url.searchParams.get('filter') ?? '{}'
+    )
+    assert.deepEqual(pagesFilter, {
+      _and: [
+        { template: { _in: [...ALLOWED_PAGE_TEMPLATES] } },
+        { status: { _eq: 'published' } },
+      ],
+    })
+
+    // Verify URL parity with src/utils/paths.ts
+    assert.equal(persons[0].path, speakerPath('Спикер 1'))
+    assert.equal(talks[0].path, talkPath('Доклад 1'))
+    assert.equal(meetups[0].path, eventPath('moscowjs-1'))
+    assert.equal(pages[0].path, pagePath('page-1'))
+  })
+
+  it('paginates with limit=100 across all pages when GITHUB_ACTIONS_PR=0 (build mode)', async () => {
+    const largePersons = Array.from({ length: 125 }, (_, i) => ({
+      id: `p-${i + 1}`,
+      name: `Speaker ${i + 1}`,
+    }))
+
+    const { mockFetch, requests } = createMockFetch(url => {
+      const limit = Number(url.searchParams.get('limit') ?? '100')
+      const offset = Number(url.searchParams.get('offset') ?? '0')
+      if (url.pathname === '/items/persons') {
+        return {
+          body: { data: largePersons.slice(offset, offset + limit) },
+        }
+      }
+      return { body: { data: [] } }
+    })
+
+    const client = createDirectusClient({
+      url: BASE_URL,
+      token: TOKEN,
+      isBuildMode: true,
+      fetch: mockFetch,
+    })
+
+    const persons = await getPersonRoutes(client, createDirectusCache())
+    assert.equal(persons.length, 125)
+    assert.equal(requests.length, 2)
+    assert.equal(requests[0].url.searchParams.get('limit'), '100')
+    assert.equal(requests[0].url.searchParams.get('offset'), '0')
+    assert.equal(requests[1].url.searchParams.get('limit'), '100')
+    assert.equal(requests[1].url.searchParams.get('offset'), '100')
+    assert.equal(requests[0].authorization, `Bearer ${TOKEN}`)
+  })
+})
+
+describe('Data parity across all 14 Gatsby queries, assets, and site chrome', () => {
+  function makeFullFixtureMock() {
+    return createMockFetch(url => {
+      if (url.pathname === `/files/${HERO_ASSET_ID}`) {
+        return {
+          body: {
+            data: {
+              id: HERO_ASSET_ID,
+              filename_download: 'hero.jpg',
+              title: 'Hero Background',
+              type: 'image/jpeg',
+              width: 2560,
+              height: 800,
+              description: 'MoscowJS hero',
+              filesize: '123456',
+            },
+          },
+        }
+      }
+
+      if (url.pathname === `/files/${LOGO_ASSET_ID}`) {
+        return {
+          body: {
+            data: {
+              id: LOGO_ASSET_ID,
+              filename_download: 'logo.png',
+              title: 'MoscowJS Logo',
+              type: 'image/png',
+              width: 120,
+              height: 120,
+              filesize: 4200,
+            },
+          },
+        }
+      }
+
+      if (
+        url.pathname === '/items/meetups' &&
+        url.searchParams.get('aggregate[count]') === 'id'
+      ) {
+        return {
+          body: { data: [{ count: { id: '73' } }] },
+        }
+      }
+
+      if (url.pathname === '/items/meetups') {
+        const limit = Number(url.searchParams.get('limit') ?? '-1')
+        const items = Array.from({ length: 8 }, (_, idx) => ({
+          id: `meetup-${idx + 1}`,
+          title: `MoscowJS ${73 - idx}`,
+          type: 'offline',
+          address: 'Москва',
+          status: idx === 0 ? 'подготовка' : 'завершен',
+          date_start: `2026-0${8 - idx}-15T19:00:00`,
+          date_end: `2026-0${8 - idx}-15T22:00:00`,
+          slug: `moscowjs-${73 - idx}`,
+          announcement_short: 'Short',
+          announcement_long: 'Long',
+          talks: [{ id: `talk-${idx + 1}`, company: 'Acme' }],
+          venue: { id: 'v-1', name: 'Office', slug: 'office' },
+          companies: [
+            { companies_id: { id: 'c-1', name: 'Acme', slug: 'acme' } },
+          ],
+          partners: [
+            {
+              partners_id: {
+                id: 'pt-1',
+                name: 'Partner',
+                link: 'https://partner.test',
+                description: 'Desc',
+              },
+            },
+          ],
+        }))
+        return { body: { data: limit > 0 ? items.slice(0, limit) : items } }
+      }
+
+      if (url.pathname === '/items/meetups/meetup-1') {
+        return {
+          body: {
+            data: {
+              id: 'meetup-1',
+              title: 'MoscowJS 73',
+              type: 'offline',
+              address: 'Москва',
+              status: 'подготовка',
+              date_start: '2026-08-15T19:00:00',
+              date_end: '2026-08-15T22:00:00',
+              timetable: true,
+              slug: 'moscowjs-73',
+              announcement_short: 'Short',
+              announcement_long: 'Long',
+              talks: [
+                {
+                  id: 'talk-1',
+                  company: 'Acme',
+                  scene: 'main',
+                  start_time: '19:30',
+                  slides_url: 'https://slides.test',
+                  record: 'https://video.test',
+                  paper: {
+                    id: 'paper-1',
+                    title: 'Astro Migration',
+                    theses: 'Details',
+                  },
+                  speakers: [
+                    {
+                      persons_id: {
+                        id: 'person-1',
+                        name: 'Иван Иванов',
+                        photo: {
+                          id: 'photo-1',
+                          filename_download: 'ivan.jpg',
+                          type: 'image/jpeg',
+                          width: 400,
+                          height: 400,
+                        },
+                        talks: [
+                          {
+                            talks_id: {
+                              id: 'talk-1',
+                              company: 'Acme',
+                              paper: { title: 'Astro Migration' },
+                            },
+                          },
+                        ],
+                      },
+                    },
+                  ],
+                },
+              ],
+              venue: { id: 'v-1', name: 'Office', slug: 'office' },
+              companies: [],
+              partners: [],
+            },
+          },
+        }
+      }
+
+      if (url.pathname === '/items/persons') {
+        const filter = JSON.parse(url.searchParams.get('filter') ?? '{}')
+        if (filter?.role?._in) {
+          return {
+            body: {
+              data: [
+                {
+                  id: 'org-1',
+                  name: 'Анна Смирнова',
+                  role: 'organizer',
+                  about: 'Org',
+                  email: 'anna@moscowjs.org',
+                  telegram: 'anna',
+                  photo: {
+                    id: 'photo-org-1',
+                    width: 300,
+                    height: 300,
+                    type: 'image/jpeg',
+                  },
+                },
+              ],
+            },
+          }
+        }
+        return {
+          body: {
+            data: [
+              {
+                id: 'person-1',
+                name: 'Иван Иванов',
+                photo: {
+                  id: 'photo-1',
+                  width: 400,
+                  height: 400,
+                  type: 'image/jpeg',
+                },
+                talks: [{ talks_id: { company: 'Acme' } }],
+              },
+            ],
+          },
+        }
+      }
+
+      if (url.pathname === '/items/persons/person-1') {
+        return {
+          body: {
+            data: {
+              id: 'person-1',
+              status: 'published',
+              telegram: 'ivan',
+              name: 'Иван Иванов',
+              role: 'speaker',
+              email: 'ivan@test.dev',
+              photo: 'photo-1',
+              talks: [
+                {
+                  talks_id: {
+                    id: 'talk-1',
+                    paper: {
+                      id: 'paper-1',
+                      title: 'Astro Migration',
+                      theses: 'Details',
+                    },
+                    meetup_id: {
+                      id: 'meetup-1',
+                      slug: 'moscowjs-73',
+                      title: 'MoscowJS 73',
+                      date_start: '2026-08-15T19:00:00',
+                    },
+                  },
+                },
+              ],
+            },
+          },
+        }
+      }
+
+      if (url.pathname === '/items/talks/talk-1') {
+        return {
+          body: {
+            data: {
+              id: 'talk-1',
+              paper: {
+                id: 'paper-1',
+                title: 'Astro Migration',
+                theses: 'Details',
+              },
+              slides_url: 'https://slides.test',
+              record: 'https://video.test',
+              type: 'regular',
+              publish: 'published',
+              company: 'Acme',
+              scene: 'main',
+              speakers: [
+                {
+                  persons_id: {
+                    id: 'person-1',
+                    name: 'Иван Иванов',
+                    photo: { id: 'photo-1', width: 400, height: 400 },
+                    talks: [{ talks_id: { company: 'Acme' } }],
+                  },
+                },
+              ],
+              meetup_id: {
+                id: 'meetup-1',
+                slug: 'moscowjs-73',
+                title: 'MoscowJS 73',
+                date_start: '2026-08-15T19:00:00',
+              },
+            },
+          },
+        }
+      }
+
+      if (url.pathname === '/items/pages/page-1') {
+        return {
+          body: {
+            data: {
+              id: 'page-1',
+              title: 'О нас',
+              slug: 'about',
+              status: 'published',
+              content: '# MoscowJS',
+              template: 'page',
+              date_created: '2025-01-01T00:00:00Z',
+            },
+          },
+        }
+      }
+
+      if (url.pathname === '/items/pages') {
+        return {
+          body: {
+            data: [
+              {
+                id: 'page-1',
+                title: 'О нас',
+                slug: 'about',
+                status: 'published',
+                content: '# MoscowJS',
+                template: 'page',
+                date_created: '2025-01-01T00:00:00Z',
+              },
+            ],
+          },
+        }
+      }
+
+      if (url.pathname === '/items/navigation') {
+        const filter = JSON.parse(url.searchParams.get('filter') ?? '{}')
+        const allNav = [
+          {
+            id: 'nav-1',
+            status: 'published',
+            title: 'Мероприятия',
+            navigation: 'header',
+            order: 1,
+            slug: ['events'],
+            customUrl: '',
+          },
+          {
+            id: 'nav-2',
+            status: 'published',
+            title: 'Telegram',
+            navigation: 'header',
+            order: 2,
+            slug: [],
+            customUrl: 'https://t.me/moscowjs',
+          },
+          {
+            id: 'nav-3',
+            status: 'published',
+            title: 'Кодекс поведения',
+            navigation: 'footer-left',
+            order: 1,
+            slug: ['coc'],
+            customUrl: '',
+          },
+        ]
+        const placement = filter?.navigation?._eq
+        return {
+          body: {
+            data: placement
+              ? allNav.filter(n => n.navigation === placement)
+              : allNav,
+          },
+        }
+      }
+
+      if (url.pathname === '/items/config') {
+        const filter = JSON.parse(url.searchParams.get('filter') ?? '{}')
+        const allConfig = [
+          { name: 'title', value: 'MoscowJS', type: 'meta' },
+          { name: 'description', value: 'JS meetup', type: 'meta' },
+          { name: 'author', value: '@moscowjs', type: 'meta' },
+          { name: 'session', value: 'mjs73', type: 'qna' },
+          { name: 'cfpform', value: 'directus', type: 'qna' },
+        ]
+        const typeFilter = filter?.type?._eq
+        return {
+          body: {
+            data: typeFilter
+              ? allConfig.filter(c => c.type === typeFilter)
+              : allConfig,
+          },
+        }
+      }
+
+      return { status: 404, body: { errors: [{ message: 'Not found' }] } }
+    })
+  }
+
+  it('matches home page meetups_aggregated, latest 6 meetups, and hero asset', async () => {
+    const { mockFetch, requests } = makeFullFixtureMock()
+    const client = createDirectusClient({
+      url: BASE_URL,
+      token: TOKEN,
+      isBuildMode: true,
+      fetch: mockFetch,
+    })
+    const cache = createDirectusCache()
+
+    const home = await getHomePageData(client, cache)
+    assert.equal(home.totalCount, 73)
+    assert.equal(home.meetups.length, 6)
+    assert.equal(home.latestEvent?.id, 'meetup-1')
+    assert.equal(home.otherEvents.length, 5)
+    assert.equal(home.heroAsset.id, HERO_ASSET_ID)
+    assert.equal(home.heroAsset.url, `${BASE_URL}/assets/${HERO_ASSET_ID}`)
+    assert.equal(home.heroAsset.width, 2560)
+    assert.equal(home.heroAsset.height, 800)
+    assert.equal(home.heroAsset.filesize, 123456)
+    assert.ok(!home.heroAsset.url.includes(TOKEN))
+
+    // Subsequent calls hit build cache (no additional HTTP requests)
+    const beforeCount = requests.length
+    assert.equal(await getPublishedMeetupsCount(client, cache), 73)
+    assert.equal((await getLatestMeetups(client, 6, cache)).length, 6)
+    assert.equal(requests.length, beforeCount)
+  })
+
+  it('translates nested speakers filter/deep/sort, contacts role filter, and detail queries with DirectusAsset photos', async () => {
+    const { mockFetch, requests } = makeFullFixtureMock()
+    const client = createDirectusClient({
+      url: BASE_URL,
+      token: TOKEN,
+      isBuildMode: true,
+      fetch: mockFetch,
+    })
+    const cache = createDirectusCache()
+
+    const [
+      speakers,
+      speaker,
+      contacts,
+      meetups,
+      meetup,
+      talk,
+      page,
+      allConfig,
+      qnaConfig,
+    ] = await Promise.all([
+      getSpeakersList(client, cache),
+      getSpeakerById(client, 'person-1', cache),
+      getOrganizersAndVolunteers(client, cache),
+      getPublishedMeetups(client, cache),
+      getMeetupById(client, 'meetup-1', cache),
+      getTalkById(client, 'talk-1', cache),
+      getPageById(client, 'page-1', cache),
+      getAllConfig(client, cache),
+      getQnaConfig(client, cache),
+    ])
+
+    // Verify speakers query params match src/templates/speakers/index.tsx
+    const speakersReq = requests.find(
+      r =>
+        r.url.pathname === '/items/persons' &&
+        r.url.searchParams.get('sort') ===
+          '-talks.talks_id.meetup_id.date_start'
+    )
+    assert.ok(speakersReq)
+    assert.equal(speakersReq.url.searchParams.get('limit'), '-1')
+    assert.deepEqual(
+      JSON.parse(speakersReq.url.searchParams.get('filter') ?? '{}'),
+      { talks: { talks_id: { meetup_id: { publish: { _eq: true } } } } }
+    )
+    assert.deepEqual(
+      JSON.parse(speakersReq.url.searchParams.get('deep') ?? '{}'),
+      {
+        talks: {
+          _filter: { talks_id: { meetup_id: { id: { _nnull: true } } } },
+        },
+      }
+    )
+    assert.equal(speakers[0].photo?.id, 'photo-1')
+    assert.equal(speakers[0].photo?.url, `${BASE_URL}/assets/photo-1`)
+
+    // Verify contacts role filter matches src/templates/contacts/index.tsx
+    const contactsReq = requests.find(
+      r =>
+        r.url.pathname === '/items/persons' &&
+        r.url.searchParams.get('sort') === 'name'
+    )
+    assert.ok(contactsReq)
+    assert.equal(contactsReq.url.searchParams.get('limit'), '-1')
+    assert.deepEqual(
+      JSON.parse(contactsReq.url.searchParams.get('filter') ?? '{}'),
+      { role: { _in: ['organizer', 'alumni_organizer', 'volunteer'] } }
+    )
+    assert.equal(contacts[0].photo?.url, `${BASE_URL}/assets/photo-org-1`)
+
+    // Verify speaker detail normalizes string photo ID into DirectusAsset
+    assert.equal(speaker.photo?.id, 'photo-1')
+    assert.equal(speaker.photo?.url, `${BASE_URL}/assets/photo-1`)
+
+    // Verify meetup & talk detail nested speaker photo normalization
+    assert.equal(meetups.length, 8)
+    assert.equal(
+      meetup.talks[0].speakers[0].persons_id.photo?.url,
+      `${BASE_URL}/assets/photo-1`
+    )
+    assert.equal(
+      talk.speakers[0].persons_id.photo?.url,
+      `${BASE_URL}/assets/photo-1`
+    )
+    assert.equal(page.slug, 'about')
+    assert.equal(allConfig.length, 5)
+    assert.equal(qnaConfig.length, 2)
+  })
+
+  it('caches shared site chrome getters (header, footer-left, config, hero, logo)', async () => {
+    const { mockFetch, requests } = makeFullFixtureMock()
+    const client = createDirectusClient({
+      url: BASE_URL,
+      token: TOKEN,
+      isBuildMode: true,
+      fetch: mockFetch,
+    })
+    const cache = createDirectusCache()
+
+    const chrome = await getSiteChrome(client, cache)
+    assert.equal(chrome.headerNavigation.length, 2)
+    assert.equal(chrome.headerNavigation[0].url, '/events/')
+    assert.equal(chrome.headerNavigation[0].external, false)
+    assert.equal(chrome.headerNavigation[1].url, 'https://t.me/moscowjs')
+    assert.equal(chrome.headerNavigation[1].external, true)
+
+    assert.equal(chrome.footerNavigation.length, 1)
+    assert.equal(chrome.footerNavigation[0].url, '/coc/')
+    assert.equal(chrome.metadata.title, 'MoscowJS')
+    assert.equal(chrome.metadata.author, '@moscowjs')
+    assert.equal(chrome.heroAsset.id, HERO_ASSET_ID)
+    assert.equal(chrome.logoAsset.id, LOGO_ASSET_ID)
+    assert.equal(chrome.logoAsset.url, `${BASE_URL}/assets/${LOGO_ASSET_ID}`)
+
+    const requestCountAfterFirstLoad = requests.length
+
+    // Calling individual getters again should reuse cache without extra fetches
+    await Promise.all([
+      getHeaderNavigation(client, cache),
+      getFooterNavigation(client, cache),
+      getSiteMetadata(client, cache),
+      getHeroAsset(client, cache),
+      getLogoAsset(client, cache),
+    ])
+    assert.equal(requests.length, requestCountAfterFirstLoad)
+
+    const qna = await getQnaSessionConfig(client, cache)
+    assert.equal(qna.session, 'mjs73')
+    assert.equal(qna.cfpform, 'directus')
+  })
+
+  it('loads all 6 collections and hardcoded assets via Astro Content Layer loaders', async () => {
+    const { mockFetch, requests } = makeFullFixtureMock()
+    const client = createDirectusClient({
+      url: BASE_URL,
+      token: TOKEN,
+      isBuildMode: true,
+      fetch: mockFetch,
+    })
+    const cache = createDirectusCache()
+    const loaders = createDirectusLoaders({ client, cache })
+
+    const stores = {
+      persons: createMockStore(),
+      talks: createMockStore(),
+      meetups: createMockStore(),
+      pages: createMockStore(),
+      navigation: createMockStore(),
+      config: createMockStore(),
+      assets: createMockStore(),
+    }
+
+    // Add talks list endpoint support for loader
+    const { mockFetch: loaderFetch } = createMockFetch(url => {
+      if (url.pathname === '/items/talks') {
+        return {
+          body: {
+            data: [
+              {
+                id: 'talk-1',
+                paper: { id: 'paper-1', title: 'Astro Migration', theses: '' },
+                speakers: [
+                  {
+                    persons_id: {
+                      id: 'person-1',
+                      name: 'Иван Иванов',
+                      photo: { id: 'photo-1', width: 400, height: 400 },
+                      talks: [],
+                    },
+                  },
+                ],
+                meetup_id: {
+                  id: 'meetup-1',
+                  slug: 'moscowjs-73',
+                  title: 'MoscowJS 73',
+                  date_start: '2026-08-15T19:00:00',
+                },
+              },
+            ],
+          },
+        }
+      }
+      return {
+        body: { data: [] },
+      }
+    })
+
+    // Run persons, meetups, pages, navigation, config, assets against full fixture mock
+    await Promise.all([
+      loaders.persons.load({
+        collection: 'persons',
+        store: stores.persons.store,
+      }),
+      loaders.meetups.load({
+        collection: 'meetups',
+        store: stores.meetups.store,
+      }),
+      loaders.pages.load({ collection: 'pages', store: stores.pages.store }),
+      loaders.navigation.load({
+        collection: 'navigation',
+        store: stores.navigation.store,
+      }),
+      loaders.config.load({ collection: 'config', store: stores.config.store }),
+      loaders.assets.load({ collection: 'assets', store: stores.assets.store }),
+    ])
+
+    // Run talks loader with talks list fixture
+    const talksLoaders = createDirectusLoaders({
+      client: createDirectusClient({
+        url: BASE_URL,
+        token: TOKEN,
+        isBuildMode: true,
+        fetch: loaderFetch,
+      }),
+      cache: createDirectusCache(),
+    })
+    await talksLoaders.talks.load({
+      collection: 'talks',
+      store: stores.talks.store,
+    })
+
+    assert.equal(stores.persons.entries.size, 1)
+    assert.equal(
+      stores.persons.entries.get('person-1')?.data['path'],
+      speakerPath('Иван Иванов')
+    )
+    assert.ok(stores.persons.entries.get('person-1')?.digest)
+
+    assert.equal(stores.talks.entries.size, 1)
+    assert.equal(
+      stores.talks.entries.get('talk-1')?.data['path'],
+      talkPath('Astro Migration')
+    )
+
+    assert.equal(stores.meetups.entries.size, 8)
+    assert.equal(
+      stores.meetups.entries.get('meetup-1')?.data['path'],
+      eventPath('moscowjs-73')
+    )
+
+    assert.equal(stores.pages.entries.size, 1)
+    assert.equal(stores.pages.entries.get('page-1')?.data['path'], '/about/')
+
+    assert.equal(stores.navigation.entries.size, 3)
+    assert.equal(stores.config.entries.size, 5)
+    assert.equal(stores.assets.entries.size, 2)
+    assert.ok(stores.assets.entries.has(HERO_ASSET_ID))
+    assert.ok(stores.assets.entries.has(LOGO_ASSET_ID))
+
+    // Calling loader a second time hits build cache without extra network requests
+    const countBeforeReload = requests.length
+    await loaders.pages.load({ collection: 'pages', store: stores.pages.store })
+    await loaders.assets.load({
+      collection: 'assets',
+      store: stores.assets.store,
+    })
+    assert.equal(requests.length, countBeforeReload)
+  })
+
+  it('surfaces DirectusError on API failure and does not cache rejected promises', async () => {
+    let attempts = 0
+    const { mockFetch } = createMockFetch(() => {
+      attempts += 1
+      if (attempts === 1) {
+        return {
+          status: 403,
+          body: { errors: [{ message: 'Invalid token' }] },
+        }
+      }
+      return {
+        body: { data: [{ name: 'title', value: 'MoscowJS', type: 'meta' }] },
+      }
+    })
+
+    const client = createDirectusClient({
+      url: BASE_URL,
+      token: TOKEN,
+      isBuildMode: true,
+      fetch: mockFetch,
+    })
+    const cache = createDirectusCache()
+
+    await assert.rejects(
+      () => getAllConfig(client, cache),
+      (err: unknown) => {
+        assert.ok(err instanceof DirectusError)
+        assert.equal(err.status, 403)
+        assert.match(err.message, /Invalid token/)
+        return true
+      }
+    )
+
+    // Cache entry was evicted on error, so retry succeeds
+    const config = await getAllConfig(client, cache)
+    assert.equal(config.length, 1)
+    assert.equal(attempts, 2)
+  })
+})

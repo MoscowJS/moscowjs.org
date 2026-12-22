@@ -11,14 +11,8 @@ import {
   qnaTalkPath,
 } from './src/utils/paths'
 import { allTalks } from './src/features/qna/talks'
-import type {
-  Page,
-  Paper,
-  Speaker,
-  Talk,
-  Meetup,
-  WrappedWithDirectus,
-} from './src/models'
+import type { Page, Paper, Speaker, Talk, Meetup } from './src/models'
+import type { WrappedWithDirectus } from './src/gatsby/types'
 
 const FETCH_GRAPHQL_QUERY_LIMIT = config.isBuildMode ? 100 : 10
 

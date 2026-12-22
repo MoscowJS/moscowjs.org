@@ -4,13 +4,11 @@ import Img from 'gatsby-image'
 import { UserX } from 'react-feather'
 
 import SEO from '../../utils/seo'
+import type { Meetup, Paper, Talk as TalkType } from '../../models'
 import type {
+  GatsbySpeaker as Speaker,
   WrappedWithDirectus,
-  Speaker,
-  Meetup,
-  Paper,
-  Talk as TalkType,
-} from '../../models'
+} from '../../gatsby/types'
 import {
   Container,
   Footer,
