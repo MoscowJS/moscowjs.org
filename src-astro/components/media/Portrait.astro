@@ -1,0 +1,73 @@
+---
+import { Image } from 'astro:assets'
+
+import { PORTRAIT_IMAGE_OPTIONS } from '../../../src/directus'
+import { type DirectusAssetRef, resolveDirectusAssetUrl } from '../../lib/media'
+
+export interface Props {
+  photo: DirectusAssetRef | null | undefined
+  alt: string
+  class?: string
+  directusUrl?: string
+}
+
+const { photo, alt, class: className, directusUrl } = Astro.props
+
+const imageUrl = photo ? resolveDirectusAssetUrl(photo, directusUrl) : null
+---
+
+{
+  imageUrl ? (
+    <Image
+      src={imageUrl}
+      alt={alt}
+      width={PORTRAIT_IMAGE_OPTIONS.width}
+      height={PORTRAIT_IMAGE_OPTIONS.height}
+      fit={PORTRAIT_IMAGE_OPTIONS.fit}
+      position={PORTRAIT_IMAGE_OPTIONS.position}
+      format={PORTRAIT_IMAGE_OPTIONS.format}
+      quality={PORTRAIT_IMAGE_OPTIONS.quality}
+      loading="lazy"
+      decoding="async"
+      class:list={['portrait-image', className]}
+    />
+  ) : (
+    <div class:list={['portrait-fallback', className]} aria-hidden="true">
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="100%"
+        height="100%"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        data-fallback="user-x"
+      >
+        <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+        <circle cx="8.5" cy="7" r="4" />
+        <line x1="18" y1="8" x2="23" y2="13" />
+        <line x1="23" y1="8" x2="18" y2="13" />
+      </svg>
+    </div>
+  )
+}
+
+<style>
+  .portrait-image {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1 / 1;
+    display: block;
+    object-fit: cover;
+    object-position: center;
+    filter: grayscale(100%);
+  }
+
+  .portrait-fallback {
+    line-height: 0;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+  }
+</style>

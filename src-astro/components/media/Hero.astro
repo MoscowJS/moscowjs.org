@@ -1,0 +1,85 @@
+---
+import { Image } from 'astro:assets'
+
+import { HERO_ASSET_ID, HERO_IMAGE_OPTIONS } from '../../../src/directus'
+import { type DirectusAssetRef, resolveDirectusAssetUrl } from '../../lib/media'
+
+export interface Props {
+  asset?: DirectusAssetRef | null
+  height?: string
+  alt?: string
+  directusUrl?: string
+}
+
+const {
+  asset = HERO_ASSET_ID,
+  height = '800px',
+  alt = '',
+  directusUrl,
+} = Astro.props
+
+const imageUrl = asset ? resolveDirectusAssetUrl(asset, directusUrl) : null
+---
+
+<article class="hero-background" style={`--hero-height: ${height};`}>
+  <div class="hero-image" aria-hidden="true">
+    {
+      imageUrl && (
+        <Image
+          src={imageUrl}
+          alt={alt}
+          width={HERO_IMAGE_OPTIONS.width}
+          height={HERO_IMAGE_OPTIONS.height}
+          fit={HERO_IMAGE_OPTIONS.fit}
+          position={HERO_IMAGE_OPTIONS.position}
+          format={HERO_IMAGE_OPTIONS.format}
+          loading="eager"
+          decoding="async"
+          class="hero-img"
+        />
+      )
+    }
+  </div>
+  <div class="hero-backdrop">
+    <slot />
+  </div>
+</article>
+
+<style>
+  .hero-background {
+    min-height: var(--hero-height, 800px);
+    margin-bottom: 1.5rem;
+    position: relative;
+
+    /* Hero is always dark */
+    --color-text: var(--color-text-white, #fff);
+    --color-links: var(--color-primary, #f7df1f);
+    color: var(--color-text);
+  }
+
+  .hero-image {
+    width: 100%;
+    height: 100%;
+    position: absolute;
+    top: 0;
+    left: 0;
+    overflow: hidden;
+  }
+
+  .hero-img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+    object-position: 50% 50%;
+    filter: grayscale(100%);
+  }
+
+  .hero-backdrop {
+    min-height: var(--hero-height, 800px);
+    backdrop-filter: blur(4px) brightness(0.3);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+</style>

@@ -77,7 +77,7 @@
     "serve": "gatsby serve",
     "clean": "gatsby clean",
     "deploy": "npm run build:combined && gh-pages --dotfiles -d build-combined",
-    "test": "tsc -p tsconfig.directus.json && node --test scripts/combine-builds.test.mjs .cache/directus-build/directus/__tests__/*.test.js",
+    "test": "tsc -p tsconfig.directus.json && node --test scripts/combine-builds.test.mjs scripts/astro-media.test.mjs .cache/directus-build/directus/__tests__/*.test.js",
     "prepare": "npx husky"
   },
   "repository": {

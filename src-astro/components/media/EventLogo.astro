@@ -1,0 +1,64 @@
+---
+import logo from '../../../src/static/logo.png'
+import starry from '../../../src/static/starry_background.png'
+
+const SIZES: Record<string, string> = {
+  xxxs: '1.8rem',
+  xxs: '2.25rem',
+  xs: '3rem',
+  s: '6rem',
+  m: '9rem',
+  l: '12rem',
+  xl: '15rem',
+  xxl: '18rem',
+}
+
+export interface Props {
+  size?: string
+  title: string
+}
+
+const { size = 'xs', title } = Astro.props
+
+const resolvedSize = SIZES[size] || size
+const number = title.match(/\d+/)?.[0]
+const backgroundSrc = number ? starry.src : logo.src
+const fontDivisor = number && number.length > 2 ? '2' : '1.7'
+---
+
+<div
+  class="event-logo-background"
+  style={`--logo-size: ${resolvedSize}; background-image: url(${backgroundSrc});`}
+>
+  {
+    number && (
+      <span
+        class="event-logo-number"
+        style={`font-size: calc(var(--logo-size) / ${fontDivisor});`}
+      >
+        {number}
+      </span>
+    )
+  }
+</div>
+
+<style>
+  .event-logo-background {
+    display: inline-block;
+    height: var(--logo-size);
+    width: var(--logo-size);
+    background-size: cover;
+    position: relative;
+  }
+
+  .event-logo-number {
+    display: inline-block;
+    line-height: 1;
+    font-weight: 700;
+    color: black;
+    user-select: none;
+    position: absolute;
+    bottom: 0;
+    right: calc(var(--logo-size) / 30);
+  }
+</style>
