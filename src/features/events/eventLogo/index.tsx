@@ -5,6 +5,12 @@ import logo from '../../../static/logo.png'
 import starry from '../../../static/starry_background.png'
 import { getSize } from '../../../utils/typography'
 
+const resolveAssetSrc = (asset: string | { src: string }): string =>
+  typeof asset === 'string' ? asset : asset.src
+
+const logoSrc = resolveAssetSrc(logo)
+const starrySrc = resolveAssetSrc(starry)
+
 const Number = styled.span<{
   size: string
   number: string
@@ -31,7 +37,7 @@ const Background = styled.div<{
   display: inline-block;
   height: ${({ size }) => getSize(size)};
   width: ${({ size }) => getSize(size)};
-  background: url(${({ number }) => (number ? starry : logo)});
+  background: url(${({ number }) => (number ? starrySrc : logoSrc)});
   background-size: cover;
   position: relative;
 `

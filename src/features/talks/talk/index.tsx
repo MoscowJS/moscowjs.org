@@ -1,5 +1,4 @@
 import React, { FunctionComponent } from 'react'
-import { Link } from 'gatsby'
 import styled from 'styled-components'
 
 import type { Meetup, Paper, Speaker, Talk as TalkType } from '../../../models'
@@ -32,13 +31,13 @@ const TalkDescription: FunctionComponent<{
   return (
     <>
       <Item.Meta>
-        <Link to={eventPath(event.slug)}>{event.title}</Link>,{' '}
+        <a href={eventPath(event.slug)}>{event.title}</a>,{' '}
         <time dateTime={event.date_start}>
           {new Date(event.date_start).toLocaleDateString()}
         </time>
       </Item.Meta>
       <Item.Header as={tag}>
-        <Link to={talkPath(talk.paper.title)}>{talk.paper.title}</Link>
+        <a href={talkPath(talk.paper.title)}>{talk.paper.title}</a>
       </Item.Header>
       <Markdown>{talk.paper.theses}</Markdown>
       <p>

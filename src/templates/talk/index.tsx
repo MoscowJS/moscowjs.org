@@ -1,21 +1,25 @@
 import React, { FunctionComponent } from 'react'
-import { graphql, PageProps } from 'gatsby'
 
-import SEO from '../../utils/seo'
-import type {
-  Paper,
-  Meetup,
-  Speaker,
-  Talk as TalkType,
-  WrappedWithDirectus,
-} from '../../models'
+import type { Meetup, Navigation } from '../../models'
+import type { DetailedTalk } from '../../utils/directus'
 import { Container, Header, Footer } from '../../components/layout'
 import { Talk } from '../../features/talks/talk'
 
-const TalkPage: FunctionComponent<
-  PageProps<WrappedWithDirectus<GraphqlDirectusTalks>>
-> = ({ data, location }) => {
-  const talk = data.directus.talks_by_id
+export type TalkPageProps = {
+  talk: DetailedTalk
+  pathname: string
+  headerNavigation: Array<Navigation>
+  footerNavigation: Array<Navigation>
+  logoSrc: string
+}
+
+export const TalkPage: FunctionComponent<TalkPageProps> = ({
+  talk,
+  pathname,
+  headerNavigation,
+  footerNavigation,
+  logoSrc,
+}) => {
   const meetup = talk.meetup_id!
 
   const event: Pick<Meetup, 'id' | 'title' | 'slug' | 'date_start'> = {
@@ -27,80 +31,17 @@ const TalkPage: FunctionComponent<
 
   return (
     <>
-      <SEO title={talk.paper.title} />
-      <Header location={location} />
+      <Header
+        pathname={pathname}
+        navigation={headerNavigation}
+        logoSrc={logoSrc}
+      />
       <Container as="main">
         <Talk event={event} talk={talk} level={1} />
       </Container>
-      <Footer />
+      <Footer navigation={footerNavigation} />
     </>
   )
 }
-
-type GraphqlDirectusTalks = {
-  talks_by_id: Pick<
-    TalkType<
-      Pick<Meetup, 'id' | 'slug' | 'title' | 'date_start'>,
-      Pick<Speaker, 'id' | 'name' | 'photo' | 'talks'>,
-      Pick<Paper, 'id' | 'title' | 'theses'>
-    >,
-    'meetup_id' | 'speakers' | 'paper' | 'company' | 'slides_url' | 'record'
-  >
-}
-
-export const query = graphql`
-  query ($id: ID!) {
-    directus {
-      talks_by_id(id: $id) {
-        id
-        paper {
-          id
-          title
-          theses
-        }
-        slides_url
-        record
-        type
-        publish
-        company
-        scene
-        speakers {
-          persons_id {
-            id
-            name
-            photo {
-              id
-              imageFile {
-                childImageSharp {
-                  fluid(
-                    cropFocus: CENTER
-                    quality: 80
-                    grayscale: true
-                    maxWidth: 150
-                    maxHeight: 150
-                    fit: COVER
-                  ) {
-                    ...GatsbyImageSharpFluid
-                  }
-                }
-              }
-            }
-            talks {
-              talks_id {
-                company
-              }
-            }
-          }
-        }
-        meetup_id {
-          id
-          slug
-          title
-          date_start
-        }
-      }
-    }
-  }
-`
 
 export default TalkPage

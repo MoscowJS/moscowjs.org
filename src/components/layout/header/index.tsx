@@ -1,17 +1,16 @@
 import React, { type FunctionComponent } from 'react'
 import styled from 'styled-components'
-import { graphql, Link, PageProps, useStaticQuery } from 'gatsby'
 
-import type { WrappedWithDirectus, Navigation } from '../../../models'
+import type { Navigation } from '../../../models'
 import { pagePath } from '../../../utils/paths'
 import { rhythm } from '../../../utils/typography'
+import logoFallback from '../../../static/logo.png'
 import { Container } from '../container'
 import { HeaderMenu } from './headerMenu'
 import { HeaderMobileMenu } from './headerMobileMenu'
-import { FixedObject } from 'gatsby-image'
 
-// import moon from './moon.svg'
-// import sun from './sun.svg'
+const resolveAssetSrc = (asset: string | { src: string }): string =>
+  typeof asset === 'string' ? asset : asset.src
 
 const HeaderContainer = styled.header`
   border-bottom: 5px solid var(--color-primary);
@@ -29,7 +28,7 @@ const Grid = styled(Container)`
   margin-bottom: 0;
 `
 
-const HeaderLink = styled(Link)`
+const HeaderLink = styled.a`
   color: var(--color-text);
   text-decoration: none;
   grid-area: logo;
@@ -56,83 +55,31 @@ const MenuContainer = styled.nav<{
 
 const ThemeToggle = () => {
   return null
-
-  // const darkMode = useDarkMode()
-
-  // return (
-  //   <CheckboxToggle
-  //     css={`
-  //       margin-right: ${rhythm(0.5)};
-  //     `}
-  //     imageOn={moon}
-  //     imageOff={sun}
-  //     checked={darkMode.value}
-  //     onChange={darkMode.toggle}
-  //   />
-  // )
 }
 
 export const Header: FunctionComponent<{
-  location: PageProps['location']
-}> = ({ location }) => {
-  const {
-    directus: { navigation },
-    directus_system: { files_by_id: logo },
-  } = useStaticQuery<
-    WrappedWithDirectus<
-      { navigation: Array<Navigation> },
-      {
-        files_by_id: { imageFile: { childImageSharp: { fixed: FixedObject } } }
-      }
-    >
-  >(graphql`
-    query {
-      directus {
-        navigation(
-          filter: {
-            status: { _eq: "published" }
-            navigation: { _eq: "header" }
-          }
-          sort: ["order"]
-        ) {
-          id
-          customUrl
-          slug
-          title
-          order
-        }
-      }
-      directus_system {
-        files_by_id(id: "ba4413cc-8879-4786-b325-dc6ceca4ae41") {
-          id
-          imageFile {
-            childImageSharp {
-              fixed(width: 120, quality: 100) {
-                ...GatsbyImageSharpFixed
-              }
-            }
-          }
-        }
-      }
-    }
-  `)
+  location?: { pathname: string }
+  pathname?: string
+  navigation?: Array<Navigation>
+  logoSrc?: string
+}> = ({ location, pathname, navigation = [], logoSrc }) => {
+  const currentPathname = pathname ?? location?.pathname ?? '/'
+  const resolvedLogo = logoSrc || resolveAssetSrc(logoFallback)
 
   const navigations = navigation.map(nav => ({
     external: !!nav.customUrl,
     url: nav.customUrl || pagePath(nav.slug[0]),
     title: nav.title,
-    current: nav.customUrl
-      ? false
-      : pagePath(nav.slug[0]) === location.pathname,
+    current: nav.customUrl ? false : pagePath(nav.slug[0]) === currentPathname,
   }))
 
   return (
     <HeaderContainer>
       <Grid>
-        <HeaderLink to="/">
+        <HeaderLink href="/">
           <HeaderTitle
-            as={location.pathname === '/' ? 'h1' : 'h2'}
-            logo={logo.imageFile.childImageSharp.fixed.src}
+            as={currentPathname === '/' ? 'h1' : 'h2'}
+            logo={resolvedLogo}
           >
             MoscowJS
           </HeaderTitle>

@@ -1,0 +1,25 @@
+---
+import React from 'react'
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import { EventsPage } from '../../templates/events'
+import { getEventsPageData, getLayoutNavigation } from '../../utils/directus'
+import { renderStyledReact } from '../../utils/renderStyled'
+
+const [{ page, meetups }, layoutNav] = await Promise.all([
+  getEventsPageData(),
+  getLayoutNavigation(),
+])
+
+const { html, styles } = renderStyledReact(
+  React.createElement(EventsPage, {
+    page,
+    meetups,
+    pathname: '/events/',
+    headerNavigation: layoutNav.headerNavigation,
+    footerNavigation: layoutNav.footerNavigation,
+    logoSrc: layoutNav.logoSrc,
+  })
+)
+---
+
+<BaseLayout title={page.title} styledCss={styles} bodyHtml={html} />

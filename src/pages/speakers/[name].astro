@@ -1,0 +1,49 @@
+---
+import React from 'react'
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import { SpeakerPage } from '../../templates/speaker'
+import {
+  getAllSpeakers,
+  getLayoutNavigation,
+  getSpeakerById,
+} from '../../utils/directus'
+import { speakerPath } from '../../utils/paths'
+import { renderStyledReact } from '../../utils/renderStyled'
+
+export async function getStaticPaths() {
+  const persons = await getAllSpeakers()
+  const byName = new Map<string, { id: string; pathname: string }>()
+
+  for (const person of persons) {
+    const pathname = speakerPath(person.name)
+    const name = pathname.replace(/^\/speakers\/|\/$/g, '')
+    if (!name) {
+      continue
+    }
+    byName.set(name, { id: person.id, pathname })
+  }
+
+  return Array.from(byName.entries()).map(([name, { id, pathname }]) => ({
+    params: { name },
+    props: { id, pathname },
+  }))
+}
+
+const { id, pathname } = Astro.props
+const [speaker, layoutNav] = await Promise.all([
+  getSpeakerById(id),
+  getLayoutNavigation(),
+])
+
+const { html, styles } = renderStyledReact(
+  React.createElement(SpeakerPage, {
+    speaker,
+    pathname,
+    headerNavigation: layoutNav.headerNavigation,
+    footerNavigation: layoutNav.footerNavigation,
+    logoSrc: layoutNav.logoSrc,
+  })
+)
+---
+
+<BaseLayout title={speaker.name} styledCss={styles} bodyHtml={html} />

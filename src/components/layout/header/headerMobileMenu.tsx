@@ -1,13 +1,11 @@
 import React, { FunctionComponent } from 'react'
-import { useMenuState, Menu, MenuItem, MenuButton } from 'reakit/Menu'
 import { Menu as MenuIcon } from 'react-feather'
 import styled from 'styled-components'
-import { Link } from 'gatsby'
 
 import { rhythm } from '../../../utils/typography'
 import { NavigationItem } from './index.h'
 
-const HMMBurger = styled(MenuButton)`
+const HMMBurger = styled.button`
   cursor: pointer;
   display: inline-block;
   padding: 0 ${rhythm(0.5)};
@@ -16,13 +14,10 @@ const HMMBurger = styled(MenuButton)`
   color: inherit;
   background: none;
 
-  ${({ visible }) =>
-    visible
-      ? `
+  &[aria-expanded='true'] {
     background: var(--color-primary);
     color: var(--color-text-black);
-  `
-      : ''}
+  }
 
   svg {
     vertical-align: middle;
@@ -37,9 +32,20 @@ const HMMBurger = styled(MenuButton)`
   }
 `
 
-const HMMTOuterContainer = styled(Menu)`
+const HMMTOuterContainer = styled.div`
+  position: fixed;
+  top: 0;
+  left: 0;
   z-index: 100;
-  transform: translate3d(0px, 66px, 0px) !important;
+  transform: translate3d(0px, 66px, 0px);
+
+  &[hidden] {
+    display: none;
+  }
+
+  @media screen and (min-width: 45rem) {
+    display: none;
+  }
 `
 
 const HMMContainer = styled.div`
@@ -75,23 +81,28 @@ const HMMContainer = styled.div`
 export const HeaderMobileMenu: FunctionComponent<{
   navigation: NavigationItem[]
 }> = ({ navigation }) => {
-  const menu = useMenuState({ animated: 250 })
-
   return (
     <>
-      <HMMBurger {...menu}>
+      <HMMBurger
+        type="button"
+        aria-label="Меню"
+        aria-expanded="false"
+        aria-controls="header-mobile-menu"
+        data-mobile-menu-toggle=""
+      >
         <MenuIcon size={rhythm(1)} />
       </HMMBurger>
-      <HMMTOuterContainer {...menu}>
+      <HMMTOuterContainer
+        id="header-mobile-menu"
+        role="menu"
+        hidden
+        data-mobile-menu=""
+      >
         <HMMContainer>
-          {navigation.map(({ external, url, title }) => (
-            <MenuItem key={url} as="div">
-              {external ? (
-                <a href={url}>{title}</a>
-              ) : (
-                <Link to={url}>{title}</Link>
-              )}
-            </MenuItem>
+          {navigation.map(({ url, title }) => (
+            <div key={url} role="menuitem">
+              <a href={url}>{title}</a>
+            </div>
           ))}
         </HMMContainer>
       </HMMTOuterContainer>

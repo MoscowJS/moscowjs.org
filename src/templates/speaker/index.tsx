@@ -1,16 +1,9 @@
 import React, { FunctionComponent } from 'react'
-import { graphql, PageProps } from 'gatsby'
-import Img from 'gatsby-image'
 import { UserX } from 'react-feather'
+import styled from 'styled-components'
 
-import SEO from '../../utils/seo'
-import type {
-  WrappedWithDirectus,
-  Speaker,
-  Meetup,
-  Paper,
-  Talk as TalkType,
-} from '../../models'
+import type { Meetup, Navigation } from '../../models'
+import type { DetailedSpeaker } from '../../utils/directus'
 import {
   Container,
   Footer,
@@ -21,7 +14,16 @@ import {
 import { EventLogo } from '../../features/events/eventLogo'
 import { Talk } from '../../features/talks/talk'
 
-const transformContacts = (speaker: PersonsByIdSpeaker) => {
+const SpeakerImg = styled.img`
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  filter: grayscale(100%);
+  display: block;
+  margin: 0;
+`
+
+const transformContacts = (speaker: DetailedSpeaker) => {
   const result = []
 
   if (
@@ -62,10 +64,21 @@ const transformContacts = (speaker: PersonsByIdSpeaker) => {
   return result
 }
 
-const SpeakerPage: FunctionComponent<
-  PageProps<WrappedWithDirectus<GraphqlDirectusSpeakerById>>
-> = ({ data, location }) => {
-  const speaker = data.directus.persons_by_id
+export type SpeakerPageProps = {
+  speaker: DetailedSpeaker
+  pathname: string
+  headerNavigation: Array<Navigation>
+  footerNavigation: Array<Navigation>
+  logoSrc: string
+}
+
+export const SpeakerPage: FunctionComponent<SpeakerPageProps> = ({
+  speaker,
+  pathname,
+  headerNavigation,
+  footerNavigation,
+  logoSrc,
+}) => {
   const contacts = transformContacts(speaker)
 
   const talks = (speaker.talks ?? [])
@@ -77,18 +90,21 @@ const SpeakerPage: FunctionComponent<
       )
     })
 
+  const photoSrc =
+    speaker.photo?.url || speaker.photo?.imageFile?.childImageSharp.fluid.src
+
   return (
     <>
-      <SEO title={speaker.name} />
-      <Header location={location} />
+      <Header
+        pathname={pathname}
+        navigation={headerNavigation}
+        logoSrc={logoSrc}
+      />
       <Container as="main">
         <Item>
           <Item.ImageContainer size="xl">
-            {speaker.photo ? (
-              <Img
-                fluid={speaker.photo.imageFile.childImageSharp.fluid}
-                alt={speaker.name}
-              />
+            {photoSrc ? (
+              <SpeakerImg src={photoSrc} alt={speaker.name} />
             ) : (
               <UserX size="100%" />
             )}
@@ -122,7 +138,7 @@ const SpeakerPage: FunctionComponent<
           }
 
           return (
-            <Item>
+            <Item key={talk.id}>
               <Item.ImageContainer size="xs">
                 <EventLogo size="xs" title={talk.meetup_id?.title ?? ''} />
               </Item.ImageContainer>
@@ -133,73 +149,9 @@ const SpeakerPage: FunctionComponent<
           )
         })}
       </Container>
-      <Footer />
+      <Footer navigation={footerNavigation} />
     </>
   )
 }
-
-type PersonsByIdSpeaker = Speaker<
-  TalkType<
-    Pick<Meetup, 'id' | 'slug' | 'title' | 'date_start'>,
-    never,
-    Pick<Paper, 'id' | 'title' | 'theses'>
-  >
->
-
-type GraphqlDirectusSpeakerById = {
-  persons_by_id: PersonsByIdSpeaker
-}
-
-export const query = graphql`
-  query ($id: ID!) {
-    directus {
-      persons_by_id(id: $id) {
-        id
-        status
-        telegram
-        name
-        role
-        phone
-        email
-        about
-        github
-        link
-        photo {
-          id
-          imageFile {
-            childImageSharp {
-              fluid(
-                cropFocus: CENTER
-                quality: 80
-                grayscale: true
-                maxWidth: 150
-                maxHeight: 150
-                fit: COVER
-              ) {
-                ...GatsbyImageSharpFluid
-              }
-            }
-          }
-        }
-        talks {
-          talks_id {
-            id
-            paper {
-              id
-              title
-              theses
-            }
-            meetup_id {
-              id
-              slug
-              title
-              date_start
-            }
-          }
-        }
-      }
-    }
-  }
-`
 
 export default SpeakerPage

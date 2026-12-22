@@ -1,12 +1,8 @@
-import React from 'react'
+import React, { type FunctionComponent } from 'react'
 import { Twitter, Youtube } from 'react-feather'
 import styled from 'styled-components'
-import { graphql, Link, useStaticQuery } from 'gatsby'
 
-import type {
-  Navigation as NavigationType,
-  WrappedWithDirectus,
-} from '../../../models'
+import type { Navigation as NavigationType } from '../../../models'
 import { pagePath } from '../../../utils/paths'
 import { rhythm } from '../../../utils/typography'
 import { Telegram } from '../../icons/telegram'
@@ -42,30 +38,9 @@ const Navigation = styled.nav`
   font-size: small;
 `
 
-export const Footer = () => {
-  const {
-    directus: { navigation },
-  } = useStaticQuery<
-    WrappedWithDirectus<{ navigation: Array<NavigationType> }>
-  >(graphql`
-    query {
-      directus {
-        navigation(
-          filter: {
-            status: { _eq: "published" }
-            navigation: { _eq: "footer-left" }
-          }
-          sort: ["order"]
-        ) {
-          id
-          customUrl
-          slug
-          title
-        }
-      }
-    }
-  `)
-
+export const Footer: FunctionComponent<{
+  navigation?: Array<NavigationType>
+}> = ({ navigation = [] }) => {
   const navigations = navigation.map(nav => ({
     external: !!nav.customUrl,
     url: nav.customUrl || pagePath(nav.slug[0]),
@@ -77,14 +52,10 @@ export const Footer = () => {
       <Column>
         <div>© 2011 — {new Date().getFullYear()}, MoscowJS Team</div>
         <Navigation>
-          {navigations.map(({ external, url, title }) => {
+          {navigations.map(({ url, title }) => {
             return (
               <div key={url}>
-                {external ? (
-                  <a href={url}>{title}</a>
-                ) : (
-                  <Link to={url}>{title}</Link>
-                )}
+                <a href={url}>{title}</a>
               </div>
             )
           })}

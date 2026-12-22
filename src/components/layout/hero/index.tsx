@@ -1,7 +1,5 @@
 import React, { type FunctionComponent, type ReactNode } from 'react'
 import styled from 'styled-components'
-import { FluidObject } from 'gatsby-image'
-import Img from 'gatsby-image/withIEPolyfill'
 
 import { rhythm } from '../../../utils/typography'
 import { Container } from '../container'
@@ -44,11 +42,22 @@ const HeroImage = styled.div`
   position: absolute;
   top: 0;
   left: 0;
+  overflow: hidden;
+`
+
+const HeroImg = styled.img`
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 50%;
+  filter: grayscale(100%);
+  margin: 0;
 `
 
 const HeroBackdrop = styled.div<HeroBackdropProps>`
   min-height: ${({ height }) => height || defaultHeight};
   backdrop-filter: ${darkFilter};
+  position: relative;
 
   display: flex;
   flex-direction: column;
@@ -67,23 +76,16 @@ const HeroContainer = styled(Container)<HeroContainerProps>`
 export const Hero: FunctionComponent<{
   children: ReactNode
   height?: string
-  image?: FluidObject | FluidObject[]
+  image?: string | { src: string }
 }> & {
   Container: typeof HeroContainer
 } = ({ children, height, image }) => {
+  const imageSrc = typeof image === 'string' ? image : image?.src
+
   return (
     <HeroBackground height={height}>
       <HeroImage>
-        {image && (
-          <Img
-            css={`
-              height: 100%;
-            `}
-            fluid={image}
-            objectFit="cover"
-            objectPosition="50% 50%"
-          />
-        )}
+        {imageSrc && <HeroImg src={imageSrc} alt="" loading="eager" />}
       </HeroImage>
 
       <HeroBackdrop height={height}>{children}</HeroBackdrop>

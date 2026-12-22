@@ -1,7 +1,6 @@
 import React, { FunctionComponent } from 'react'
 import styled from 'styled-components'
 import { format } from 'date-fns'
-import { Link } from 'gatsby'
 
 import { talkPath } from '../../../utils/paths'
 import type { Meetup, Talk, Speaker, Paper } from '../../../models'
@@ -79,7 +78,7 @@ const TalkCell = (props: { talk: TimeTableTalk }) => {
           .join(', ')}
       </h5>
       <h4>
-        <Link to={talkPath(talk.paper.title)}>{talk.paper.title}</Link>
+        <a href={talkPath(talk.paper.title)}>{talk.paper.title}</a>
       </h4>
     </>
   )

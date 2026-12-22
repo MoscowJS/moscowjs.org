@@ -1,0 +1,49 @@
+---
+import React from 'react'
+import BaseLayout from '../layouts/BaseLayout.astro'
+import { Page } from '../templates/page'
+import {
+  getAllCmsPages,
+  getLayoutNavigation,
+  getPageById,
+} from '../utils/directus'
+import { pagePath } from '../utils/paths'
+import { renderStyledReact } from '../utils/renderStyled'
+
+export async function getStaticPaths() {
+  const pages = await getAllCmsPages()
+  const bySlug = new Map<string, { id: string; pathname: string }>()
+
+  for (const page of pages) {
+    const pathname = pagePath(page.slug)
+    const slug = pathname.replace(/^\/|\/$/g, '')
+    if (!slug) {
+      continue
+    }
+    bySlug.set(slug, { id: page.id, pathname })
+  }
+
+  return Array.from(bySlug.entries()).map(([slug, { id, pathname }]) => ({
+    params: { slug },
+    props: { id, pathname },
+  }))
+}
+
+const { id, pathname } = Astro.props
+const [page, layoutNav] = await Promise.all([
+  getPageById(id),
+  getLayoutNavigation(),
+])
+
+const { html, styles } = renderStyledReact(
+  React.createElement(Page, {
+    page,
+    pathname,
+    headerNavigation: layoutNav.headerNavigation,
+    footerNavigation: layoutNav.footerNavigation,
+    logoSrc: layoutNav.logoSrc,
+  })
+)
+---
+
+<BaseLayout title={page.title} styledCss={styles} bodyHtml={html} />

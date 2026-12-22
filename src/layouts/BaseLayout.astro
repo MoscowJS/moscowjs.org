@@ -1,0 +1,113 @@
+---
+import '../components/layout/globalLayout/styles.css'
+import typography from '../utils/typography'
+import { getSiteConfig } from '../utils/directus'
+
+export interface Props {
+  title?: string
+  description?: string
+  lang?: string
+  meta?: Array<{ name?: string; property?: string; content: string }>
+  styledCss?: string
+  bodyHtml?: string
+}
+
+const {
+  title,
+  description = '',
+  lang = 'ru',
+  meta = [],
+  styledCss = '',
+  bodyHtml,
+} = Astro.props
+
+const site = await getSiteConfig()
+const metaDescription = description || site.description || ''
+const defaultTitle = site.title
+const pageTitle =
+  defaultTitle && title
+    ? `${defaultTitle} — ${title}`
+    : title || defaultTitle || 'MoscowJS'
+
+const typographyCss = typography.toString()
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#F7DF1F" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={metaDescription} />
+    <meta property="og:title" content={title || defaultTitle || 'MoscowJS'} />
+    <meta property="og:description" content={metaDescription} />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:creator" content={site.author || ''} />
+    <meta name="twitter:title" content={title || defaultTitle || 'MoscowJS'} />
+    <meta name="twitter:description" content={metaDescription} />
+    {
+      meta.map(item =>
+        item.property ? (
+          <meta property={item.property} content={item.content} />
+        ) : (
+          <meta name={item.name} content={item.content} />
+        )
+      )
+    }
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:600|Ubuntu:300,700&display=swap"
+    />
+    <style is:inline id="typography.js" set:html={typographyCss} />
+    {styledCss && <Fragment set:html={styledCss} />}
+  </head>
+  <body>
+    {bodyHtml ? <Fragment set:html={bodyHtml} /> : <slot />}
+    <script is:inline>
+      ;(function () {
+        var toggle = document.querySelector('[data-mobile-menu-toggle]')
+        var menu = document.querySelector('[data-mobile-menu]')
+        if (!toggle || !menu) return
+
+        function closeMenu() {
+          toggle.setAttribute('aria-expanded', 'false')
+          menu.removeAttribute('data-enter')
+          menu.setAttribute('hidden', '')
+        }
+
+        function openMenu() {
+          toggle.setAttribute('aria-expanded', 'true')
+          menu.removeAttribute('hidden')
+          requestAnimationFrame(function () {
+            menu.setAttribute('data-enter', '')
+          })
+        }
+
+        toggle.addEventListener('click', function (event) {
+          event.stopPropagation()
+          if (toggle.getAttribute('aria-expanded') === 'true') {
+            closeMenu()
+          } else {
+            openMenu()
+          }
+        })
+
+        document.addEventListener('keydown', function (event) {
+          if (event.key === 'Escape') closeMenu()
+        })
+
+        document.addEventListener('click', function (event) {
+          if (
+            toggle.getAttribute('aria-expanded') === 'true' &&
+            !menu.contains(event.target) &&
+            !toggle.contains(event.target)
+          ) {
+            closeMenu()
+          }
+        })
+      })()
+    </script>
+  </body>
+</html>

@@ -1,0 +1,26 @@
+---
+import React from 'react'
+import BaseLayout from '../layouts/BaseLayout.astro'
+import { HomePage } from '../templates/home'
+import { getIndexPageData, getLayoutNavigation } from '../utils/directus'
+import { renderStyledReact } from '../utils/renderStyled'
+
+const [{ meetups, totalCount, heroImageSrc }, layoutNav] = await Promise.all([
+  getIndexPageData(),
+  getLayoutNavigation(),
+])
+
+const { html, styles } = renderStyledReact(
+  React.createElement(HomePage, {
+    meetups,
+    totalCount,
+    heroImageSrc,
+    pathname: '/',
+    headerNavigation: layoutNav.headerNavigation,
+    footerNavigation: layoutNav.footerNavigation,
+    logoSrc: layoutNav.logoSrc,
+  })
+)
+---
+
+<BaseLayout title="Главная" styledCss={styles} bodyHtml={html} />

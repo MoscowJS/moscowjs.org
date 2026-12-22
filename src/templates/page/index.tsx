@@ -1,36 +1,36 @@
 import React, { FunctionComponent } from 'react'
-import { graphql, PageProps } from 'gatsby'
 
-import type { Page as PageType, WrappedWithDirectus } from '../../models'
+import type { Navigation, Page as PageType } from '../../models'
 import { Container, Footer, Header, Markdown } from '../../components/layout'
-import SEO from '../../utils/seo'
 
-const Page: FunctionComponent<
-  PageProps<WrappedWithDirectus<{ pages_by_id: PageType }>>
-> = ({ data, location }) => {
-  const page = data.directus.pages_by_id
+export type StaticPageProps = {
+  page: Pick<PageType, 'title' | 'slug' | 'content'>
+  pathname: string
+  headerNavigation: Array<Navigation>
+  footerNavigation: Array<Navigation>
+  logoSrc: string
+}
+
+export const Page: FunctionComponent<StaticPageProps> = ({
+  page,
+  pathname,
+  headerNavigation,
+  footerNavigation,
+  logoSrc,
+}) => {
   return (
     <>
-      <SEO title={page.title} />
-      <Header location={location} />
+      <Header
+        pathname={pathname}
+        navigation={headerNavigation}
+        logoSrc={logoSrc}
+      />
       <Container as="main">
         <Markdown>{page.content}</Markdown>
       </Container>
-      <Footer />
+      <Footer navigation={footerNavigation} />
     </>
   )
 }
-
-export const query = graphql`
-  query ($id: ID!) {
-    directus {
-      pages_by_id(id: $id) {
-        title
-        slug
-        content
-      }
-    }
-  }
-`
 
 export default Page

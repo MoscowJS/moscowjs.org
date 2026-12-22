@@ -1,0 +1,49 @@
+---
+import React from 'react'
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import { MeetupPage } from '../../templates/event'
+import {
+  getAllEvents,
+  getEventById,
+  getLayoutNavigation,
+} from '../../utils/directus'
+import { eventPath } from '../../utils/paths'
+import { renderStyledReact } from '../../utils/renderStyled'
+
+export async function getStaticPaths() {
+  const events = await getAllEvents()
+  const bySlug = new Map<string, { id: string; pathname: string }>()
+
+  for (const event of events) {
+    const pathname = eventPath(event.slug)
+    const slug = pathname.replace(/^\/events\/|\/$/g, '')
+    if (!slug) {
+      continue
+    }
+    bySlug.set(slug, { id: event.id, pathname })
+  }
+
+  return Array.from(bySlug.entries()).map(([slug, { id, pathname }]) => ({
+    params: { slug },
+    props: { id, pathname },
+  }))
+}
+
+const { id, pathname } = Astro.props
+const [meetup, layoutNav] = await Promise.all([
+  getEventById(id),
+  getLayoutNavigation(),
+])
+
+const { html, styles } = renderStyledReact(
+  React.createElement(MeetupPage, {
+    meetup,
+    pathname,
+    headerNavigation: layoutNav.headerNavigation,
+    footerNavigation: layoutNav.footerNavigation,
+    logoSrc: layoutNav.logoSrc,
+  })
+)
+---
+
+<BaseLayout title={meetup.title} styledCss={styles} bodyHtml={html} />

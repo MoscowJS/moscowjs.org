@@ -1,11 +1,28 @@
 import React, { FunctionComponent } from 'react'
-import { Link } from 'gatsby'
-import Img from 'gatsby-image'
 import { UserX } from 'react-feather'
+import styled from 'styled-components'
 
 import type { Speaker } from '../../../models'
 import { rhythm } from '../../../utils/typography'
 import { speakerPath } from '../../../utils/paths'
+
+const PhotoImg = styled.img`
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  filter: grayscale(100%);
+  display: block;
+  margin: 0;
+`
+
+const FallbackIcon = styled.div`
+  line-height: 0;
+`
+
+const Caption = styled.p`
+  text-align: center;
+  font-size: ${rhythm(0.5)};
+`
 
 export const SpeakerPhoto: FunctionComponent<{
   speaker: Pick<Speaker, 'name' | 'photo'>
@@ -25,31 +42,22 @@ export const SpeakerPhoto: FunctionComponent<{
     </>
   ) : null
 
+  const photoSrc =
+    speaker.photo?.url || speaker.photo?.imageFile?.childImageSharp.fluid.src
+
   return (
     <div>
-      {speaker.photo ? (
-        <Img
-          fluid={speaker.photo.imageFile.childImageSharp.fluid}
-          alt={speaker.name}
-        />
+      {photoSrc ? (
+        <PhotoImg src={photoSrc} alt={speaker.name} loading="lazy" />
       ) : (
-        <div
-          css={`
-            line-height: 0;
-          `}
-        >
+        <FallbackIcon>
           <UserX size="100%" />
-        </div>
+        </FallbackIcon>
       )}
-      <p
-        css={`
-          text-align: center;
-          font-size: ${rhythm(0.5)};
-        `}
-      >
-        <Link to={speakerPath(speaker.name)}>{speaker.name}</Link>
+      <Caption>
+        <a href={speakerPath(speaker.name)}>{speaker.name}</a>
         {company}
-      </p>
+      </Caption>
     </div>
   )
 }

@@ -19,7 +19,8 @@ export type Speaker<
   link?: string
   photo: {
     id: string
-    imageFile: {
+    url?: string
+    imageFile?: {
       childImageSharp: {
         fluid: {
           base64: string

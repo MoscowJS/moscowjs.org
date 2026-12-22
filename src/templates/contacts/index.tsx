@@ -1,14 +1,9 @@
 import React, { FunctionComponent } from 'react'
-import { graphql, PageProps } from 'gatsby'
 import styled from 'styled-components'
 import { UserX } from 'react-feather'
-import Img from 'gatsby-image'
 
-import type {
-  Page as PageType,
-  Speaker,
-  WrappedWithDirectus,
-} from '../../models'
+import type { Navigation, Page as PageType } from '../../models'
+import type { OrgPerson } from '../../utils/directus'
 import {
   Container,
   Footer,
@@ -17,7 +12,6 @@ import {
   Markdown,
 } from '../../components/layout'
 import { rhythm } from '../../utils/typography'
-import SEO from '../../utils/seo'
 
 const Grid = styled.ul`
   --item-width: ${rhythm(4)};
@@ -37,20 +31,41 @@ const GridItem = styled.li`
   margin: 0;
 `
 
-type OrgPerson = Pick<
-  Speaker,
-  'name' | 'role' | 'photo' | 'about' | 'telegram' | 'email'
->
+const PersonImg = styled.img`
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  filter: grayscale(100%);
+  display: block;
+  margin: 0;
+`
 
-const Page: FunctionComponent<
-  PageProps<
-    WrappedWithDirectus<{
-      pages_by_id: Pick<PageType, 'title' | 'content'>
-      persons: Array<OrgPerson>
-    }>
-  >
-> = ({ data, location }) => {
-  const { pages_by_id: page, persons } = data.directus
+const FallbackIcon = styled.div`
+  line-height: 0;
+`
+
+const AlumniName = styled.p`
+  text-align: center;
+  font-size: ${rhythm(0.4)};
+`
+
+export type ContactsPageProps = {
+  page: Pick<PageType, 'title' | 'content'>
+  persons: Array<OrgPerson>
+  pathname: string
+  headerNavigation: Array<Navigation>
+  footerNavigation: Array<Navigation>
+  logoSrc: string
+}
+
+export const ContactsPage: FunctionComponent<ContactsPageProps> = ({
+  page,
+  persons,
+  pathname,
+  headerNavigation,
+  footerNavigation,
+  logoSrc,
+}) => {
   const orgs = persons.reduce(
     (accumulator, person) => {
       if (person.role === 'organizer') {
@@ -71,21 +86,24 @@ const Page: FunctionComponent<
 
   return (
     <>
-      <SEO title={page.title} />
-      <Header location={location} />
+      <Header
+        pathname={pathname}
+        navigation={headerNavigation}
+        logoSrc={logoSrc}
+      />
       <Container as="main">
         <Markdown>{page.content}</Markdown>
 
         <h3>Организаторы</h3>
         {orgs.organizer.map(data => {
+          const photoSrc =
+            data.photo?.url || data.photo?.imageFile?.childImageSharp.fluid.src
+
           return (
             <Item key={data.name}>
               <Item.ImageContainer size="s">
-                {data.photo ? (
-                  <Img
-                    fluid={data.photo.imageFile.childImageSharp.fluid}
-                    alt={data.name}
-                  />
+                {photoSrc ? (
+                  <PersonImg src={photoSrc} alt={data.name} loading="lazy" />
                 ) : (
                   <UserX size="100%" />
                 )}
@@ -109,88 +127,38 @@ const Page: FunctionComponent<
 
         <h3>Бывшие организаторы</h3>
         <Grid>
-          {orgs.alumni.map(data => (
-            <GridItem key={data.name}>
-              <div>
-                {data.photo ? (
-                  <Img
-                    fluid={data.photo.imageFile.childImageSharp.fluid}
-                    alt={data.name}
-                  />
-                ) : (
-                  <div
-                    css={`
-                      line-height: 0;
-                    `}
-                  >
-                    <UserX size="100%" />
-                  </div>
-                )}
-                <p
-                  css={`
-                    text-align: center;
-                    font-size: ${rhythm(0.4)};
-                  `}
-                >
-                  {data.name}
-                </p>
-              </div>
-            </GridItem>
-          ))}
+          {orgs.alumni.map(data => {
+            const photoSrc =
+              data.photo?.url ||
+              data.photo?.imageFile?.childImageSharp.fluid.src
+
+            return (
+              <GridItem key={data.name}>
+                <div>
+                  {photoSrc ? (
+                    <PersonImg src={photoSrc} alt={data.name} loading="lazy" />
+                  ) : (
+                    <FallbackIcon>
+                      <UserX size="100%" />
+                    </FallbackIcon>
+                  )}
+                  <AlumniName>{data.name}</AlumniName>
+                </div>
+              </GridItem>
+            )
+          })}
         </Grid>
 
         <h3>Волонтеры</h3>
         <ul>
           {orgs.volunteer.map(data => (
-            <li>{data.name}</li>
+            <li key={data.name}>{data.name}</li>
           ))}
         </ul>
       </Container>
-      <Footer />
+      <Footer navigation={footerNavigation} />
     </>
   )
 }
 
-export const query = graphql`
-  query ($id: ID!) {
-    directus {
-      pages_by_id(id: $id) {
-        title
-        content
-      }
-      persons(
-        filter: {
-          role: { _in: ["organizer", "alumni_organizer", "volunteer"] }
-        }
-        sort: ["name"]
-        limit: -1
-      ) {
-        id
-        name
-        role
-        about
-        email
-        telegram
-        photo {
-          id
-          imageFile {
-            childImageSharp {
-              fluid(
-                cropFocus: CENTER
-                quality: 80
-                grayscale: true
-                maxWidth: 150
-                maxHeight: 150
-                fit: COVER
-              ) {
-                ...GatsbyImageSharpFluid
-              }
-            }
-          }
-        }
-      }
-    }
-  }
-`
-
-export default Page
+export default ContactsPage

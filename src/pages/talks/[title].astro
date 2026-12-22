@@ -1,0 +1,53 @@
+---
+import React from 'react'
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import { TalkPage } from '../../templates/talk'
+import {
+  getAllTalks,
+  getLayoutNavigation,
+  getTalkById,
+} from '../../utils/directus'
+import { talkPath } from '../../utils/paths'
+import { renderStyledReact } from '../../utils/renderStyled'
+
+export async function getStaticPaths() {
+  const talks = await getAllTalks()
+  const byTitle = new Map<string, { id: string; pathname: string }>()
+
+  for (const talk of talks) {
+    if (!talk.paper?.title) {
+      console.error('Talk wrong format', talk.id)
+      continue
+    }
+    const pathname = talkPath(talk.paper.title)
+    const title = pathname.replace(/^\/talks\/|\/$/g, '')
+    if (!title) {
+      continue
+    }
+    byTitle.set(title, { id: talk.id, pathname })
+  }
+
+  return Array.from(byTitle.entries()).map(([title, { id, pathname }]) => ({
+    params: { title },
+    props: { id, pathname },
+  }))
+}
+
+const { id, pathname } = Astro.props
+const [talk, layoutNav] = await Promise.all([
+  getTalkById(id),
+  getLayoutNavigation(),
+])
+
+const { html, styles } = renderStyledReact(
+  React.createElement(TalkPage, {
+    talk,
+    pathname,
+    headerNavigation: layoutNav.headerNavigation,
+    footerNavigation: layoutNav.footerNavigation,
+    logoSrc: layoutNav.logoSrc,
+  })
+)
+---
+
+<BaseLayout title={talk.paper.title} styledCss={styles} bodyHtml={html} />

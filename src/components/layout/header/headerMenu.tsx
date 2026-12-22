@@ -1,5 +1,4 @@
 import React, { FunctionComponent } from 'react'
-import { Link } from 'gatsby'
 import styled from 'styled-components'
 
 import type { NavigationItem } from './index.h'
@@ -49,9 +48,9 @@ export const HeaderMenu: FunctionComponent<{
 }> = ({ navigation }) => {
   return (
     <HeaderMenuContainer role="navigation">
-      {navigation.map(({ external, url, title, current }) => (
+      {navigation.map(({ url, title, current }) => (
         <HeaderMenuLink $current={current} key={url}>
-          {external ? <a href={url}>{title}</a> : <Link to={url}>{title}</Link>}
+          <a href={url}>{title}</a>
         </HeaderMenuLink>
       ))}
     </HeaderMenuContainer>

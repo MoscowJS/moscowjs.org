@@ -1,5 +1,4 @@
 import React, { FunctionComponent } from 'react'
-import { Link } from 'gatsby'
 
 import type { Meetup } from '../../../models'
 import { eventPath } from '../../../utils/paths'
@@ -11,10 +10,10 @@ export const EventLink: FunctionComponent<{
   const path = eventPath(event.slug)
 
   return event.title_formatted ? (
-    <Link key="title" to={path}>
+    <a key="title" href={path}>
       <Markdown>{event.title_formatted}</Markdown>
-    </Link>
+    </a>
   ) : (
-    <Link to={path}>{event.title}</Link>
+    <a href={path}>{event.title}</a>
   )
 }
