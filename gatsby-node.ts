@@ -2,7 +2,7 @@ import path from 'node:path'
 import assert from 'node:assert/strict'
 import type { CreatePagesArgs, GatsbyNode } from 'gatsby'
 
-import { config } from './config'
+import { getGatsbyConfig } from './config'
 import {
   speakerPath,
   talkPath,
@@ -20,6 +20,7 @@ import type {
   WrappedWithDirectus,
 } from './src/models'
 
+const config = getGatsbyConfig()
 const FETCH_GRAPHQL_QUERY_LIMIT = config.isBuildMode ? 100 : 10
 
 export const onCreateWebpackConfig: GatsbyNode['onCreateWebpackConfig'] = ({

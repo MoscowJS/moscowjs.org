@@ -8,5 +8,14 @@
     "baseUrl": ".",
     "jsx": "react",
     "incremental": true
-  }
+  },
+  "exclude": [
+    "node_modules",
+    "src-astro",
+    "astro.config.mjs",
+    "dist",
+    "build-combined",
+    "public",
+    "scripts"
+  ]
 }

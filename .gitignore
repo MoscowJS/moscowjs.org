@@ -59,6 +59,11 @@ typings/
 .cache/
 public
 
+# astro and combined build files
+.astro/
+dist/
+build-combined/
+
 # Mac files
 .DS_Store
 

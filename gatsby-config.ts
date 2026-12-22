@@ -1,8 +1,9 @@
 import path from 'node:path'
 import type { GatsbyConfig } from 'gatsby'
 
-import { config } from './config'
+import { getGatsbyConfig } from './config'
 
+const config = getGatsbyConfig()
 const GATSBY_SRC_ROOT = config.gatsby.src
 
 const gatsbyConfig: GatsbyConfig = {
@@ -29,7 +30,6 @@ const gatsbyConfig: GatsbyConfig = {
     'gatsby-plugin-styled-components',
     'gatsby-transformer-sharp',
     'gatsby-plugin-sharp',
-    'gatsby-plugin-cname',
     {
       resolve: 'gatsby-plugin-manifest',
       options: {

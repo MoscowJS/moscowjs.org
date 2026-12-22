@@ -50,27 +50,34 @@
     "typography": "^0.16.21"
   },
   "devDependencies": {
+    "@astrojs/check": "^0.9.12",
     "@tsconfig/node20": "^20.1.4",
     "@tsconfig/vite-react": "^3.0.2",
+    "astro": "^5.18.2",
     "gh-pages": "^3.2.3",
     "husky": "^9.1.7",
     "lint-staged": "^15.5.2",
     "prettier": "^2.8.8"
   },
   "keywords": [
-    "gatsby"
+    "gatsby",
+    "astro"
   ],
   "license": "MIT",
   "scripts": {
     "build": "gatsby build",
+    "astro:dev": "node --require dotenv/config node_modules/.bin/astro dev",
+    "astro:build": "astro build",
+    "astro:check": "astro check --tsconfig tsconfig.astro.json",
+    "build:combined": "npm run build && npm run astro:build && node scripts/combine-builds.mjs",
     "develop": "node --require dotenv/config node_modules/.bin/gatsby develop",
     "lint:prettier": "prettier . --check",
     "lint:tsc": "tsc --noEmit --skipLibCheck --incremental --pretty",
     "start": "npm run develop",
     "serve": "gatsby serve",
     "clean": "gatsby clean",
-    "deploy": "gatsby build --prefix-paths && gh-pages -d public",
-    "test": "echo \"Write tests! -> https://gatsby.dev/unit-testing\" && exit 1",
+    "deploy": "npm run build:combined && gh-pages -d build-combined",
+    "test": "node scripts/verify-build.mjs",
     "prepare": "npx husky"
   },
   "repository": {

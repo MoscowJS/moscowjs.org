@@ -4,21 +4,31 @@ This file provides guidance to AI coding agents (Claude Code, Codex, Cursor, etc
 
 ## Project overview
 
-Gatsby (v4, React 17, TypeScript) site for moscowjs.org. Content (pages, speakers, talks, meetups, partners, config) is sourced at build time from a headless Directus CMS via GraphQL (`@directus/gatsby-source-directus`). A small set of interactive features (Q&A during talks, login) run client-side against Firebase (Auth + Realtime Database).
+Gatsby (v4, React 17, TypeScript) site for moscowjs.org undergoing incremental page-by-page migration to Astro (v5, TypeScript) on the `astro` branch. Content (pages, speakers, talks, meetups, partners, config) is sourced at build time from a headless Directus CMS via GraphQL (`@directus/gatsby-source-directus`). A small set of interactive features (Q&A during talks, login) run client-side against Firebase (Auth + Realtime Database).
+
+### Astro migration workflow
+
+- **Target branch:** All Astro migration commits and pull requests must target branch `astro` (CI in `.github/workflows/on-pr.yaml` and `.github/workflows/publish.yml` runs on both `astro` and `main`).
+- **Directories:** Astro source files live in `src-astro/` (`tsconfig.astro.json`), static assets live in `astro-public/`, Astro builds to `dist/`, Gatsby builds to `public/`, and the combined deployable site is assembled in `build-combined/`.
+- **Route override rules:** `npm run build:combined` runs `gatsby build`, then `astro build`, and finally `scripts/combine-builds.mjs`. The combine script copies Gatsby `public/` first and overlays Astro `dist/` on top so migrated Astro routes deterministically overwrite matching Gatsby routes without deleting unmigrated Gatsby pages or assets.
+- **Static `CNAME`:** `astro-public/CNAME` is tracked in git with `moscowjs.org` and copied into the root of `build-combined/` on every combined build (no longer generated via `gatsby-plugin-cname`).
 
 ## Commands
 
 ```
-npm run develop      # gatsby develop with dotenv loaded — local dev server
-npm run build        # gatsby build — must pass before opening a PR
-npm run serve        # serve the production build locally
-npm run clean        # gatsby clean (clear .cache/public, fixes stale graphql/type errors)
-npm run lint:tsc     # tsc --noEmit (typecheck only, incremental)
-npm run lint:prettier # prettier . --check
-npm run deploy       # gatsby build --prefix-paths && gh-pages -d public
+npm run develop        # gatsby develop with dotenv loaded — local Gatsby dev server
+npm run build          # gatsby build (outputs to public/)
+npm run astro:dev      # astro dev with dotenv loaded — local Astro dev server
+npm run astro:build    # astro build (outputs to dist/)
+npm run astro:check    # astro check --tsconfig tsconfig.astro.json (Astro typecheck)
+npm run build:combined # gatsby build + astro build + overlay into build-combined/
+npm test               # verify build-combined/ contains valid CNAME and expected routes
+npm run serve          # serve the Gatsby production build locally
+npm run clean          # gatsby clean (clear .cache/public, fixes stale graphql/type errors)
+npm run lint:tsc       # tsc --noEmit (Gatsby TypeScript check, excludes src-astro/)
+npm run lint:prettier  # prettier . --check
+npm run deploy         # build:combined && gh-pages -d build-combined
 ```
-
-There is no real test suite (`npm test` is a placeholder that exits 1).
 
 Node version is pinned via `.nvmrc` (20.16.0) — use `n auto` or `nvm use`.
 
@@ -26,7 +36,7 @@ Pre-commit (husky + lint-staged) runs `tsc --noEmit` and `prettier --write` on s
 
 ### Local setup
 
-Requires a `.env` (copy from `.env.example`). Required vars, validated at import-time by `config.ts` (throws if missing): `GATSBY_SRC_ROOT`, `SITE_URL`, `DIRECTUS_URL`, `DIRECTUS_TOKEN`, `GATSBY_BFF_API_URL`. `DIRECTUS_TOKEN` is a personal access token from the Directus admin panel. Set `GATSBY_PRINT_CONFIG=true` to log the (secret-obfuscated) resolved config on startup.
+Requires a `.env` (copy from `.env.example`). Framework-neutral vars validated at import time by `config.ts` (used by both Astro and Gatsby): `SITE_URL`, `DIRECTUS_URL`, `DIRECTUS_TOKEN`, and `BFF_API_URL` (falls back to `GATSBY_BFF_API_URL`). Gatsby-only builds additionally require `GATSBY_SRC_ROOT`, validated lazily via `getGatsbyConfig()` when Gatsby loads its config. `DIRECTUS_TOKEN` is a personal access token from the Directus admin panel. Set `GATSBY_PRINT_CONFIG=true` to log the (secret-obfuscated) resolved config on startup.
 
 ## Architecture
 
