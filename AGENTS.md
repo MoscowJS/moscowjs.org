@@ -4,21 +4,31 @@ This file provides guidance to AI coding agents (Claude Code, Codex, Cursor, etc
 
 ## Project overview
 
-Gatsby (v4, React 17, TypeScript) site for moscowjs.org. Content (pages, speakers, talks, meetups, partners, config) is sourced at build time from a headless Directus CMS via GraphQL (`@directus/gatsby-source-directus`). A small set of interactive features (Q&A during talks, login) run client-side against Firebase (Auth + Realtime Database).
+Gatsby (v4, React 17, TypeScript) site for moscowjs.org undergoing incremental page-by-page migration to Astro (v5, TypeScript) on the `astro` branch. Content (pages, speakers, talks, meetups, partners, config) is sourced at build time from a headless Directus CMS via GraphQL (`@directus/gatsby-source-directus`). A small set of interactive features (Q&A during talks, login) run client-side against Firebase (Auth + Realtime Database).
+
+### Astro migration workflow
+
+- **Target branch:** All Astro migration commits and pull requests must target branch `astro`. Pull request checks run for `astro` and `main`. Only `main` publishes to `gh-pages`: merge `astro` into `main` to release migrated pages.
+- **Directories:** Astro source files live in `src-astro/` (`tsconfig.astro.json`), static assets live in `astro-public/`, Astro builds to `dist/`, Gatsby builds to `public/`, and the combined deployable site is assembled in `build-combined/`.
+- **Route override rules:** `npm run build:combined` runs `gatsby build`, then `astro build`, and finally `scripts/combine-builds.mjs`. The combine script copies Gatsby `public/` first and then copies Astro `dist/` on top of it. It also deletes the Gatsby `page-data.json` of each migrated route. Without that file, a Gatsby `<Link>` does a full page load and opens the Astro page. With it, the visitor sees the old Gatsby page.
+- **GitHub Pages files:** Astro copies `astro-public/CNAME` (custom domain) and `astro-public/.nojekyll` (lets GitHub Pages serve the `_astro/` directory) into `dist/`. The combine script fails if `CNAME` is missing.
 
 ## Commands
 
 ```
-npm run develop      # gatsby develop with dotenv loaded — local dev server
-npm run build        # gatsby build — must pass before opening a PR
-npm run serve        # serve the production build locally
-npm run clean        # gatsby clean (clear .cache/public, fixes stale graphql/type errors)
-npm run lint:tsc     # tsc --noEmit (typecheck only, incremental)
-npm run lint:prettier # prettier . --check
-npm run deploy       # gatsby build --prefix-paths && gh-pages -d public
+npm run develop        # gatsby develop with dotenv loaded — local Gatsby dev server
+npm run build          # gatsby build (outputs to public/)
+npm run astro:dev      # astro dev with dotenv loaded — local Astro dev server
+npm run astro:build    # astro build (outputs to dist/)
+npm run astro:check    # astro check --tsconfig tsconfig.astro.json (Astro typecheck)
+npm run build:combined # gatsby build + astro build + overlay into build-combined/
+npm test               # unit tests for scripts/ and src/directus/ (no site build necessary)
+npm run serve          # serve the Gatsby production build locally
+npm run clean          # gatsby clean (clear .cache/public, fixes stale graphql/type errors)
+npm run lint:tsc       # tsc --noEmit (Gatsby TypeScript check, excludes src-astro/)
+npm run lint:prettier  # prettier . --check
+npm run deploy         # build:combined && gh-pages -d build-combined
 ```
-
-There is no real test suite (`npm test` is a placeholder that exits 1).
 
 Node version is pinned via `.nvmrc` (20.16.0) — use `n auto` or `nvm use`.
 

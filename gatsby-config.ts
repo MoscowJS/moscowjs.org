@@ -29,7 +29,6 @@ const gatsbyConfig: GatsbyConfig = {
     'gatsby-plugin-styled-components',
     'gatsby-transformer-sharp',
     'gatsby-plugin-sharp',
-    'gatsby-plugin-cname',
     {
       resolve: 'gatsby-plugin-manifest',
       options: {
