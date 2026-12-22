@@ -1,6 +1,6 @@
-import firebase from 'firebase/app'
-import 'firebase/auth'
-import 'firebase/database'
+import firebase from 'firebase/compat/app'
+import 'firebase/compat/auth'
+import 'firebase/compat/database'
 
 const firebaseConfig = {
   apiKey: 'AIzaSyAsVQ1nAZNCdXs_9CmpJgNZb6yscpZ4dIY',
@@ -20,7 +20,9 @@ class FBApp {
   public database: firebase.database.Database
 
   private constructor() {
-    this.app = firebase.initializeApp(firebaseConfig)
+    this.app = firebase.apps.length
+      ? firebase.app()
+      : firebase.initializeApp(firebaseConfig)
     this.auth = this.app.auth()
     this.database = this.app.database()
   }
@@ -33,6 +35,8 @@ class FBApp {
     return FBApp.instance
   }
 }
+
+export { firebase }
 
 export const getApp = () => {
   return FBApp.getInstance()

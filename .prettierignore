@@ -1,2 +1,4 @@
 .cache
+.astro
+dist
 public

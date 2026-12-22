@@ -7,6 +7,14 @@ const YellowStar = styled.sup`
   color: var(--color-primary);
 `
 
+const FullWidthInput = styled(Input)`
+  width: 100%;
+`
+
+const FullWidthTextarea = styled(Textarea)`
+  width: 100%;
+`
+
 const CfpAsyncContainer: FunctionComponent = () => {
   const [isChecked, setIsChecked] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -58,7 +66,7 @@ const CfpAsyncContainer: FunctionComponent = () => {
 
     try {
       const response = await fetch(
-        `${process.env.GATSBY_BFF_API_URL}/api/v1/cfp`,
+        `${import.meta.env.PUBLIC_BFF_API_URL}/api/v1/cfp`,
         {
           method: 'POST',
           headers: {
@@ -111,10 +119,7 @@ const CfpAsyncContainer: FunctionComponent = () => {
           <label htmlFor="cfp-name">
             Как к тебе обращаться? <YellowStar>*</YellowStar>
           </label>
-          <Input
-            css={`
-              width: 100%;
-            `}
+          <FullWidthInput
             required={true}
             name="name"
             id="cfp-name"
@@ -133,10 +138,7 @@ const CfpAsyncContainer: FunctionComponent = () => {
               Укажите удобный для тебя вид связи. Например, @my-telegram-id
             </small>
           </p>
-          <Input
-            css={`
-              width: 100%;
-            `}
+          <FullWidthInput
             required={true}
             name="contacts"
             id="cfp-contacts"
@@ -150,10 +152,7 @@ const CfpAsyncContainer: FunctionComponent = () => {
           <label htmlFor="cfp-title">
             Название доклада <YellowStar>*</YellowStar>
           </label>
-          <Input
-            css={`
-              width: 100%;
-            `}
+          <FullWidthInput
             required={true}
             name="title"
             id="cfp-title"
@@ -173,10 +172,7 @@ const CfpAsyncContainer: FunctionComponent = () => {
               предложений, но организаторам будет намного понятней.
             </small>
           </p>
-          <Textarea
-            css={`
-              width: 100%;
-            `}
+          <FullWidthTextarea
             required={true}
             rows={3}
             name="theses"
@@ -193,10 +189,7 @@ const CfpAsyncContainer: FunctionComponent = () => {
               Любая информация, которой ты хотел бы поделиться с организаторами.
             </small>
           </p>
-          <Textarea
-            css={`
-              width: 100%;
-            `}
+          <FullWidthTextarea
             rows={3}
             name="message"
             placeholder="Extra information ..."

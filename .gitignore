@@ -55,8 +55,10 @@ typings/
 .env*
 !.env.example
 
-# gatsby files
+# gatsby / astro files
 .cache/
+.astro/
+dist/
 public
 
 # Mac files

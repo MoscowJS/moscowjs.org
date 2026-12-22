@@ -1,0 +1,42 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro'
+import CfpIsland from '../islands/CfpIsland'
+import { getPageByTemplate, getQnaConfig } from '../lib/directus'
+import { renderMarkdownToHtml } from '../lib/markdown'
+
+const [{ cfpFormType }, page] = await Promise.all([
+  getQnaConfig(),
+  getPageByTemplate('cfp', 'Call for Papers'),
+])
+
+const contentHtml = renderMarkdownToHtml(page.content)
+---
+
+<BaseLayout title={page.title}>
+  {
+    cfpFormType === 'directus' && (
+      <CfpIsland client:only="react">
+        <p slot="fallback">Загрузка...</p>
+      </CfpIsland>
+    )
+  }
+  {
+    cfpFormType === 'airtable' && (
+      <iframe
+        title="Call for Papers (Airtable)"
+        src="https://airtable.com/embed/appV8iIxl39lc20bh/pag57KTKlKuiOgmvH/form"
+        style="width: 100%; height: 533px; border: none;"
+      />
+    )
+  }
+  {
+    cfpFormType === 'typeform' && (
+      <iframe
+        title="Call for Papers (Typeform)"
+        src="https://form.typeform.com/to/ogjLwQex?typeform-medium=embed-snippet"
+        style="width: 100%; height: 500px; border: none;"
+      />
+    )
+  }
+  {contentHtml && <div set:html={contentHtml} />}
+</BaseLayout>

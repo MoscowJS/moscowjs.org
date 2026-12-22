@@ -22,18 +22,6 @@ import type {
 
 const FETCH_GRAPHQL_QUERY_LIMIT = config.isBuildMode ? 100 : 10
 
-export const onCreateWebpackConfig: GatsbyNode['onCreateWebpackConfig'] = ({
-  actions,
-  stage,
-  plugins,
-}) => {
-  if (stage === 'build-javascript' || stage === 'develop') {
-    actions.setWebpackConfig({
-      plugins: [plugins.provide({ process: 'process/browser' })],
-    })
-  }
-}
-
 type GraphqlDirectusPersons = {
   persons: Array<Pick<Speaker, 'id' | 'name'>>
 }
