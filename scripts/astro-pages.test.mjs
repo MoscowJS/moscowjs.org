@@ -489,7 +489,23 @@ test('Astro builds the migrated routes including home page and events from Direc
 
   const home = read('index.html')
   assert.match(home, /<title>MoscowJS — Главная<\/title>/)
-  assert.match(home, /class="hero-background"/)
+  assert.match(
+    home,
+    /<body[^>]*>\s*<a class="skip-link" href="#main-content"[^>]*>Перейти к основному содержимому<\/a>/
+  )
+  assert.match(home, /<header class="header header--over-hero"/)
+  assert.match(home, /<nav aria-label="Основная навигация"/)
+  assert.match(home, /<main id="main-content" tabindex="-1"/)
+  assert.match(home, /<div class="hero-background"/)
+  assert.doesNotMatch(home, /<article class="hero-background"/)
+  const homeHeaderIdx = home.indexOf('<header')
+  const homeMainIdx = home.indexOf('<main id="main-content"')
+  const homeHeroIdx = home.indexOf('class="hero-background"')
+  const homeMainEndIdx = home.indexOf('</main>')
+  const homeFeaturedIdx = home.indexOf('MoscowJS 73')
+  assert.ok(homeHeaderIdx !== -1 && homeHeaderIdx < homeMainIdx)
+  assert.ok(homeMainIdx < homeHeroIdx && homeHeroIdx < homeMainEndIdx)
+  assert.ok(homeMainIdx < homeFeaturedIdx && homeFeaturedIdx < homeMainEndIdx)
   assert.match(home, /<h1[^>]*class="logo-text"[^>]*>MoscowJS<\/h1>/)
   assert.match(home, /<h2[^>]*>.*MoscowJS 73.*<\/h2>/s)
   assert.doesNotMatch(home, /<h5\b/)
@@ -514,17 +530,27 @@ test('Astro builds the migrated routes including home page and events from Direc
   )
   assert.match(
     home,
-    /<nav class="footer-menu"[^>]*>\s*<ul[^>]*>\s*<li[^>]*>\s*<a href="\/cfp\/"[^>]*>Nav item<\/a>\s*<\/li>\s*<\/ul>\s*<\/nav>/
+    /<nav class="footer-menu" aria-label="Навигация в подвале"[^>]*>\s*<ul[^>]*>\s*<li[^>]*>\s*<a href="\/cfp\/"[^>]*>Nav item<\/a>\s*<\/li>\s*<\/ul>\s*<\/nav>/
   )
   assert.match(
     home,
-    /<nav class="social"[^>]*>\s*<ul[^>]*>\s*<li[^>]*>\s*<a href="https:\/\/t\.me\/moscowjs" aria-label="Telegram MoscowJS"[^>]*>\s*<svg[^>]*aria-hidden="true"[^>]*focusable="false"[^>]*>[\s\S]*?<a href="https:\/\/www\.youtube\.com\/c\/moscowjs" aria-label="YouTube MoscowJS"[^>]*>\s*<svg[^>]*aria-hidden="true"[^>]*focusable="false"[^>]*>[\s\S]*?<a href="https:\/\/twitter\.com\/moscowjs" aria-label="Twitter MoscowJS"[^>]*>\s*<svg[^>]*aria-hidden="true"[^>]*focusable="false"[^>]*>[\s\S]*?<\/ul>\s*<\/nav>/
+    /<nav class="social" aria-label="Социальные сети"[^>]*>\s*<ul[^>]*>\s*<li[^>]*>\s*<a href="https:\/\/t\.me\/moscowjs" aria-label="Telegram MoscowJS"[^>]*>\s*<svg[^>]*aria-hidden="true"[^>]*focusable="false"[^>]*>[\s\S]*?<a href="https:\/\/www\.youtube\.com\/c\/moscowjs" aria-label="YouTube MoscowJS"[^>]*>\s*<svg[^>]*aria-hidden="true"[^>]*focusable="false"[^>]*>[\s\S]*?<a href="https:\/\/twitter\.com\/moscowjs" aria-label="Twitter MoscowJS"[^>]*>\s*<svg[^>]*aria-hidden="true"[^>]*focusable="false"[^>]*>[\s\S]*?<\/ul>\s*<\/nav>/
   )
   assert.doesNotMatch(home, /<nav class="social"[^>]*>[\s\S]*?\btitle="/)
   assert.ok(!home.includes('<astro-island'))
 
   const cfp = read('cfp/index.html')
   assert.match(cfp, /<title>MoscowJS — Title cfp<\/title>/)
+  assert.match(
+    cfp,
+    /<body[^>]*>\s*<a class="skip-link" href="#main-content"[^>]*>Перейти к основному содержимому<\/a>/
+  )
+  assert.match(cfp, /<header class="header"/)
+  assert.doesNotMatch(cfp, /header--over-hero/)
+  assert.match(cfp, /<main id="main-content" tabindex="-1" class="container"/)
+  assert.match(cfp, /<nav aria-label="Основная навигация"/)
+  assert.match(cfp, /<nav class="footer-menu" aria-label="Навигация в подвале"/)
+  assert.match(cfp, /<nav class="social" aria-label="Социальные сети"/)
   assert.match(cfp, /<span[^>]*class="logo-text"[^>]*>MoscowJS<\/span>/)
   assert.doesNotMatch(cfp, /<h2[^>]*>MoscowJS<\/h2>/)
   assert.ok(!cfp.includes('class="hero-background"'))

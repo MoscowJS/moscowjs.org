@@ -61,30 +61,37 @@ const hasHero = Astro.slots.has('hero')
     <style is:inline set:html={typography.toString()}></style>
   </head>
   <body>
-    {
-      hasHero ? (
-        <Hero height={heroHeight} imageUrl={heroImageUrl}>
-          <Header
-            navigation={headerNavigation}
-            pathname={Astro.url.pathname}
-          />
-          <div class="container hero-container">
-            <slot name="hero" />
-          </div>
-        </Hero>
-      ) : (
-        <Header navigation={headerNavigation} pathname={Astro.url.pathname} />
-      )
-    }
+    <a class="skip-link" href="#main-content">Перейти к основному содержимому</a>
 
-    <main class="container">
-      <slot />
+    <Header
+      navigation={headerNavigation}
+      pathname={Astro.url.pathname}
+      overHero={hasHero}
+    />
+
+    <main id="main-content" tabindex="-1" class:list={[{ container: !hasHero }]}>
+      {
+        hasHero ? (
+          <>
+            <Hero height={heroHeight} imageUrl={heroImageUrl}>
+              <div class="container hero-container">
+                <slot name="hero" />
+              </div>
+            </Hero>
+            <div class="container">
+              <slot />
+            </div>
+          </>
+        ) : (
+          <slot />
+        )
+      }
     </main>
 
     <footer class="container footer">
       <div>
         <div>© 2011 — {new Date().getFullYear()}, MoscowJS Team</div>
-        <nav class="footer-menu">
+        <nav class="footer-menu" aria-label="Навигация в подвале">
           <ul>
             {
               footerNavigation.map(({ url, title }) => (
@@ -97,7 +104,7 @@ const hasHero = Astro.slots.has('hero')
         </nav>
       </div>
       <div>
-        <nav class="social">
+        <nav class="social" aria-label="Социальные сети">
           <ul>
             <li>
               <a href="https://t.me/moscowjs" aria-label="Telegram MoscowJS">
@@ -142,7 +149,7 @@ const hasHero = Astro.slots.has('hero')
   }
 
   .hero-container {
-    padding-top: 1.5rem;
+    padding-top: calc(3rem + 5px + 3rem);
     display: flex;
     flex-direction: column;
     flex: 1 1 auto;
