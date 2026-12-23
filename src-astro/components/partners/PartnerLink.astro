@@ -2,6 +2,7 @@
 import { Telegram } from '../../../src/components/icons/telegram'
 import { Markdown } from '../../../src/components/layout/markdown'
 import type { Partner } from '../../../src/models'
+import { sanitizeHref } from '../../../src/utils/urls'
 
 interface Props {
   partner: Pick<Partner, 'id' | 'name' | 'link' | 'description'>
@@ -11,25 +12,13 @@ interface Props {
 const { partner, level = 3 } = Astro.props
 const HeadingTag = (['h2', 'h3', 'h4'] as const)[level - 2]
 
-function getValidPartnerHref(value: string | null | undefined): string | null {
-  if (!value) {
-    return null
-  }
-  const trimmed = value.trim()
-  if (!trimmed || trimmed === 'logo') {
-    return null
-  }
-  try {
-    const parsed = new URL(trimmed)
-    return parsed.protocol === 'http:' || parsed.protocol === 'https:'
-      ? trimmed
-      : null
-  } catch {
-    return null
-  }
-}
-
-const validHref = getValidPartnerHref(partner.link)
+const validHref =
+  partner.link?.trim() === 'logo'
+    ? undefined
+    : sanitizeHref(partner.link, {
+        allowRelative: false,
+        context: `PartnerLink(${partner.id})`,
+      })
 ---
 
 <div class="partner-item">

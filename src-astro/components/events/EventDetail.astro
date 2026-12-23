@@ -9,6 +9,7 @@ import {
   shouldShowRegistration,
   sortEventTalks,
 } from '../../../src/utils/events'
+import { sanitizeHref } from '../../../src/utils/urls'
 import PartnerLink from '../partners/PartnerLink.astro'
 import TalkItem from '../talks/TalkItem.astro'
 import EventLink from './EventLink.astro'
@@ -32,6 +33,9 @@ const companyNames = event.companies
   .filter(Boolean)
   .join(', ')
 const videoMeta = getEventVideoMeta(event)
+const videoHref = sanitizeHref(videoMeta.href, {
+  context: 'EventDetail.videoMeta',
+})
 const showRegistration = shouldShowRegistration(event)
 const sortedTalks = event.talks ? sortEventTalks(event.talks) : []
 const hasPartners = Boolean(event.partners && event.partners.length > 0)
@@ -89,8 +93,8 @@ const hasPartners = Boolean(event.partners && event.partners.length > 0)
         <p class="meta-header">{videoMeta.title}</p>
         <p>
           {
-            videoMeta.href ? (
-              <a href={videoMeta.href}>{videoMeta.label}</a>
+            videoHref ? (
+              <a href={videoHref}>{videoMeta.label}</a>
             ) : (
               videoMeta.label
             )

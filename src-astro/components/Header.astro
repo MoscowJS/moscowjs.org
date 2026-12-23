@@ -3,6 +3,7 @@ import { Menu } from 'react-feather'
 
 import type { ResolvedNavigationItem } from '../../src/directus'
 import logo from '../../src/static/logo.png'
+import { sanitizeHref } from '../../src/utils/urls'
 
 interface Props {
   navigation: ResolvedNavigationItem[]
@@ -10,6 +11,11 @@ interface Props {
 }
 
 const { navigation, pathname } = Astro.props
+
+const safeNavigation = navigation.flatMap(item => {
+  const url = sanitizeHref(item.url, { context: 'Header.navigation' })
+  return url ? [{ ...item, url }] : []
+})
 
 const isCurrent = (url: string) => (url === pathname ? 'page' : undefined)
 const LogoTag = pathname === '/' ? 'h1' : 'span'
@@ -23,7 +29,7 @@ const LogoTag = pathname === '/' ? 'h1' : 'span'
     <nav>
       <ul class="menu">
         {
-          navigation.map(({ url, title }) => (
+          safeNavigation.map(({ url, title }) => (
             <li>
               <a href={url} aria-current={isCurrent(url)}>
                 {title}
@@ -38,7 +44,7 @@ const LogoTag = pathname === '/' ? 'h1' : 'span'
         </summary>
         <ul class="mobile-menu-list">
           {
-            navigation.map(({ url, title }) => (
+            safeNavigation.map(({ url, title }) => (
               <li>
                 <a href={url} aria-current={isCurrent(url)}>
                   {title}

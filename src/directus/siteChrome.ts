@@ -1,6 +1,7 @@
 import type { Config, DirectusAsset, Navigation } from '../models'
 import { pagePath } from '../utils/paths'
 import { transformConfig } from '../utils/transformConfig'
+import { sanitizeHref } from '../utils/urls'
 import { type DirectusBuildCache, defaultDirectusCache } from './cache'
 import { type DirectusClient, createDirectusClient } from './client'
 import { HERO_ASSET_ID, LOGO_ASSET_ID } from './config'
@@ -54,13 +55,28 @@ export function resetDefaultDirectusClient(): void {
 export function resolveNavigationItems(
   items: Navigation[]
 ): ResolvedNavigationItem[] {
-  return items.map(nav => ({
-    id: nav.id,
-    external: Boolean(nav.customUrl),
-    url: nav.customUrl || pagePath(nav.slug[0]),
-    title: nav.title,
-    order: nav.order,
-  }))
+  return items.flatMap(nav => {
+    const hasCustomUrl =
+      typeof nav.customUrl === 'string' && nav.customUrl.trim().length > 0
+    const rawUrl = hasCustomUrl ? nav.customUrl : pagePath(nav.slug[0])
+    const url = sanitizeHref(rawUrl, {
+      context: hasCustomUrl
+        ? `navigation(${nav.id}).customUrl`
+        : `navigation(${nav.id}).slug`,
+    })
+    if (!url) {
+      return []
+    }
+    return [
+      {
+        id: nav.id,
+        external: hasCustomUrl,
+        url,
+        title: nav.title,
+        order: nav.order,
+      },
+    ]
+  })
 }
 
 export async function getHeaderNavigation(

@@ -2,6 +2,7 @@ import { format } from 'date-fns'
 import ru from 'date-fns/locale/ru/index.js'
 
 import { eventPath } from './paths'
+import { sanitizeHref } from './urls'
 
 export const SCENE_ORDER: Readonly<Record<string, number>> = {
   'Главный зал': 0,
@@ -123,12 +124,18 @@ export function getEventVideoMeta(event: {
   stream_link?: string
   video_link?: string
 }): { title: string; href: string | undefined; label: string } {
-  const href = event.stream_link || event.video_link
+  const href =
+    sanitizeHref(event.stream_link, { context: 'event.stream_link' }) ??
+    sanitizeHref(event.video_link, { context: 'event.video_link' })
   const isCompleted = event.status === 'завершен'
   const title = isCompleted ? 'Запись' : 'Трансляция'
 
   if (!href) {
-    return { title, href, label: 'Скоро будет' }
+    const emptyFallback =
+      event.stream_link || event.video_link
+        ? undefined
+        : event.stream_link ?? event.video_link
+    return { title, href: emptyFallback, label: 'Скоро будет' }
   }
 
   const baseLabel = isCompleted ? 'Смотреть запись' : 'Смотреть трансляцию'

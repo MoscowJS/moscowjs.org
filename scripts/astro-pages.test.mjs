@@ -388,7 +388,7 @@ const items = {
   ],
 }
 
-async function build(t, status = 200) {
+async function build(t, status = 200, customItems = items) {
   const image = await sharp({
     create: { width: 400, height: 300, channels: 3, background: '#222222' },
   })
@@ -436,15 +436,17 @@ async function build(t, status = 200) {
       return
     }
 
-    let data = id ? items[target]?.find(item => item.id === id) : items[target]
+    let data = id
+      ? customItems[target]?.find(item => item.id === id)
+      : customItems[target]
     if (!id && target === 'persons') {
       const filter = url.searchParams.get('filter') ?? ''
       if (filter.includes('organizer')) {
-        data = items.persons.filter(person =>
+        data = customItems.persons.filter(person =>
           ['organizer', 'alumni_organizer', 'volunteer'].includes(person.role)
         )
       } else if (filter.includes('talks')) {
-        data = items.persons.filter(person => person.role === 'speaker')
+        data = customItems.persons.filter(person => person.role === 'speaker')
       }
     }
     res.writeHead(200, { 'Content-Type': 'application/json' })
@@ -831,4 +833,121 @@ test('Astro builds the migrated routes including home page and events from Direc
 
 test('the build fails when Directus is not available', async t => {
   await assert.rejects(build(t, 503), /status 503/)
+})
+
+test('Astro build strips javascript:, data:, and vbscript: URLs across all CMS link sinks', async t => {
+  const markers = {
+    nav: "javascript:void('XSS_HREF_MARKER_NAV')",
+    navData: 'data:text/html,<script>alert(1)</script>',
+    speakerLink: "javascript:void('XSS_HREF_MARKER_SPEAKER')",
+    partnerLink: "javascript:void('XSS_HREF_MARKER_PARTNER')",
+    slidesUrl: "javascript:void('XSS_HREF_MARKER_SLIDES')",
+    recordUrl: "javascript:void('XSS_HREF_MARKER_RECORD')",
+    streamLink: "javascript:void('XSS_HREF_MARKER_STREAM')",
+    videoLink: "javascript:void('XSS_HREF_MARKER_VIDEO')",
+    vbscript: "vbscript:msgbox('XSS_HREF_MARKER_VBS')",
+  }
+
+  const maliciousItems = structuredClone(items)
+  maliciousItems.navigation = [
+    { id: '1', title: 'Nav item', slug: ['cfp'], order: 1 },
+    {
+      id: '2',
+      title: 'XSS Nav',
+      slug: ['cfp'],
+      customUrl: markers.nav,
+      order: 2,
+    },
+    {
+      id: '3',
+      title: 'Data Nav',
+      slug: ['cfp'],
+      customUrl: markers.navData,
+      order: 3,
+    },
+  ]
+
+  const speaker = maliciousItems.persons.find(p => p.id === 's1')
+  speaker.link = markers.speakerLink
+  speaker.talks[1].talks_id.slides_url = markers.slidesUrl
+  speaker.talks[1].talks_id.record = markers.recordUrl
+
+  const meetup73 = maliciousItems.meetups.find(m => m.id === 'meetup-73')
+  meetup73.stream_link = markers.streamLink
+  meetup73.video_link = markers.videoLink
+
+  const meetup70 = maliciousItems.meetups.find(m => m.id === '70')
+  meetup70.stream_link = markers.streamLink
+  meetup70.video_link = ''
+  meetup70.partners.push({
+    partners_id: {
+      id: 'p-xss',
+      name: 'XSS Partner',
+      link: markers.partnerLink,
+      description: 'Партнер с XSS ссылкой',
+    },
+  })
+  meetup70.talks[0].slides_url = markers.slidesUrl
+  meetup70.talks[0].record = markers.recordUrl
+
+  const meetup69 = maliciousItems.meetups.find(m => m.id === 'meetup-69')
+  meetup69.stream_link = ''
+  meetup69.video_link = markers.videoLink
+
+  const talk1 = maliciousItems.talks.find(tk => tk.id === 't1')
+  talk1.slides_url = markers.slidesUrl
+  talk1.record = markers.recordUrl
+
+  const talk2 = maliciousItems.talks.find(tk => tk.id === 't2')
+  talk2.slides_url = markers.vbscript
+  talk2.record = markers.navData
+
+  const outDir = await build(t, 200, maliciousItems)
+  const files = fs.readdirSync(outDir, { recursive: true })
+  const read = file => fs.readFileSync(path.join(outDir, file), 'utf8')
+
+  const htmlFiles = files.filter(file => file.endsWith('.html'))
+  assert.ok(htmlFiles.length > 0)
+
+  for (const file of htmlFiles) {
+    const html = read(file)
+    assert.doesNotMatch(
+      html,
+      /href="(?:javascript|data|vbscript):/i,
+      `unsafe href protocol found in ${file}`
+    )
+    for (const marker of Object.values(markers)) {
+      assert.ok(
+        !html.includes(`href="${marker}"`),
+        `marker ${marker} leaked into href in ${file}`
+      )
+    }
+  }
+
+  // Verify valid links and safe fallbacks still render
+  const home = read('index.html')
+  assert.match(home, /<a href="\/cfp\/"[^>]*>\s*Nav item\s*<\/a>/)
+  assert.doesNotMatch(home, /XSS Nav/)
+  assert.doesNotMatch(home, /Data Nav/)
+  assert.match(home, /Скоро будет/)
+
+  const event70 = read('events/moscowjs-70/index.html')
+  assert.match(
+    event70,
+    /<h3[^>]*class="partner-header"[^>]*>\s*XSS Partner\s*<\/h3>/
+  )
+  assert.match(event70, /Скоро будет/)
+  assert.doesNotMatch(event70, /class="talk-link"/)
+
+  const event69 = read('events/moscowjs-69/index.html')
+  assert.match(event69, /Скоро будет/)
+
+  const speakerPage = read('speakers/ivan-petrov/index.html')
+  assert.match(speakerPage, /href="https:\/\/t\.me\/ivan_js"/)
+  assert.match(speakerPage, /href="mailto:ivan@example\.com"/)
+  assert.doesNotMatch(speakerPage, /personal:/)
+  assert.doesNotMatch(speakerPage, /class="talk-link"/)
+
+  const talkPage = read('talks/pereezd-na-astro/index.html')
+  assert.doesNotMatch(talkPage, /class="talk-link"/)
 })
