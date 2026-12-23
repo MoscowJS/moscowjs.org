@@ -1,4 +1,4 @@
-import{j as e}from"./jsx-runtime.DMpY_oO-.js";import{r as m}from"./index.AhvsEEQD.js";import{q as o,r as w}from"./typography.Jo4c9cIu.js";import{I as E,T as $,E as q,D}from"./index.aEBq0p9G.js";const l=o.sup`
+import{j as e}from"./jsx-runtime.DMpY_oO-.js";import{r as m}from"./index.AhvsEEQD.js";import{q as o,r as w}from"./typography.Jo4c9cIu.js";import{I as E,T as $,E as q,D}from"./index.Df9sv5_y.js";const l=o.sup`
   color: var(--color-links);
 `,n=o.div`
   margin-bottom: ${w(.5)};

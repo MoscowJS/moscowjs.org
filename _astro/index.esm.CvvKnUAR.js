@@ -63,9 +63,11 @@ import{r as N,g as _e,i as V}from"./index.AhvsEEQD.js";import{r as O,q,g as pe}f
 `,Mr=q.div`
   font-size: ${O(.5)};
 `;b.Image=kr;b.Content=Cr;b.Header=xr;b.Icon=Or;b.Meta=Mr;b.ImageContainer=ue;const Wr=q(b.Header)`
+  font-family: 'Source Sans Pro', sans-serif;
   font-size: ${O(.75)};
+  line-height: 1.1;
   margin-bottom: 0;
-`,Ir=({Icon:t,image:e,title:r,children:a})=>W.jsxs(b,{children:[t&&W.jsx(b.Icon,{verticalAlign:"center",size:"xxs",Icon:t}),e&&W.jsx(b.Image,{src:e,alt:"Логотип партнера"}),W.jsxs(b.Content,{verticalAlign:"center",children:[W.jsx(Wr,{as:"h5",children:r}),a]})]});/*! *****************************************************************************
+`,Ir=({Icon:t,image:e,imageAlt:r="",title:a,children:n})=>W.jsxs(b,{children:[t&&W.jsx(b.Icon,{verticalAlign:"center",size:"xxs",Icon:t}),e&&W.jsx(b.Image,{src:e,alt:r}),W.jsxs(b.Content,{verticalAlign:"center",children:[W.jsx(Wr,{as:"p",children:a}),n]})]});/*! *****************************************************************************
 Copyright (c) Microsoft Corporation. All rights reserved.
 Licensed under the Apache License, Version 2.0 (the "License"); you may not use
 this file except in compliance with the License. You may obtain a copy of the
