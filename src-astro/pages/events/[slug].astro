@@ -1,23 +1,21 @@
 ---
 import {
   createDirectusClient,
-  getMeetupById,
-  getMeetupRoutes,
+  getAllMeetupDetails,
 } from '../../../src/directus'
 import { eventSlugParam } from '../../../src/utils/events'
 import EventDetail from '../../components/events/EventDetail.astro'
 import BaseLayout from '../../layouts/BaseLayout.astro'
 
 export async function getStaticPaths() {
-  const routes = await getMeetupRoutes(createDirectusClient())
-  return routes.map(route => ({
-    params: { slug: eventSlugParam(route.slug) },
-    props: { id: route.id },
+  const meetups = await getAllMeetupDetails(createDirectusClient())
+  return meetups.map(meetup => ({
+    params: { slug: eventSlugParam(meetup.slug) },
+    props: { meetup },
   }))
 }
 
-const { id } = Astro.props
-const meetup = await getMeetupById(createDirectusClient(), id)
+const { meetup } = Astro.props
 ---
 
 <BaseLayout title={meetup.title}>

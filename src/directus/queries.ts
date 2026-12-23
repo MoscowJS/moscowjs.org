@@ -555,6 +555,18 @@ export function getMeetupById(
   })
 }
 
+export function getAllMeetupDetails(
+  client: DirectusClient,
+  cache: DirectusBuildCache = defaultDirectusCache
+): Promise<MeetupDetail[]> {
+  return cache.getOrSet(cacheKey(client, 'meetups:detail:all'), async () => {
+    const meetups = await client.fetchAllPaginated<MeetupDetail>('meetups', {
+      fields: MEETUP_DETAIL_FIELDS,
+    })
+    return meetups.map(meetup => normalizeMeetupDetail(meetup, client.url))
+  })
+}
+
 // --- Speakers & Speaker detail queries ---
 
 export function getSpeakersList(
@@ -594,6 +606,18 @@ export function getSpeakerById(
   })
 }
 
+export function getAllSpeakerDetails(
+  client: DirectusClient,
+  cache: DirectusBuildCache = defaultDirectusCache
+): Promise<SpeakerDetail[]> {
+  return cache.getOrSet(cacheKey(client, 'persons:detail:all'), async () => {
+    const speakers = await client.fetchAllPaginated<SpeakerDetail>('persons', {
+      fields: SPEAKER_DETAIL_FIELDS,
+    })
+    return speakers.map(speaker => normalizeSpeakerPhoto(speaker, client.url))
+  })
+}
+
 // --- Talk detail query ---
 
 export function getTalkById(
@@ -606,6 +630,18 @@ export function getTalkById(
       fields: TALK_DETAIL_FIELDS,
     })
     return normalizeTalkDetail(talk, client.url)
+  })
+}
+
+export function getAllTalkDetails(
+  client: DirectusClient,
+  cache: DirectusBuildCache = defaultDirectusCache
+): Promise<TalkDetail[]> {
+  return cache.getOrSet(cacheKey(client, 'talks:detail:all'), async () => {
+    const talks = await client.fetchAllPaginated<TalkDetail>('talks', {
+      fields: TALK_DETAIL_FIELDS,
+    })
+    return talks.map(talk => normalizeTalkDetail(talk, client.url))
   })
 }
 
