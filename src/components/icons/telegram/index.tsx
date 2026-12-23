@@ -1,7 +1,7 @@
 import React from 'react'
 import { Icon } from 'react-feather'
 
-export const Telegram: Icon = ({ size, color }) => {
+export const Telegram: Icon = ({ size, color, ...rest }) => {
   return (
     <svg
       version="1.1"
@@ -16,6 +16,9 @@ export const Telegram: Icon = ({ size, color }) => {
       fill={color || 'currentColor'}
       width={size || 24}
       height={size || 24}
+      aria-hidden="true"
+      focusable="false"
+      {...rest}
     >
       <g>
         <path

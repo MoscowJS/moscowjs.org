@@ -85,26 +85,42 @@ const hasHero = Astro.slots.has('hero')
       <div>
         <div>© 2011 — {new Date().getFullYear()}, MoscowJS Team</div>
         <nav class="footer-menu">
-          {
-            footerNavigation.map(({ url, title }) => (
-              <div>
-                <a href={url}>{title}</a>
-              </div>
-            ))
-          }
+          <ul>
+            {
+              footerNavigation.map(({ url, title }) => (
+                <li>
+                  <a href={url}>{title}</a>
+                </li>
+              ))
+            }
+          </ul>
         </nav>
       </div>
       <div>
         <nav class="social">
-          <a href="https://t.me/moscowjs" title="Telegram MoscowJS">
-            <Telegram size="1.5rem" />
-          </a>
-          <a href="https://www.youtube.com/c/moscowjs" title="YouTube MoscowJS">
-            <Youtube size="1.5rem" />
-          </a>
-          <a href="https://twitter.com/moscowjs" title="Twitter MoscowJS">
-            <Twitter size="1.5rem" />
-          </a>
+          <ul>
+            <li>
+              <a href="https://t.me/moscowjs" aria-label="Telegram MoscowJS">
+                <Telegram size="1.5rem" aria-hidden="true" focusable="false" />
+              </a>
+            </li>
+            <li>
+              <a
+                href="https://www.youtube.com/c/moscowjs"
+                aria-label="YouTube MoscowJS"
+              >
+                <Youtube size="1.5rem" aria-hidden="true" focusable="false" />
+              </a>
+            </li>
+            <li>
+              <a
+                href="https://twitter.com/moscowjs"
+                aria-label="Twitter MoscowJS"
+              >
+                <Twitter size="1.5rem" aria-hidden="true" focusable="false" />
+              </a>
+            </li>
+          </ul>
         </nav>
         <p><a href="mailto:team@moscowjs.org">team@moscowjs.org</a></p>
       </div>
@@ -142,13 +158,43 @@ const hasHero = Astro.slots.has('hero')
     font-size: small;
   }
 
-  .social a {
-    display: inline-block;
-    margin-right: 1.5rem;
+  .footer-menu ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
   }
 
-  .social a:last-child {
-    margin-right: 0;
+  .footer-menu li {
+    margin: 0;
+  }
+
+  .footer-menu a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    min-width: 24px;
+    padding: 0.25rem 0;
+  }
+
+  .social ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    list-style: none;
+    margin: 0 0 0.25rem;
+    padding: 0;
+  }
+
+  .social li {
+    margin: 0;
+  }
+
+  .social a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    min-height: 24px;
   }
 
   @media (min-width: 768px) {
@@ -158,6 +204,10 @@ const hasHero = Astro.slots.has('hero')
 
     .footer > div:last-child {
       text-align: right;
+    }
+
+    .social ul {
+      justify-content: flex-end;
     }
   }
 </style>
