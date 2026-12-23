@@ -4,10 +4,11 @@ import { Checkbox, CheckboxProps } from 'reakit/Checkbox'
 
 import { rhythm } from '../../../utils/typography'
 
-const CheckboxToggleContainer = styled.label<{
-  imageOn?: string
-  imageOff?: string
+const CheckboxToggleContainer = styled.span<{
+  $imageOn?: string
+  $imageOff?: string
 }>`
+  position: relative;
   display: inline-flex;
   flex-direction: row;
   align-items: center;
@@ -15,9 +16,14 @@ const CheckboxToggleContainer = styled.label<{
   vertical-align: middle;
 
   .checkbox-toggle-input {
-    width: 0;
-    height: 0;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
     opacity: 0;
+    cursor: pointer;
+    z-index: 1;
   }
 
   .checkbox-toggle-faux {
@@ -26,8 +32,8 @@ const CheckboxToggleContainer = styled.label<{
     height: ${rhythm(1)};
     transition: all 0.3s ease;
     border-radius: ${rhythm(0.5)};
-    border: ${rhythm(0.1)} solid rgba(120, 120, 120, 0.2);
-    background-color: rgba(120, 120, 120, 0.1);
+    border: ${rhythm(0.1)} solid var(--color-text);
+    background-color: #767676;
     position: relative;
 
     &:after {
@@ -39,12 +45,12 @@ const CheckboxToggleContainer = styled.label<{
       height: ${rhythm(0.8)};
       transition: all 0.3s ease;
       border-radius: ${rhythm(0.4)};
-      background-color: rgba(0, 0, 0, 0.7);
+      background-color: var(--color-background);
       background-size: ${rhythm(0.6)} ${rhythm(0.6)};
       background-position: center;
       background-repeat: no-repeat;
-      background-image: ${({ imageOff }) =>
-        imageOff ? `url(${imageOff})` : 'none'};
+      background-image: ${({ $imageOff }) =>
+        $imageOff ? `url(${$imageOff})` : 'none'};
       position: absolute;
       box-sizing: border-box;
       transform: translateX(0);
@@ -52,13 +58,14 @@ const CheckboxToggleContainer = styled.label<{
   }
 
   .checkbox-toggle-input:checked + .checkbox-toggle-faux {
-    background-color: var(--color-primary);
+    border-color: var(--color-links);
+    background-color: var(--color-links);
 
     &:after {
       box-shadow: none;
       transform: translateX(${rhythm(0.6)});
-      background-image: ${({ imageOn }) =>
-        imageOn ? `url(${imageOn})` : 'none'};
+      background-image: ${({ $imageOn }) =>
+        $imageOn ? `url(${$imageOn})` : 'none'};
     }
   }
 
@@ -68,16 +75,22 @@ const CheckboxToggleContainer = styled.label<{
 
   &:hover {
     .checkbox-toggle-faux {
-      background-color: rgba(120, 120, 120, 0.6);
+      background-color: #666666;
     }
 
     .checkbox-toggle-input:checked + .checkbox-toggle-faux {
+      border-color: var(--color-primary-darker);
       background-color: var(--color-primary-darker);
+    }
+
+    body.light-mode & .checkbox-toggle-input:checked + .checkbox-toggle-faux {
+      border-color: var(--color-text);
+      background-color: var(--color-text);
     }
   }
 
   .checkbox-toggle-input:focus + .checkbox-toggle-faux {
-    box-shadow: var(--color-outline);
+    box-shadow: 0 0 0 2px var(--color-background), 0 0 0 4px var(--color-links);
   }
 `
 
@@ -87,15 +100,18 @@ export const CheckboxToggle: FunctionComponent<
     imageOff?: string
   } & CheckboxProps
 > = ({ children, imageOn, imageOff, className, ...props }) => {
+  const hasChildren = Boolean(children)
+
   return (
     <CheckboxToggleContainer
+      as={hasChildren ? 'label' : undefined}
       className={className}
-      imageOn={imageOn}
-      imageOff={imageOff}
+      $imageOn={imageOn}
+      $imageOff={imageOff}
     >
       <Checkbox className="checkbox-toggle-input" {...props} />
-      <span className="checkbox-toggle-faux" />
-      {children && <span className="checkbox-toggle-label">{children}</span>}
+      <span className="checkbox-toggle-faux" aria-hidden="true" />
+      {hasChildren && <span className="checkbox-toggle-label">{children}</span>}
     </CheckboxToggleContainer>
   )
 }

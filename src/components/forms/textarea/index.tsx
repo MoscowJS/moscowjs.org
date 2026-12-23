@@ -1,5 +1,5 @@
 import React, {
-  SyntheticEvent,
+  TextareaHTMLAttributes,
   useCallback,
   useEffect,
   useRef,
@@ -28,20 +28,18 @@ const TextareaInner = styled.textarea`
   }
 `
 
-export const Textarea: FunctionComponent<{
-  id?: string
-  'aria-describedby'?: string
-  onChange?: (event: SyntheticEvent<HTMLTextAreaElement>) => void
-  onClick?: (event: SyntheticEvent<HTMLTextAreaElement>) => void
-  rows?: number
-  required?: boolean
-  name?: string
-  placeholder?: string
-  disabled?: boolean
+export type TextareaProps = TextareaHTMLAttributes<HTMLTextAreaElement> & {
   autosize?: boolean
-  value?: string
-  defaultValue?: string
-}> = ({ onChange, rows = 1, autosize, value, defaultValue, ...props }) => {
+}
+
+export const Textarea: FunctionComponent<TextareaProps> = ({
+  onChange,
+  rows = 1,
+  autosize,
+  value,
+  defaultValue,
+  ...props
+}) => {
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const [rowHeight, setRowHeight] = useState<number | null>(null)
 
