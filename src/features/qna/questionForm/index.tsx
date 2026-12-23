@@ -5,7 +5,7 @@ import React, {
   useState,
 } from 'react'
 import { Textarea, Input, Button, Select } from '../../../components/forms'
-import { Modal } from '../../../components/layout'
+import { Modal } from '../../../components/layout/modal'
 import styled from 'styled-components'
 import { rhythm } from '../../../utils/typography'
 import { useDialogState, DialogDisclosure } from 'reakit/Dialog'
@@ -26,6 +26,14 @@ const FakeTextarea = styled.div`
   &:focus {
     box-shadow: var(--color-outline);
   }
+`
+
+const FullWidthInput = styled(Input)`
+  width: 100%;
+`
+
+const FullWidthTextarea = styled(Textarea)`
+  width: 100%;
 `
 export type QuestionFormData = {
   question: string
@@ -72,10 +80,7 @@ export const QuestionForm: FunctionComponent = () => {
       <Modal dialog={dialog}>
         <form role="form" ref={form} action="/" onSubmit={handleSubmit}>
           <p>
-            <Textarea
-              css={`
-                width: 100%;
-              `}
+            <FullWidthTextarea
               rows={3}
               required={true}
               placeholder="Твой вопрос"
@@ -96,10 +101,7 @@ export const QuestionForm: FunctionComponent = () => {
           </p>
 
           <p>
-            <Input
-              css={`
-                width: 100%;
-              `}
+            <FullWidthInput
               name="author"
               placeholder="Имя (необязательно)"
               disabled={disabled}
@@ -107,10 +109,7 @@ export const QuestionForm: FunctionComponent = () => {
           </p>
 
           <p>
-            <Input
-              css={`
-                width: 100%;
-              `}
+            <FullWidthInput
               name="contacts"
               placeholder="Контакты (необязательно)"
               disabled={disabled}

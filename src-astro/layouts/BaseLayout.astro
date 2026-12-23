@@ -1,0 +1,273 @@
+---
+import { Menu, Twitter, Youtube } from 'react-feather'
+
+import '../../src/components/layout/globalLayout/styles.css'
+import { Telegram } from '../../src/components/icons/telegram'
+import {
+  getFooterNavigation,
+  getHeaderNavigation,
+  getSiteMetadata,
+} from '../../src/directus'
+import logo from '../../src/static/logo.png'
+import typography from '../../src/utils/typography'
+
+interface Props {
+  title: string
+  noindex?: boolean
+}
+
+const { title, noindex = false } = Astro.props
+
+const [headerNavigation, footerNavigation, site] = await Promise.all([
+  getHeaderNavigation(),
+  getFooterNavigation(),
+  getSiteMetadata(),
+])
+
+const isCurrent = (url: string) =>
+  url === Astro.url.pathname ? 'page' : undefined
+---
+
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{site.title ? `${site.title} — ${title}` : title}</title>
+    <meta name="description" content={site.description} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={site.description} />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:creator" content={site.author} />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={site.description} />
+    <meta name="theme-color" content="#F7DF1F" />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    {/* gatsby-plugin-manifest makes these two files. */}
+    <link rel="icon" href="/favicon-32x32.png" type="image/png" />
+    <link rel="manifest" href="/manifest.webmanifest" crossorigin="anonymous" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:600|Ubuntu:300,700"
+    />
+    <style is:inline set:html={typography.toString()}></style>
+  </head>
+  <body>
+    <header class="header">
+      <div class="container header-grid">
+        <a class="logo" href="/">
+          <h2 style={`background-image: url(${logo.src})`}>MoscowJS</h2>
+        </a>
+        <nav>
+          <ul class="menu">
+            {
+              headerNavigation.map(({ url, title }) => (
+                <li>
+                  <a href={url} aria-current={isCurrent(url)}>
+                    {title}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+          <details class="mobile-menu">
+            <summary aria-label="Меню"><Menu size="1.5rem" /></summary>
+            <div>
+              {
+                headerNavigation.map(({ url, title }) => (
+                  <a href={url} aria-current={isCurrent(url)}>
+                    {title}
+                  </a>
+                ))
+              }
+            </div>
+          </details>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+      <slot />
+    </main>
+
+    <footer class="container footer">
+      <div>
+        <div>© 2011 — {new Date().getFullYear()}, MoscowJS Team</div>
+        <nav class="footer-menu">
+          {
+            footerNavigation.map(({ url, title }) => (
+              <div>
+                <a href={url}>{title}</a>
+              </div>
+            ))
+          }
+        </nav>
+      </div>
+      <div>
+        <nav class="social">
+          <a href="https://t.me/moscowjs" title="Telegram MoscowJS">
+            <Telegram size="1.5rem" />
+          </a>
+          <a href="https://www.youtube.com/c/moscowjs" title="YouTube MoscowJS">
+            <Youtube size="1.5rem" />
+          </a>
+          <a href="https://twitter.com/moscowjs" title="Twitter MoscowJS">
+            <Twitter size="1.5rem" />
+          </a>
+        </nav>
+        <p><a href="mailto:team@moscowjs.org">team@moscowjs.org</a></p>
+      </div>
+    </footer>
+  </body>
+</html>
+
+<style>
+  /* rhythm(1) from src/utils/typography.ts is 1.5rem. */
+  .container {
+    margin: 0 auto 1.5rem;
+    max-width: calc(var(--container-width) + 1.5rem);
+    width: 100%;
+    padding: 0 0.75rem;
+  }
+
+  .container > :global(*:last-child) {
+    margin-bottom: 0;
+  }
+
+  .header {
+    position: relative;
+    border-bottom: 5px solid var(--color-primary);
+    margin-bottom: 1.5rem;
+  }
+
+  .header-grid {
+    display: grid;
+    grid-template-columns: auto max-content;
+    gap: 1rem;
+    margin-bottom: 0;
+  }
+
+  .logo {
+    color: var(--color-text);
+    text-decoration: none;
+  }
+
+  .logo h2 {
+    margin: 0;
+    padding-left: 3.75rem;
+    font-size: 1.5rem;
+    line-height: 3rem;
+    background: 0 50% / contain no-repeat;
+  }
+
+  .menu {
+    display: none;
+    list-style-type: none;
+    margin: 0;
+  }
+
+  .menu li {
+    display: inline-block;
+    margin: 0;
+  }
+
+  .menu a {
+    display: inline-block;
+    padding: 0 0.75rem;
+    color: var(--color-text);
+    font-size: 0.8rem;
+    font-weight: 300;
+    line-height: 3rem;
+    text-decoration: none;
+    text-transform: uppercase;
+  }
+
+  .menu a[aria-current] {
+    background-color: var(--color-primary);
+    color: #000;
+  }
+
+  .mobile-menu summary {
+    display: block;
+    padding: 0 0.75rem;
+    line-height: 3rem;
+    cursor: pointer;
+  }
+
+  .mobile-menu summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .mobile-menu summary:focus-visible {
+    box-shadow: var(--color-outline);
+  }
+
+  .mobile-menu summary :global(svg) {
+    vertical-align: middle;
+  }
+
+  .mobile-menu[open] summary {
+    background: var(--color-primary);
+    color: var(--color-text-black);
+  }
+
+  .mobile-menu div {
+    position: absolute;
+    z-index: 100;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: var(--color-primary);
+  }
+
+  .mobile-menu div a {
+    display: block;
+    padding: 0.75rem;
+    color: var(--color-text-black);
+    text-decoration: none;
+  }
+
+  .mobile-menu div a:hover,
+  .mobile-menu div a:focus {
+    background-color: var(--color-primary-darker);
+  }
+
+  @media screen and (min-width: 45rem) {
+    .menu {
+      display: inline-block;
+    }
+
+    .mobile-menu {
+      display: none;
+    }
+  }
+
+  .footer > div {
+    flex: 1 1 auto;
+    margin-bottom: 1.5rem;
+  }
+
+  .footer-menu {
+    font-size: small;
+  }
+
+  .social a {
+    display: inline-block;
+    margin-right: 1.5rem;
+  }
+
+  .social a:last-child {
+    margin-right: 0;
+  }
+
+  @media (min-width: 768px) {
+    .footer {
+      display: flex;
+    }
+
+    .footer > div:last-child {
+      text-align: right;
+    }
+  }
+</style>
