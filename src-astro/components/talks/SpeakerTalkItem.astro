@@ -2,6 +2,7 @@
 import { Markdown } from '../../../src/components/layout/markdown'
 import type { Meetup, Paper } from '../../../src/models'
 import { eventPath, talkPath } from '../../../src/utils/paths'
+import { sanitizeHref } from '../../../src/utils/urls'
 import EventLogo from '../media/EventLogo.astro'
 
 interface Props {
@@ -17,6 +18,12 @@ interface Props {
 const { event, talk, level = 2 } = Astro.props
 const HeadingTag = (['h1', 'h2', 'h3'] as const)[level - 1]
 const formattedDate = new Date(event.date_start).toLocaleDateString()
+const slidesHref = sanitizeHref(talk.slides_url, {
+  context: 'SpeakerTalkItem.slides_url',
+})
+const recordHref = sanitizeHref(talk.record, {
+  context: 'SpeakerTalkItem.record',
+})
 ---
 
 {
@@ -34,21 +41,21 @@ const formattedDate = new Date(event.date_start).toLocaleDateString()
           <a href={talkPath(talk.paper.title)}>{talk.paper.title}</a>
         </HeadingTag>
         <Markdown markdown={talk.paper.theses} />
-        {(talk.slides_url || talk.record) && (
+        {(slidesHref || recordHref) && (
           <p>
-            {talk.slides_url && (
+            {slidesHref && (
               <a
                 class="talk-link"
-                href={talk.slides_url}
+                href={slidesHref}
                 aria-label={`Слайды: ${talk.paper.title}`}
               >
                 Слайды
               </a>
             )}
-            {talk.record && (
+            {recordHref && (
               <a
                 class="talk-link"
-                href={talk.record}
+                href={recordHref}
                 aria-label={`Запись: ${talk.paper.title}`}
               >
                 Запись

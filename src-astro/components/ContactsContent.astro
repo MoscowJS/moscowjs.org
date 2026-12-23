@@ -2,6 +2,7 @@
 import { Markdown } from '../../src/components/layout/markdown'
 import type { ContactPerson } from '../../src/directus'
 import { transformSpeakerContacts } from '../../src/utils/speakers'
+import { sanitizeHref } from '../../src/utils/urls'
 import Portrait from './media/Portrait.astro'
 
 interface Props {
@@ -35,6 +36,12 @@ const orgs = persons.reduce(
     const contacts = transformSpeakerContacts({
       telegram: person.telegram,
       email: person.email,
+    }).flatMap(contact => {
+      const href = sanitizeHref(contact.href, {
+        allowMailto: contact.title === 'email',
+        context: `ContactsContent.contact(${contact.title})`,
+      })
+      return href ? [{ ...contact, href }] : []
     })
 
     return (

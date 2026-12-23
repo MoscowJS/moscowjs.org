@@ -5,6 +5,7 @@ import {
   getSpeakerTalks,
   transformSpeakerContacts,
 } from '../../../src/utils/speakers'
+import { sanitizeHref } from '../../../src/utils/urls'
 import Portrait from '../media/Portrait.astro'
 import SpeakerTalkItem from '../talks/SpeakerTalkItem.astro'
 
@@ -13,7 +14,13 @@ interface Props {
 }
 
 const { speaker } = Astro.props
-const contacts = transformSpeakerContacts(speaker)
+const contacts = transformSpeakerContacts(speaker).flatMap(contact => {
+  const href = sanitizeHref(contact.href, {
+    allowMailto: contact.title === 'email',
+    context: `SpeakerDetail.contact(${contact.title})`,
+  })
+  return href ? [{ ...contact, href }] : []
+})
 const talks = getSpeakerTalks(speaker.talks)
 ---
 

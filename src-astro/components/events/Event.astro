@@ -7,6 +7,7 @@ import { Markdown } from '../../../src/components/layout/markdown'
 import type { MeetupSummary } from '../../../src/directus'
 import { getEventVideoMeta } from '../../../src/utils/events'
 import { getSize } from '../../../src/utils/typography'
+import { sanitizeHref } from '../../../src/utils/urls'
 import EventLink from './EventLink.astro'
 
 interface Props {
@@ -23,6 +24,9 @@ const formattedDate = format(new Date(event.date_start), 'd MMMM y, HH:mm', {
 })
 const iconSize = getSize('xxs')
 const videoMeta = getEventVideoMeta(event)
+const videoHref = sanitizeHref(videoMeta.href, {
+  context: 'Event.videoMeta',
+})
 const showRegistration =
   event.status !== 'завершен' && event.type !== 'online'
 const companiesText = event.companies?.length
@@ -86,8 +90,8 @@ const companiesText = event.companies?.length
         <p class="meta-title">{videoMeta.title}</p>
         <p>
           {
-            videoMeta.href ? (
-              <a href={videoMeta.href}>{videoMeta.label}</a>
+            videoHref ? (
+              <a href={videoHref}>{videoMeta.label}</a>
             ) : (
               videoMeta.label
             )

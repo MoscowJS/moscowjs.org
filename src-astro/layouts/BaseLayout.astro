@@ -9,6 +9,7 @@ import {
   getSiteMetadata,
 } from '../../src/directus'
 import typography from '../../src/utils/typography'
+import { sanitizeHref } from '../../src/utils/urls'
 import Header from '../components/Header.astro'
 import Hero from '../components/media/Hero.astro'
 
@@ -31,6 +32,11 @@ const [headerNavigation, footerNavigation, site] = await Promise.all([
   getFooterNavigation(),
   getSiteMetadata(),
 ])
+
+const safeFooterNavigation = footerNavigation.flatMap(item => {
+  const url = sanitizeHref(item.url, { context: 'BaseLayout.footerNavigation' })
+  return url ? [{ ...item, url }] : []
+})
 
 const hasHero = Astro.slots.has('hero')
 ---
@@ -87,7 +93,7 @@ const hasHero = Astro.slots.has('hero')
         <nav class="footer-menu">
           <ul>
             {
-              footerNavigation.map(({ url, title }) => (
+              safeFooterNavigation.map(({ url, title }) => (
                 <li>
                   <a href={url}>{title}</a>
                 </li>

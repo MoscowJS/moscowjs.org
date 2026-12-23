@@ -1,4 +1,5 @@
 import { speakerPath } from './paths'
+import { sanitizeHref } from './urls'
 
 export type SpeakerContact = {
   title: 'telegram' | 'email' | 'github' | 'personal'
@@ -36,37 +37,58 @@ export function transformSpeakerContacts(speaker: {
   const telegram =
     typeof speaker.telegram === 'string' ? speaker.telegram.trim() : ''
   if (telegram.length > 0 && !telegram.startsWith('no-tg_')) {
-    result.push({
-      title: 'telegram',
-      href: `https://t.me/${telegram}`,
-      text: `t.me/${telegram}`,
+    const href = sanitizeHref(`https://t.me/${telegram}`, {
+      allowRelative: false,
+      context: 'speaker.telegram',
     })
+    if (href) {
+      result.push({
+        title: 'telegram',
+        href,
+        text: `t.me/${telegram}`,
+      })
+    }
   }
 
   const email = typeof speaker.email === 'string' ? speaker.email.trim() : ''
   if (email.length > 0) {
-    result.push({
-      title: 'email',
-      href: `mailto:${email}`,
-      text: email,
+    const href = sanitizeHref(`mailto:${email}`, {
+      allowMailto: true,
+      allowRelative: false,
+      context: 'speaker.email',
     })
+    if (href) {
+      result.push({
+        title: 'email',
+        href,
+        text: email,
+      })
+    }
   }
 
   const github = typeof speaker.github === 'string' ? speaker.github.trim() : ''
   if (github.length > 0) {
-    result.push({
-      title: 'github',
-      href: `https://github.com/${github}`,
-      text: `@${github}`,
+    const href = sanitizeHref(`https://github.com/${github}`, {
+      allowRelative: false,
+      context: 'speaker.github',
     })
+    if (href) {
+      result.push({
+        title: 'github',
+        href,
+        text: `@${github}`,
+      })
+    }
   }
 
-  const link = typeof speaker.link === 'string' ? speaker.link.trim() : ''
-  if (link.length > 0) {
+  const safeLink = sanitizeHref(speaker.link, {
+    context: 'speaker.link',
+  })
+  if (safeLink) {
     result.push({
       title: 'personal',
-      href: link,
-      text: formatPersonalLinkLabel(link),
+      href: safeLink,
+      text: formatPersonalLinkLabel(safeLink),
     })
   }
 
