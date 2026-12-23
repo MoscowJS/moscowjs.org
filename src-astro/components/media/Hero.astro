@@ -5,10 +5,11 @@ import { getHeroAsset } from '../../../src/directus'
 
 interface Props {
   height?: string
+  imageUrl?: string
 }
 
-const { height = '800px' } = Astro.props
-const { url } = await getHeroAsset()
+const { height = '800px', imageUrl } = Astro.props
+const url = imageUrl ?? (await getHeroAsset()).url
 ---
 
 <article class="hero-background" style={`--hero-height: ${height};`}>

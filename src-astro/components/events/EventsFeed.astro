@@ -1,0 +1,124 @@
+---
+import { format } from 'date-fns'
+import ru from 'date-fns/esm/locale/ru/index.js'
+
+import { Markdown } from '../../../src/components/layout/markdown'
+import type { MeetupSummary } from '../../../src/directus'
+import { eventPath } from '../../../src/utils/paths'
+import { getSize } from '../../../src/utils/typography'
+import EventLogo from '../media/EventLogo.astro'
+
+interface Props {
+  events: MeetupSummary[]
+}
+
+const { events } = Astro.props
+
+const formatDate = (date: string) =>
+  format(new Date(date), 'd MMMM y, HH:mm', {
+    locale: ru,
+  })
+
+const imageSize = getSize('s')
+---
+
+{
+  events.map(meetup => {
+    const formattedDate = formatDate(meetup.date_start)
+    const companiesText = meetup.companies?.length
+      ? meetup.companies
+          .map(({ companies_id: company }) => company.name)
+          .join(', ')
+      : ''
+
+    return (
+      <div class="item">
+        <div class="item-image-container" style={`--image-size: ${imageSize};`}>
+          <EventLogo size="s" title={meetup.title} />
+        </div>
+        <div class="item-content">
+          <div class="item-meta">
+            <time datetime={formattedDate}>{formattedDate}</time>
+            {companiesText && (
+              <>
+                {' '}
+                (<em>{companiesText}</em>)
+              </>
+            )}
+          </div>
+          <h3 class="item-header">
+            <a href={eventPath(meetup.slug)}>
+              {meetup.title_formatted ? (
+                <Markdown markdown={meetup.title_formatted} />
+              ) : (
+                meetup.title
+              )}
+            </a>
+          </h3>
+          {meetup.announcement_short && (
+            <div>
+              <Markdown markdown={meetup.announcement_short} />
+            </div>
+          )}
+        </div>
+      </div>
+    )
+  })
+}
+
+<style>
+  .item {
+    margin-bottom: 1.5rem;
+  }
+
+  .item::after {
+    content: '';
+    display: table;
+    clear: both;
+  }
+
+  .item-image-container {
+    width: var(--image-size);
+    max-width: 100%;
+    flex: 0 0 auto;
+    order: 0;
+    line-height: 1;
+    align-self: auto;
+    margin-right: 0.75rem;
+  }
+
+  .item-content {
+    flex: 1 1 auto;
+    align-self: auto;
+  }
+
+  .item-content > :global(*:last-child) {
+    margin: 0;
+  }
+
+  .item-header {
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+  }
+
+  .item-meta {
+    font-size: 0.75rem;
+  }
+
+  @media screen and (min-width: 375px) {
+    .item-image-container {
+      float: left;
+    }
+  }
+
+  @media screen and (min-width: 600px) {
+    .item {
+      display: flex;
+    }
+
+    .item-image-container {
+      float: none;
+    }
+  }
+</style>

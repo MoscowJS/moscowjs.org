@@ -1,5 +1,5 @@
 ---
-import { Menu, Twitter, Youtube } from 'react-feather'
+import { Twitter, Youtube } from 'react-feather'
 
 import '../../src/components/layout/globalLayout/styles.css'
 import { Telegram } from '../../src/components/icons/telegram'
@@ -8,15 +8,23 @@ import {
   getHeaderNavigation,
   getSiteMetadata,
 } from '../../src/directus'
-import logo from '../../src/static/logo.png'
 import typography from '../../src/utils/typography'
+import Header from '../components/Header.astro'
+import Hero from '../components/media/Hero.astro'
 
 interface Props {
   title: string
   noindex?: boolean
+  heroHeight?: string
+  heroImageUrl?: string
 }
 
-const { title, noindex = false } = Astro.props
+const {
+  title,
+  noindex = false,
+  heroHeight = '800px',
+  heroImageUrl,
+} = Astro.props
 
 const [headerNavigation, footerNavigation, site] = await Promise.all([
   getHeaderNavigation(),
@@ -24,8 +32,7 @@ const [headerNavigation, footerNavigation, site] = await Promise.all([
   getSiteMetadata(),
 ])
 
-const isCurrent = (url: string) =>
-  url === Astro.url.pathname ? 'page' : undefined
+const hasHero = Astro.slots.has('hero')
 ---
 
 <!DOCTYPE html>
@@ -54,38 +61,21 @@ const isCurrent = (url: string) =>
     <style is:inline set:html={typography.toString()}></style>
   </head>
   <body>
-    <header class="header">
-      <div class="container header-grid">
-        <a class="logo" href="/">
-          <h2 style={`background-image: url(${logo.src})`}>MoscowJS</h2>
-        </a>
-        <nav>
-          <ul class="menu">
-            {
-              headerNavigation.map(({ url, title }) => (
-                <li>
-                  <a href={url} aria-current={isCurrent(url)}>
-                    {title}
-                  </a>
-                </li>
-              ))
-            }
-          </ul>
-          <details class="mobile-menu">
-            <summary aria-label="Меню"><Menu size="1.5rem" /></summary>
-            <div>
-              {
-                headerNavigation.map(({ url, title }) => (
-                  <a href={url} aria-current={isCurrent(url)}>
-                    {title}
-                  </a>
-                ))
-              }
-            </div>
-          </details>
-        </nav>
-      </div>
-    </header>
+    {
+      hasHero ? (
+        <Hero height={heroHeight} imageUrl={heroImageUrl}>
+          <Header
+            navigation={headerNavigation}
+            pathname={Astro.url.pathname}
+          />
+          <div class="container hero-container">
+            <slot name="hero" />
+          </div>
+        </Hero>
+      ) : (
+        <Header navigation={headerNavigation} pathname={Astro.url.pathname} />
+      )
+    }
 
     <main class="container">
       <slot />
@@ -135,112 +125,12 @@ const isCurrent = (url: string) =>
     margin-bottom: 0;
   }
 
-  .header {
-    position: relative;
-    border-bottom: 5px solid var(--color-primary);
-    margin-bottom: 1.5rem;
-  }
-
-  .header-grid {
-    display: grid;
-    grid-template-columns: auto max-content;
-    gap: 1rem;
-    margin-bottom: 0;
-  }
-
-  .logo {
-    color: var(--color-text);
-    text-decoration: none;
-  }
-
-  .logo h2 {
-    margin: 0;
-    padding-left: 3.75rem;
-    font-size: 1.5rem;
-    line-height: 3rem;
-    background: 0 50% / contain no-repeat;
-  }
-
-  .menu {
-    display: none;
-    list-style-type: none;
-    margin: 0;
-  }
-
-  .menu li {
-    display: inline-block;
-    margin: 0;
-  }
-
-  .menu a {
-    display: inline-block;
-    padding: 0 0.75rem;
-    color: var(--color-text);
-    font-size: 0.8rem;
-    font-weight: 300;
-    line-height: 3rem;
-    text-decoration: none;
-    text-transform: uppercase;
-  }
-
-  .menu a[aria-current] {
-    background-color: var(--color-primary);
-    color: #000;
-  }
-
-  .mobile-menu summary {
-    display: block;
-    padding: 0 0.75rem;
-    line-height: 3rem;
-    cursor: pointer;
-  }
-
-  .mobile-menu summary::-webkit-details-marker {
-    display: none;
-  }
-
-  .mobile-menu summary:focus-visible {
-    box-shadow: var(--color-outline);
-  }
-
-  .mobile-menu summary :global(svg) {
-    vertical-align: middle;
-  }
-
-  .mobile-menu[open] summary {
-    background: var(--color-primary);
-    color: var(--color-text-black);
-  }
-
-  .mobile-menu div {
-    position: absolute;
-    z-index: 100;
-    top: 100%;
-    left: 0;
-    right: 0;
-    background: var(--color-primary);
-  }
-
-  .mobile-menu div a {
-    display: block;
-    padding: 0.75rem;
-    color: var(--color-text-black);
-    text-decoration: none;
-  }
-
-  .mobile-menu div a:hover,
-  .mobile-menu div a:focus {
-    background-color: var(--color-primary-darker);
-  }
-
-  @media screen and (min-width: 45rem) {
-    .menu {
-      display: inline-block;
-    }
-
-    .mobile-menu {
-      display: none;
-    }
+  .hero-container {
+    padding-top: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    justify-content: center;
   }
 
   .footer > div {
