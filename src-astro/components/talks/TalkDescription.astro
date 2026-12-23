@@ -10,11 +10,11 @@ interface Props {
     slides_url?: string
     record?: string
   }
-  level?: 1 | 2 | 3
+  level?: 1 | 2 | 3 | 4
 }
 
 const { event, talk, level = 2 } = Astro.props
-const HeadingTag = (['h1', 'h2', 'h3'] as const)[level - 1]
+const HeadingTag = (['h1', 'h2', 'h3', 'h4'] as const)[level - 1]
 const formattedDate = event?.date_start
   ? new Date(event.date_start).toLocaleDateString()
   : null

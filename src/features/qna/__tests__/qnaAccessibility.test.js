@@ -585,6 +585,7 @@ test('upvote buttons distinguish userHasVoted vs userCanVote, hide icons, and bl
 
   // 1. Open question (not voted, can vote)
   const openItem = findItem('Can vote')
+  assert.equal(openItem.querySelector('h5'), null)
   const openBtn = openItem.querySelector('button[aria-pressed]')
   assert.equal(openBtn.disabled, false)
   assert.equal(openBtn.getAttribute('aria-pressed'), 'false')

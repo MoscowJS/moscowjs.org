@@ -12,13 +12,13 @@ interface Props {
 const { navigation, pathname } = Astro.props
 
 const isCurrent = (url: string) => (url === pathname ? 'page' : undefined)
-const LogoTag = pathname === '/' ? 'h1' : 'h2'
+const LogoTag = pathname === '/' ? 'h1' : 'span'
 ---
 
 <header class="header">
   <div class="container header-grid">
     <a class="logo" href="/">
-      <LogoTag style={`background-image: url(${logo.src})`}>MoscowJS</LogoTag>
+      <LogoTag class="logo-text" style={`background-image: url(${logo.src})`}>MoscowJS</LogoTag>
     </a>
     <nav>
       <ul class="menu">
@@ -79,11 +79,13 @@ const LogoTag = pathname === '/' ? 'h1' : 'h2'
     text-decoration: none;
   }
 
-  .logo h1,
-  .logo h2 {
+  .logo-text {
+    display: block;
     margin: 0;
     padding-left: 3.75rem;
+    font-family: 'Source Sans Pro', sans-serif;
     font-size: 1.5rem;
+    font-weight: 600;
     line-height: 3rem;
     background: 0 50% / contain no-repeat;
   }

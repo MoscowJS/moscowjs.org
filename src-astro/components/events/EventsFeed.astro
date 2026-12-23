@@ -18,9 +18,11 @@ interface Props {
       | 'companies'
     >
   >
+  headingLevel?: 2 | 3
 }
 
-const { events } = Astro.props
+const { events, headingLevel = 3 } = Astro.props
+const HeadingTag = headingLevel === 2 ? 'h2' : 'h3'
 ---
 
 {
@@ -46,9 +48,9 @@ const { events } = Astro.props
               </>
             )}
           </div>
-          <h3 class="event-header">
+          <HeadingTag class="event-header">
             <EventLink event={meetup} />
-          </h3>
+          </HeadingTag>
           {meetup.announcement_short && (
             <div>
               <Markdown markdown={meetup.announcement_short} />

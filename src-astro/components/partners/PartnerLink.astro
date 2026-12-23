@@ -5,9 +5,11 @@ import type { Partner } from '../../../src/models'
 
 interface Props {
   partner: Pick<Partner, 'id' | 'name' | 'link' | 'description'>
+  level?: 2 | 3 | 4
 }
 
-const { partner } = Astro.props
+const { partner, level = 3 } = Astro.props
+const HeadingTag = (['h2', 'h3', 'h4'] as const)[level - 2]
 ---
 
 <div class="partner-item">
@@ -15,9 +17,9 @@ const { partner } = Astro.props
     {partner.link !== 'logo' && <Telegram size="3rem" />}
   </div>
   <div class="partner-content">
-    <h5 class="partner-header">
+    <HeadingTag class="partner-header">
       <a href={partner.link}>{partner.name}</a>
-    </h5>
+    </HeadingTag>
     <Markdown markdown={partner.description} />
   </div>
 </div>

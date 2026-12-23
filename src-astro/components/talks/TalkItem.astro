@@ -11,7 +11,7 @@ interface Props {
     TalkDetail,
     'paper' | 'company' | 'slides_url' | 'record' | 'speakers'
   >
-  level?: 1 | 2 | 3
+  level?: 1 | 2 | 3 | 4
 }
 
 const { event, talk, level = 2 } = Astro.props
@@ -21,18 +21,24 @@ const speakers = (talk.speakers || [])
 ---
 
 {
-  speakers.length > 0 && talk.paper?.title && (
+  talk.paper?.title && (
     <>
       {speakers.length > 1 ? (
         <>
           <TalkDescription event={event} talk={talk} level={level} />
           <SpeakersGrid speakers={speakers} />
         </>
-      ) : (
+      ) : speakers.length === 1 ? (
         <div class="talk-item">
           <div class="talk-image-container">
             <SpeakerPhoto speaker={speakers[0]} companies={talk.company} />
           </div>
+          <div class="talk-content">
+            <TalkDescription event={event} talk={talk} level={level} />
+          </div>
+        </div>
+      ) : (
+        <div class="talk-item">
           <div class="talk-content">
             <TalkDescription event={event} talk={talk} level={level} />
           </div>

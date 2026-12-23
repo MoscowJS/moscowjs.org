@@ -6,7 +6,9 @@ import { rhythm } from '../../../utils/typography'
 import { Item } from '../item'
 
 const SmallHeader = styled(Item.Header)`
+  font-family: 'Source Sans Pro', sans-serif;
   font-size: ${rhythm(0.75)};
+  line-height: 1.1;
   margin-bottom: 0;
 `
 export const Meta: FunctionComponent<{
@@ -21,7 +23,7 @@ export const Meta: FunctionComponent<{
       {Icon && <Item.Icon verticalAlign="center" size="xxs" Icon={Icon} />}
       {image && <Item.Image src={image} alt="Логотип партнера" />}
       <Item.Content verticalAlign="center">
-        <SmallHeader as="h5">{title}</SmallHeader>
+        <SmallHeader as="p">{title}</SmallHeader>
         {children}
       </Item.Content>
     </Item>

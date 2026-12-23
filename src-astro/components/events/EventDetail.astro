@@ -23,6 +23,9 @@ interface Props {
 const { event, short = false, isIndexPage = false } = Astro.props
 
 const TitleTag = isIndexPage ? 'h2' : 'h1'
+const SectionTag = isIndexPage ? 'h3' : 'h2'
+const sectionLevel = isIndexPage ? 3 : 2
+const childLevel = isIndexPage ? 4 : 3
 const formattedDate = formatEventDate(event.date_start)
 const companyNames = event.companies
   ?.map(({ companies_id: company }) => company.name)
@@ -49,7 +52,7 @@ const hasPartners = Boolean(event.partners && event.partners.length > 0)
         <Calendar size="2.25rem" />
       </div>
       <div class="meta-content">
-        <h5 class="meta-header">Когда</h5>
+        <p class="meta-header">Когда</p>
         <p>
           <time datetime={formattedDate}>{formattedDate}</time>
         </p>
@@ -63,7 +66,7 @@ const hasPartners = Boolean(event.partners && event.partners.length > 0)
             <MapPin size="2.25rem" />
           </div>
           <div class="meta-content">
-            <h5 class="meta-header">Где</h5>
+            <p class="meta-header">Где</p>
             <p>
               {event.address}
               {companyNames && (
@@ -83,7 +86,7 @@ const hasPartners = Boolean(event.partners && event.partners.length > 0)
         <Video size="2.25rem" />
       </div>
       <div class="meta-content">
-        <h5 class="meta-header">{videoMeta.title}</h5>
+        <p class="meta-header">{videoMeta.title}</p>
         <p>
           {
             videoMeta.href ? (
@@ -103,7 +106,7 @@ const hasPartners = Boolean(event.partners && event.partners.length > 0)
             <PenTool size="2.25rem" />
           </div>
           <div class="meta-content">
-            <h5 class="meta-header">Регистрация</h5>
+            <p class="meta-header">Регистрация</p>
             {event.registration_link ? (
               <div>
                 <Markdown markdown={event.registration_link} />
@@ -127,18 +130,18 @@ const hasPartners = Boolean(event.partners && event.partners.length > 0)
         )}
         {event.timetable && (
           <section class="event-section">
-            <EventTimeTable event={event} />
+            <EventTimeTable event={event} headingLevel={sectionLevel} />
           </section>
         )}
         {event.talks && (
           <section class="event-section">
-            <h3>
+            <SectionTag class="section-heading">
               {event.status === 'завершен'
                 ? 'О чём говорили'
                 : 'О чём будем говорить'}
-            </h3>
+            </SectionTag>
             {sortedTalks.map(talk => (
-              <TalkItem event={event} talk={talk} level={2} />
+              <TalkItem event={event} talk={talk} level={childLevel} />
             ))}
           </section>
         )}
@@ -149,9 +152,9 @@ const hasPartners = Boolean(event.partners && event.partners.length > 0)
   {
     !short && hasPartners && (
       <section class="event-section">
-        <h3>Партнеры мероприятия</h3>
+        <SectionTag class="section-heading">Партнеры мероприятия</SectionTag>
         {event.partners.map(({ partners_id: partner }) => (
-          <PartnerLink partner={partner} />
+          <PartnerLink partner={partner} level={childLevel} />
         ))}
       </section>
     )
@@ -207,9 +210,15 @@ const hasPartners = Boolean(event.partners && event.partners.length > 0)
     margin: 0;
   }
 
+  .section-heading {
+    font-size: 1.31951rem;
+  }
+
   .meta-header {
+    font-family: 'Source Sans Pro', sans-serif;
     font-size: 1.125rem;
     font-weight: 600;
+    line-height: 1.1;
     margin-bottom: 0;
   }
 </style>
