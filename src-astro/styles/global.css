@@ -9,12 +9,19 @@ body {
   /* Theme colors */
   --color-text-white: rgba(255, 255, 255, 0.9);
   --color-text-black: rgba(0, 0, 0, 0.9);
-  --color-outline: var(--color-primary) 0px 0px 4px 1px;
 
   /* Brand colors */
   --color-primary: #f7df1f;
   --color-primary-darker: #ac9a13;
   --color-primary-darkest: #605506;
+
+  /* Focus ring tokens */
+  --focus-ring-outer: var(--color-primary);
+  --focus-ring-inner: #000000;
+  --focus-ring-on-primary: #000000;
+  --focus-ring-on-dark: var(--color-primary);
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
 
   --color-background: black;
   --color-text: var(--color-text-white);
@@ -28,21 +35,34 @@ body.light-mode {
   --color-text: var(--color-text-black);
   --color-background: white;
   --color-links: var(--color-primary-darkest);
+  --focus-ring-outer: #000000;
+  --focus-ring-inner: #ffffff;
 }
 
 a {
   color: var(--color-links);
 }
 
-a:focus,
-button:focus,
-input:focus,
-textarea:focus {
-  box-shadow: var(--color-outline);
+:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-outer);
+  outline-offset: var(--focus-ring-offset);
+  box-shadow: 0 0 0 var(--focus-ring-offset) var(--focus-ring-inner);
 }
 
-*:focus {
-  outline: none;
+@media (forced-colors: active) {
+  body,
+  body.light-mode {
+    --focus-ring-outer: Highlight;
+    --focus-ring-inner: Canvas;
+    --focus-ring-on-primary: Highlight;
+    --focus-ring-on-dark: Highlight;
+  }
+
+  :focus-visible {
+    outline: var(--focus-ring-width) solid Highlight;
+    outline-offset: var(--focus-ring-offset);
+    box-shadow: none;
+  }
 }
 
 ol,

@@ -24,8 +24,10 @@ const TriggerButton = styled.button`
   margin-bottom: ${rhythm(1)};
   text-align: left;
 
-  &:focus {
-    box-shadow: var(--color-outline);
+  &:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-outer);
+    outline-offset: var(--focus-ring-offset);
+    box-shadow: 0 0 0 var(--focus-ring-offset) var(--focus-ring-inner);
   }
 `
 
