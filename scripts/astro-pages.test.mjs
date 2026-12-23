@@ -485,6 +485,18 @@ test('Astro builds the migrated routes including home page and events from Direc
     assert.match(home, new RegExp(`href="/events/moscowjs-${num}/"`))
   }
   assert.match(home, /href="\/events\/"[^>]*>Все мероприятия \(73\)<\/a>/)
+  assert.match(
+    home,
+    /<details class="mobile-menu"[^>]*>\s*<summary aria-label="Меню"[^>]*>\s*<svg[^>]*aria-hidden="true"[^>]*focusable="false"[^>]*>/
+  )
+  assert.match(
+    home,
+    /<details class="mobile-menu"[^>]*>[\s\S]*?<ul class="mobile-menu-list"[^>]*>\s*<li[^>]*>\s*<a href="\/cfp\/"[^>]*>\s*Nav item\s*<\/a>\s*<\/li>\s*<\/ul>\s*<\/details>/
+  )
+  assert.match(
+    home,
+    /<script type="module">[^<]*\.mobile-menu[^<]*Escape[^<]*focusout[^<]*<\/script>/
+  )
   assert.ok(!home.includes('<astro-island'))
 
   const cfp = read('cfp/index.html')
@@ -492,6 +504,10 @@ test('Astro builds the migrated routes including home page and events from Direc
   assert.match(cfp, /<h2[^>]*>MoscowJS<\/h2>/)
   assert.ok(!cfp.includes('class="hero-background"'))
   assert.match(cfp, /<a href="\/cfp\/" aria-current="page"[^>]*>\s*Nav item/)
+  assert.match(
+    cfp,
+    /<ul class="mobile-menu-list"[^>]*>\s*<li[^>]*>\s*<a href="\/cfp\/" aria-current="page"[^>]*>\s*Nav item\s*<\/a>\s*<\/li>\s*<\/ul>/
+  )
   assert.match(cfp, /<ol>\s*<li>first<\/li>/)
   assert.match(cfp, /<b>raw html<\/b>/)
   assert.match(cfp, /<astro-island/)
@@ -547,7 +563,7 @@ test('Astro builds the migrated routes including home page and events from Direc
   assert.match(speakers, /href="\/speakers\/ivan-petrov\/"/)
   assert.match(speakers, /Яндекс/)
   assert.doesNotMatch(speakers, /<astro-island/)
-  assert.doesNotMatch(speakers, /<script/)
+  assert.doesNotMatch(speakers, /<script[^>]+src=/)
 
   const speakerDetail = read('speakers/ivan-petrov/index.html')
   assert.match(speakerDetail, /<title>MoscowJS — Иван Петров<\/title>/)
@@ -564,14 +580,14 @@ test('Astro builds the migrated routes including home page and events from Direc
       speakerDetail.indexOf('Ранний доклад')
   )
   assert.doesNotMatch(speakerDetail, /<astro-island/)
-  assert.doesNotMatch(speakerDetail, /<script/)
+  assert.doesNotMatch(speakerDetail, /<script[^>]+src=/)
 
   const speakerNoTg = read('speakers/mariya-sidorova/index.html')
   assert.match(speakerNoTg, /<title>MoscowJS — Мария Сидорова<\/title>/)
   assert.doesNotMatch(speakerNoTg, /no-tg_/)
   assert.doesNotMatch(speakerNoTg, /telegram:/)
   assert.doesNotMatch(speakerNoTg, /<astro-island/)
-  assert.doesNotMatch(speakerNoTg, /<script/)
+  assert.doesNotMatch(speakerNoTg, /<script[^>]+src=/)
 
   const talkSingle = read('talks/pereezd-na-astro/index.html')
   assert.match(talkSingle, /<title>MoscowJS — Переезд на Astro<\/title>/)
@@ -584,7 +600,7 @@ test('Astro builds the migrated routes including home page and events from Direc
   assert.match(talkSingle, /href="https:\/\/slides\.example\.com\/1"/)
   assert.match(talkSingle, /href="https:\/\/youtu\.be\/1"/)
   assert.doesNotMatch(talkSingle, /<astro-island/)
-  assert.doesNotMatch(talkSingle, /<script/)
+  assert.doesNotMatch(talkSingle, /<script[^>]+src=/)
 
   const talkMulti = read('talks/parnyj-doklad/index.html')
   assert.match(talkMulti, /<title>MoscowJS — Парный доклад<\/title>/)
@@ -597,7 +613,7 @@ test('Astro builds the migrated routes including home page and events from Direc
   assert.doesNotMatch(talkMulti, /Яндекс, Яндекс/)
   assert.doesNotMatch(talkMulti, /\bnull\b|\bundefined\b/)
   assert.doesNotMatch(talkMulti, /<astro-island/)
-  assert.doesNotMatch(talkMulti, /<script/)
+  assert.doesNotMatch(talkMulti, /<script[^>]+src=/)
 
   const talkZeroSpeakers = read('talks/doklad-bez-spikerov/index.html')
   assert.match(
@@ -607,7 +623,7 @@ test('Astro builds the migrated routes including home page and events from Direc
   assert.match(talkZeroSpeakers, /<main[^>]*>\s*<\/main>/)
   assert.doesNotMatch(talkZeroSpeakers, /Не должен рендериться/)
   assert.doesNotMatch(talkZeroSpeakers, /<astro-island/)
-  assert.doesNotMatch(talkZeroSpeakers, /<script/)
+  assert.doesNotMatch(talkZeroSpeakers, /<script[^>]+src=/)
 
   assert.match(read('qna/index.html'), /mjs-test/)
   assert.match(read('qna/talk/0/index.html'), /content="noindex, nofollow"/)

@@ -33,16 +33,20 @@ const LogoTag = pathname === '/' ? 'h1' : 'h2'
         }
       </ul>
       <details class="mobile-menu">
-        <summary aria-label="Меню"><Menu size="1.5rem" /></summary>
-        <div>
+        <summary aria-label="Меню">
+          <Menu size="1.5rem" aria-hidden="true" focusable="false" />
+        </summary>
+        <ul class="mobile-menu-list">
           {
             navigation.map(({ url, title }) => (
-              <a href={url} aria-current={isCurrent(url)}>
-                {title}
-              </a>
+              <li>
+                <a href={url} aria-current={isCurrent(url)}>
+                  {title}
+                </a>
+              </li>
             ))
           }
-        </div>
+        </ul>
       </details>
     </nav>
   </div>
@@ -135,25 +139,58 @@ const LogoTag = pathname === '/' ? 'h1' : 'h2'
     color: var(--color-text-black);
   }
 
-  .mobile-menu div {
+  .mobile-menu[open] summary:focus-visible {
+    outline: 2px solid #000;
+    outline-offset: -2px;
+    box-shadow: 0 0 0 2px var(--color-primary);
+  }
+
+  .mobile-menu-list {
     position: absolute;
     z-index: 100;
     top: 100%;
     left: 0;
     right: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 2px solid var(--color-primary);
     background: var(--color-primary);
   }
 
-  .mobile-menu div a {
+  .mobile-menu-list li {
+    margin: 0;
+    padding: 0;
+  }
+
+  .mobile-menu-list a {
     display: block;
     padding: 0.75rem;
     color: var(--color-text-black);
     text-decoration: none;
   }
 
-  .mobile-menu div a:hover,
-  .mobile-menu div a:focus {
+  .mobile-menu-list a:hover,
+  .mobile-menu-list a:focus {
     background-color: var(--color-primary-darker);
+  }
+
+  .mobile-menu-list a:focus-visible {
+    outline: 2px solid #000;
+    outline-offset: -2px;
+    box-shadow: none;
+  }
+
+  .mobile-menu-list a[aria-current='page'] {
+    background-color: #000;
+    color: var(--color-primary);
+    font-weight: 700;
+    border-left: 4px solid var(--color-primary);
+  }
+
+  .mobile-menu-list a[aria-current='page']:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: -2px;
   }
 
   @media screen and (min-width: 45rem) {
@@ -166,3 +203,45 @@ const LogoTag = pathname === '/' ? 'h1' : 'h2'
     }
   }
 </style>
+
+<script>
+  const menus = document.querySelectorAll<HTMLDetailsElement>('.mobile-menu')
+
+  for (const details of menus) {
+    const summary = details.querySelector<HTMLElement>('summary')
+    let pointerDownInside = false
+
+    details.addEventListener('pointerdown', () => {
+      pointerDownInside = true
+    })
+
+    document.addEventListener('pointerup', () => {
+      pointerDownInside = false
+    })
+
+    document.addEventListener('pointercancel', () => {
+      pointerDownInside = false
+    })
+
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || !details.open) return
+      event.preventDefault()
+      details.open = false
+      summary?.focus()
+    })
+
+    details.addEventListener('focusout', event => {
+      if (!details.open) return
+      const nextTarget = event.relatedTarget
+      if (nextTarget instanceof Node && details.contains(nextTarget)) return
+      if (!nextTarget && pointerDownInside) return
+      details.open = false
+    })
+
+    document.addEventListener('click', event => {
+      if (!details.open) return
+      if (event.target instanceof Node && details.contains(event.target)) return
+      details.open = false
+    })
+  }
+</script>
