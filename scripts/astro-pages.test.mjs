@@ -803,6 +803,83 @@ test('Astro builds the migrated routes including home page and events from Direc
   assert.match(login, /<p[^>]*role="status"[^>]*>Загрузка\.\.\.<\/p>/)
   assert.match(login, /<astro-island/)
 
+  const htmlFiles = files.filter(file => file.endsWith('.html'))
+  for (const file of htmlFiles) {
+    const html = read(file)
+    assert.doesNotMatch(
+      html,
+      /fonts\.googleapis\.com|fonts\.gstatic\.com/,
+      `${file} should not reference external Google Fonts`
+    )
+  }
+
+  const woff2Files = files
+    .filter(file => file.endsWith('.woff2'))
+    .map(file => file.replaceAll('\\', '/'))
+  const expectedFontPatterns = [
+    /^_astro\/source-sans-pro-cyrillic-600-normal\.[^/]+\.woff2$/,
+    /^_astro\/source-sans-pro-latin-600-normal\.[^/]+\.woff2$/,
+    /^_astro\/ubuntu-cyrillic-300-normal\.[^/]+\.woff2$/,
+    /^_astro\/ubuntu-latin-300-normal\.[^/]+\.woff2$/,
+    /^_astro\/ubuntu-cyrillic-700-normal\.[^/]+\.woff2$/,
+    /^_astro\/ubuntu-latin-700-normal\.[^/]+\.woff2$/,
+  ]
+  assert.equal(woff2Files.length, expectedFontPatterns.length)
+  for (const pattern of expectedFontPatterns) {
+    assert.ok(
+      woff2Files.some(file => pattern.test(file)),
+      `missing hashed font matching ${pattern}`
+    )
+  }
+
+  const css = files
+    .filter(file => file.endsWith('.css'))
+    .map(read)
+    .join('\n')
+  const fontFaceRules = css.match(/@font-face\s*\{[^}]*\}/g) ?? []
+  const expectedFontFaces = [
+    {
+      family: /font-family:\s*['"]?Source Sans Pro['"]?/,
+      weight: /font-weight:\s*600\b/,
+      file: /source-sans-pro-cyrillic-600-normal\.[^)"']+\.woff2/,
+    },
+    {
+      family: /font-family:\s*['"]?Source Sans Pro['"]?/,
+      weight: /font-weight:\s*600\b/,
+      file: /source-sans-pro-latin-600-normal\.[^)"']+\.woff2/,
+    },
+    {
+      family: /font-family:\s*['"]?Ubuntu['"]?/,
+      weight: /font-weight:\s*300\b/,
+      file: /ubuntu-cyrillic-300-normal\.[^)"']+\.woff2/,
+    },
+    {
+      family: /font-family:\s*['"]?Ubuntu['"]?/,
+      weight: /font-weight:\s*300\b/,
+      file: /ubuntu-latin-300-normal\.[^)"']+\.woff2/,
+    },
+    {
+      family: /font-family:\s*['"]?Ubuntu['"]?/,
+      weight: /font-weight:\s*700\b/,
+      file: /ubuntu-cyrillic-700-normal\.[^)"']+\.woff2/,
+    },
+    {
+      family: /font-family:\s*['"]?Ubuntu['"]?/,
+      weight: /font-weight:\s*700\b/,
+      file: /ubuntu-latin-700-normal\.[^)"']+\.woff2/,
+    },
+  ]
+  for (const expected of expectedFontFaces) {
+    const matched = fontFaceRules.find(
+      rule =>
+        expected.family.test(rule) &&
+        expected.weight.test(rule) &&
+        expected.file.test(rule)
+    )
+    assert.ok(matched, `missing @font-face for ${expected.file}`)
+    assert.match(matched, /font-display:\s*swap\b/)
+  }
+
   const code = files
     .filter(file => /\.(html|js)$/.test(file))
     .map(read)

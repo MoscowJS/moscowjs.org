@@ -1,4 +1,10 @@
 ---
+import '@fontsource/source-sans-pro/cyrillic-600.css'
+import '@fontsource/source-sans-pro/latin-600.css'
+import '@fontsource/ubuntu/cyrillic-300.css'
+import '@fontsource/ubuntu/latin-300.css'
+import '@fontsource/ubuntu/cyrillic-700.css'
+import '@fontsource/ubuntu/latin-700.css'
 import { Twitter, Youtube } from 'react-feather'
 
 import '../styles/global.css'
@@ -60,10 +66,6 @@ const hasHero = Astro.slots.has('hero')
     {/* Static assets served from astro-public/. */}
     <link rel="icon" href="/favicon-32x32.png" type="image/png" />
     <link rel="manifest" href="/manifest.webmanifest" crossorigin="anonymous" />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:600|Ubuntu:300,700"
-    />
     <style is:inline set:html={typography.toString()}></style>
   </head>
   <body>

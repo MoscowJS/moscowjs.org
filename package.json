@@ -6,6 +6,8 @@
   "author": "MoscowJS Team <team@moscowjs.org>",
   "dependencies": {
     "@astrojs/react": "^4.4.2",
+    "@fontsource/source-sans-pro": "^5.3.1",
+    "@fontsource/ubuntu": "^5.3.1",
     "@types/node": "^22.5.0",
     "@types/react": "^18.3.4",
     "@types/react-dom": "^18.3.0",
