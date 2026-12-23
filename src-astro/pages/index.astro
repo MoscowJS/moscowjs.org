@@ -22,7 +22,7 @@ const { totalCount, latestEvent, otherEvents, heroAsset } =
   }
 
   <div class="panel">
-    <h3>Для докладчиков</h3>
+    <h2 class="section-heading">Для докладчиков</h2>
     <p>
       Мы всегда рады новым докладам. Чтобы стать докладчиком на нашем митапе,
       нужно заполнить специальную форму.{' '}
@@ -32,9 +32,9 @@ const { totalCount, latestEvent, otherEvents, heroAsset } =
     </p>
   </div>
 
-  <h3>Предыдущие мероприятия</h3>
+  <h2 class="section-heading">Предыдущие мероприятия</h2>
 
-  <EventsFeed events={otherEvents} />
+  <EventsFeed events={otherEvents} headingLevel={3} />
 
   <p>
     <a href={pagePath('events')}>Все мероприятия ({totalCount})</a>
@@ -52,5 +52,9 @@ const { totalCount, latestEvent, otherEvents, heroAsset } =
 
   .panel > :global(*:last-child) {
     margin-bottom: 0;
+  }
+
+  .section-heading {
+    font-size: 1.31951rem;
   }
 </style>

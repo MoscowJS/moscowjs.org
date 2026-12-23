@@ -46,6 +46,10 @@ const SubmissionStatus = styled.p`
   }
 `
 
+const ModerationHeading = styled.h2`
+  font-size: 1rem;
+`
+
 const QnaAsyncContainerContent: FunctionComponent = () => {
   const [list, allTalks, loading] = useQnaList()
   const tab = useTabState()
@@ -126,7 +130,7 @@ const QnaAsyncContainerContent: FunctionComponent = () => {
           <TabPanel {...tab}>
             {list.unpublished.length ? (
               <>
-                <h4>На модерации</h4>
+                <ModerationHeading>На модерации</ModerationHeading>
                 <QuestionsList questions={list.unpublished} />
                 <hr />
               </>
