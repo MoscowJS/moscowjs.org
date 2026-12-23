@@ -1,0 +1,34 @@
+---
+import { getQnaSessionConfig } from '../../../../src/directus'
+import { allTalks } from '../../../../src/features/qna/talks'
+import QnaTalkIsland from '../../../islands/QnaTalkIsland'
+import BaseLayout from '../../../layouts/BaseLayout.astro'
+
+export function getStaticPaths() {
+  return allTalks.map((talk, index) => ({
+    params: { index: String(index) },
+    props: { talk },
+  }))
+}
+
+const { talk } = Astro.props
+const { session } = await getQnaSessionConfig()
+---
+
+<BaseLayout title={`Вопросы: ${talk.title}`} noindex>
+  <h2>{talk.title}</h2>
+  <p><em>{talk.speaker}</em></p>
+  {
+    session ? (
+      <QnaTalkIsland
+        sessionId={session}
+        talkKey={`${talk.title}, ${talk.speaker}`}
+        client:only="react"
+      >
+        <p slot="fallback">Загрузка...</p>
+      </QnaTalkIsland>
+    ) : (
+      <p>В настоящий момент вопросы не принимаются.</p>
+    )
+  }
+</BaseLayout>

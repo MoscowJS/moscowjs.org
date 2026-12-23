@@ -2,7 +2,11 @@ import React, { FunctionComponent } from 'react'
 import { graphql, PageProps } from 'gatsby'
 
 import SEO from '../../utils/seo'
-import type { Page, Speaker, WrappedWithDirectus } from '../../models'
+import type { Page } from '../../models'
+import type {
+  GatsbySpeaker as Speaker,
+  WrappedWithDirectus,
+} from '../../gatsby/types'
 import { Container, Footer, Header, Markdown } from '../../components/layout'
 import { SpeakersGrid } from '../../features/speakers/speakersGrid'
 

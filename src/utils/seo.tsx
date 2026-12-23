@@ -2,7 +2,8 @@ import React, { FunctionComponent } from 'react'
 import { graphql, useStaticQuery } from 'gatsby'
 import { Helmet, HelmetProps } from 'react-helmet'
 
-import type { Config, WrappedWithDirectus } from '../models'
+import type { Config } from '../models'
+import type { WrappedWithDirectus } from '../gatsby/types'
 
 const SEO: FunctionComponent<{
   description?: string

@@ -1,7 +1,8 @@
 import React, { FunctionComponent } from 'react'
 import styled from 'styled-components'
 
-import type { Speaker, Talk } from '../../../models'
+import type { Talk } from '../../../models'
+import type { GatsbySpeaker as Speaker } from '../../../gatsby/types'
 import { rhythm } from '../../../utils/typography'
 import { SpeakerPhoto } from '../speakerPhoto'
 

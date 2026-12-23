@@ -53,7 +53,7 @@ const CfpAsyncContainer: FunctionComponent = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
-    if (!formData.accept) {
+    if (!isChecked) {
       setSubmitStatus({
         success: false,
         message: 'Необходимо согласиться с правилами поведения MoscowJS',
@@ -66,7 +66,7 @@ const CfpAsyncContainer: FunctionComponent = () => {
 
     try {
       const response = await fetch(
-        `${import.meta.env.PUBLIC_BFF_API_URL}/api/v1/cfp`,
+        `${process.env.GATSBY_BFF_API_URL}/api/v1/cfp`,
         {
           method: 'POST',
           headers: {

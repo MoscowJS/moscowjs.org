@@ -1,4 +1,5 @@
 .cache
 .astro
-dist
 public
+dist
+build-combined

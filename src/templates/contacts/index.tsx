@@ -4,11 +4,11 @@ import styled from 'styled-components'
 import { UserX } from 'react-feather'
 import Img from 'gatsby-image'
 
+import type { Page as PageType } from '../../models'
 import type {
-  Page as PageType,
-  Speaker,
+  GatsbySpeaker as Speaker,
   WrappedWithDirectus,
-} from '../../models'
+} from '../../gatsby/types'
 import {
   Container,
   Footer,

@@ -20,9 +20,7 @@ class FBApp {
   public database: firebase.database.Database
 
   private constructor() {
-    this.app = firebase.apps.length
-      ? firebase.app()
-      : firebase.initializeApp(firebaseConfig)
+    this.app = firebase.initializeApp(firebaseConfig)
     this.auth = this.app.auth()
     this.database = this.app.database()
   }
@@ -35,8 +33,6 @@ class FBApp {
     return FBApp.instance
   }
 }
-
-export { firebase }
 
 export const getApp = () => {
   return FBApp.getInstance()
