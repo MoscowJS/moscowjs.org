@@ -4,7 +4,8 @@ import { User, ThumbsUp } from 'react-feather'
 import { format } from 'date-fns'
 import { ru } from 'date-fns/locale'
 
-import { Panel, Meta } from '../../../components/layout'
+import { Panel } from '../../../components/layout/panel'
+import { Meta } from '../../../components/layout/meta'
 import { rhythm } from '../../../utils/typography'
 import { useTalkContactQuestions } from '../hooks/useTalkContactQuestions'
 

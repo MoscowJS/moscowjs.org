@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react'
 import { useAuthState } from 'react-firebase-hooks/auth'
 import * as fbui from 'firebaseui'
-import firebase from 'firebase'
+import firebase from 'firebase/compat/app'
 
 import 'firebaseui/dist/firebaseui.css'
 
@@ -10,12 +10,12 @@ import { auth } from '../firebase'
 auth().languageCode = 'ru'
 
 const uiConfig = {
-  signInSuccessUrl: process.env.SITE_URL, //This URL is used to return to that page when we got success response for phone authentication.
+  signInSuccessUrl: '/', //This URL is used to return to that page when we got success response for phone authentication.
   signInOptions: [
     firebase.auth.EmailAuthProvider.PROVIDER_ID,
     fbui.auth.AnonymousAuthProvider.PROVIDER_ID,
   ],
-  tosUrl: process.env.SITE_URL + 'coc',
+  tosUrl: '/coc/',
   autoUpgradeAnonymousUsers: true,
   callbacks: {
     signInFailure: function (error: any) {
@@ -52,7 +52,7 @@ const uiConfig = {
         })
         .then(function () {
           data = null
-          window.location.assign(process.env.SITE_URL!)
+          window.location.assign('/')
         })
     },
   },

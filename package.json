@@ -5,6 +5,7 @@
   "version": "2.0.0",
   "author": "MoscowJS Team <team@moscowjs.org>",
   "dependencies": {
+    "@astrojs/react": "^4.4.2",
     "@directus/gatsby-source-directus": "^9.16.2",
     "@types/node": "^22.5.0",
     "@types/react": "^18.3.4",
@@ -16,8 +17,8 @@
     "@types/uuid": "^8.3.0",
     "babel-plugin-styled-components": "^1.12.0",
     "date-fns": "^2.30.0",
-    "firebase": "^8.6.8",
-    "firebaseui": "^4.8.0",
+    "firebase": "^9.23.0",
+    "firebaseui": "^6.1.0",
     "gatsby": "^4.25.9",
     "gatsby-image": "^3.8.0",
     "gatsby-plugin-manifest": "^4.25.0",
@@ -66,7 +67,7 @@
   "scripts": {
     "build": "gatsby build",
     "astro:dev": "node --require dotenv/config node_modules/.bin/astro dev",
-    "astro:build": "astro build",
+    "astro:build": "node --require dotenv/config node_modules/.bin/astro build",
     "astro:check": "astro check --tsconfig tsconfig.astro.json",
     "build:combined": "npm run build && npm run astro:build && node scripts/combine-builds.mjs public dist build-combined",
     "develop": "node --require dotenv/config node_modules/.bin/gatsby develop",
@@ -77,7 +78,7 @@
     "serve": "gatsby serve",
     "clean": "gatsby clean",
     "deploy": "npm run build:combined && gh-pages --dotfiles -d build-combined",
-    "test": "tsc -p tsconfig.directus.json && node --test scripts/combine-builds.test.mjs .cache/directus-build/directus/__tests__/*.test.js",
+    "test": "tsc -p tsconfig.directus.json && node --test scripts/*.test.mjs .cache/directus-build/directus/__tests__/*.test.js",
     "prepare": "npx husky"
   },
   "repository": {

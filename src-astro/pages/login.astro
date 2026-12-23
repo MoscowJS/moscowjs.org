@@ -1,0 +1,10 @@
+---
+import LoginContainer from '../../src/features/login/loginContainer'
+import BaseLayout from '../layouts/BaseLayout.astro'
+---
+
+<BaseLayout title="Авторизация">
+  <LoginContainer client:only="react">
+    <p slot="fallback">Загрузка...</p>
+  </LoginContainer>
+</BaseLayout>

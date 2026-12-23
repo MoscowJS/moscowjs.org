@@ -1,0 +1,62 @@
+---
+import { Markdown } from '../../src/components/layout/markdown'
+import {
+  createDirectusClient,
+  getPublishedPages,
+  getQnaSessionConfig,
+} from '../../src/directus'
+import CfpForm from '../../src/features/cfp'
+import { pagePath } from '../../src/utils/paths'
+import QnaIsland from '../islands/QnaIsland'
+import BaseLayout from '../layouts/BaseLayout.astro'
+
+// Directus pages with these templates. Gatsby makes the pages with other templates.
+export async function getStaticPaths() {
+  const pages = await getPublishedPages(createDirectusClient())
+  return pages
+    .filter(({ template }) => template === 'cfp' || template === 'qna')
+    .map(page => ({
+      params: { slug: pagePath(page.slug).slice(1, -1) },
+      props: { page },
+    }))
+}
+
+const { page } = Astro.props
+const { session, cfpform } = await getQnaSessionConfig()
+---
+
+<BaseLayout title={page.title}>
+  {
+    page.template === 'cfp' && cfpform === 'directus' && (
+      <CfpForm client:only="react">
+        <p slot="fallback">Загрузка...</p>
+      </CfpForm>
+    )
+  }
+  {
+    page.template === 'cfp' && cfpform === 'airtable' && (
+      <iframe
+        title="Call for Papers"
+        src="https://airtable.com/embed/appV8iIxl39lc20bh/pag57KTKlKuiOgmvH/form"
+        style="width: 100%; height: 533px; border: none"
+      />
+    )
+  }
+  {
+    page.template === 'cfp' && cfpform === 'typeform' && (
+      <iframe
+        title="Call for Papers"
+        src="https://form.typeform.com/to/ogjLwQex?typeform-medium=embed-snippet"
+        style="width: 100%; height: 500px; border: none"
+      />
+    )
+  }
+  <Markdown markdown={page.content} />
+  {
+    page.template === 'qna' && (
+      <QnaIsland sessionId={session} client:only="react">
+        <p slot="fallback">Загрузка...</p>
+      </QnaIsland>
+    )
+  }
+</BaseLayout>

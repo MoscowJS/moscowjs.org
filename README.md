@@ -44,7 +44,7 @@ node --require dotenv/config node_modules/.bin/gatsby build -- --verbose
 
 The Q&A feature (`src/features/qna`) lets attendees ask questions during a talk in real time. It runs entirely client-side against Firebase (Auth + Realtime Database) and is independent of the Directus content pipeline.
 
-- Each Q&A page (`templates/qna`) reads a `session` value from Directus config (`type: "qna"`) and provides it via `SessionContext`. This value (e.g. `mjs71`) scopes all questions for that specific meetup — `questions/<sessionId>/...` in the Realtime Database.
+- Each Q&A page (`src-astro/pages`) reads a `session` value from Directus config (`type: "qna"`) and provides it via `SessionContext`. This value (e.g. `mjs71`) scopes all questions for that specific meetup — `questions/<sessionId>/...` in the Realtime Database.
 - **To open Q&A for a new meetup:** in the Directus admin (Content → Config), open the row named `session` (type `qna`) and change its `Value` to a new unique id (e.g. `mjs71`). Don't reuse a previous meetup's id, or new questions will mix with old ones in Firebase.
 - A visitor is signed in anonymously on page load (`useAdd`, via `auth().signInAnonymously()`) so they can submit questions without creating an account.
 - Submitting the form (`questionForm`) calls `useAdd`, which pushes a new node under `questions/<sessionId>/<questionId>` with `{ question, author, authorId, talk, created, published: false, answered: false }`, and stores the author's name/contacts under `users/<uid>`.
