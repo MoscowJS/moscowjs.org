@@ -4,6 +4,7 @@ import * as fbui from 'firebaseui'
 import firebase from 'firebase/compat/app'
 
 import 'firebaseui/dist/firebaseui.css'
+import './loginContainer.css'
 
 import { auth } from '../firebase'
 
@@ -76,7 +77,7 @@ const LoginContainer = () => {
   }, [userLoading, user])
 
   if (userLoading) {
-    return <p>Загрузка...</p>
+    return <p role="status">Загрузка...</p>
   }
 
   if (!user || user.isAnonymous) {
@@ -84,10 +85,10 @@ const LoginContainer = () => {
   }
 
   if (user) {
-    return <p>Привет, {user.email}</p>
+    return <p role="status">Привет, {user.email}</p>
   }
 
-  return <p>Что-то пошло не так</p>
+  return <p role="alert">Что-то пошло не так</p>
 }
 
 export default LoginContainer

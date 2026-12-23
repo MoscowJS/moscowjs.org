@@ -704,6 +704,12 @@ test('Astro builds the migrated routes including home page and events from Direc
   assert.match(read('qna/index.html'), /mjs-test/)
   assert.match(read('qna/talk/0/index.html'), /content="noindex, nofollow"/)
 
+  const login = read('login/index.html')
+  assert.match(login, /<title>MoscowJS — Авторизация<\/title>/)
+  assert.match(login, /<h1[^>]*>Авторизация<\/h1>/)
+  assert.match(login, /<p[^>]*role="status"[^>]*>Загрузка\.\.\.<\/p>/)
+  assert.match(login, /<astro-island/)
+
   const code = files
     .filter(file => /\.(html|js)$/.test(file))
     .map(read)

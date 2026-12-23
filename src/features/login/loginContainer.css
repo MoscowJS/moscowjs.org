@@ -1,0 +1,34 @@
+/* Override firebaseui@6.1.0 inline button background-color styles to meet WCAG 2.2 AA contrast (SC 1.4.3). */
+#firebase-auth .firebaseui-idp-password {
+  background-color: #c53929 !important;
+}
+
+#firebase-auth .firebaseui-idp-password:hover,
+#firebase-auth .firebaseui-idp-password:focus {
+  background-color: #b71c1c !important;
+}
+
+#firebase-auth .firebaseui-idp-password .firebaseui-idp-text {
+  color: #ffffff;
+}
+
+#firebase-auth .firebaseui-idp-anonymous {
+  background-color: #f4b400 !important;
+}
+
+#firebase-auth .firebaseui-idp-anonymous:hover,
+#firebase-auth .firebaseui-idp-anonymous:focus {
+  background-color: #d9a000 !important;
+}
+
+#firebase-auth .firebaseui-idp-anonymous .firebaseui-idp-text {
+  color: #111111;
+}
+
+#firebase-auth .firebaseui-idp-anonymous .firebaseui-idp-icon {
+  filter: brightness(0);
+}
+
+#firebase-auth .firebaseui-idp-button:focus {
+  box-shadow: var(--color-outline);
+}
