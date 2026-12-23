@@ -1,6 +1,5 @@
 export * from './config'
 export * from './assets'
-export * from './media'
 export * from './cache'
 export * from './client'
 export * from './queries'

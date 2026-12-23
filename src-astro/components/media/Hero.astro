@@ -1,44 +1,28 @@
 ---
 import { Image } from 'astro:assets'
 
-import { HERO_ASSET_ID, HERO_IMAGE_OPTIONS } from '../../../src/directus'
-import { type DirectusAssetRef, resolveDirectusAssetUrl } from '../../lib/media'
+import { getHeroAsset } from '../../../src/directus'
 
-export interface Props {
-  asset?: DirectusAssetRef | null
+interface Props {
   height?: string
-  alt?: string
-  directusUrl?: string
 }
 
-const {
-  asset = HERO_ASSET_ID,
-  height = '800px',
-  alt = '',
-  directusUrl,
-} = Astro.props
-
-const imageUrl = asset ? resolveDirectusAssetUrl(asset, directusUrl) : null
+const { height = '800px' } = Astro.props
+const { url } = await getHeroAsset()
 ---
 
 <article class="hero-background" style={`--hero-height: ${height};`}>
-  <div class="hero-image" aria-hidden="true">
-    {
-      imageUrl && (
-        <Image
-          src={imageUrl}
-          alt={alt}
-          width={HERO_IMAGE_OPTIONS.width}
-          height={HERO_IMAGE_OPTIONS.height}
-          fit={HERO_IMAGE_OPTIONS.fit}
-          position={HERO_IMAGE_OPTIONS.position}
-          format={HERO_IMAGE_OPTIONS.format}
-          loading="eager"
-          decoding="async"
-          class="hero-img"
-        />
-      )
-    }
+  <div class="hero-image">
+    <Image
+      src={url}
+      alt=""
+      width={2560}
+      height={800}
+      fit="cover"
+      format="webp"
+      loading="eager"
+      class="hero-img"
+    />
   </div>
   <div class="hero-backdrop">
     <slot />
@@ -47,13 +31,13 @@ const imageUrl = asset ? resolveDirectusAssetUrl(asset, directusUrl) : null
 
 <style>
   .hero-background {
-    min-height: var(--hero-height, 800px);
+    min-height: var(--hero-height);
     margin-bottom: 1.5rem;
     position: relative;
 
     /* Hero is always dark */
-    --color-text: var(--color-text-white, #fff);
-    --color-links: var(--color-primary, #f7df1f);
+    --color-text: var(--color-text-white);
+    --color-links: var(--color-primary);
     color: var(--color-text);
   }
 
@@ -76,7 +60,7 @@ const imageUrl = asset ? resolveDirectusAssetUrl(asset, directusUrl) : null
   }
 
   .hero-backdrop {
-    min-height: var(--hero-height, 800px);
+    min-height: var(--hero-height);
     backdrop-filter: blur(4px) brightness(0.3);
     display: flex;
     flex-direction: column;

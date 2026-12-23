@@ -1,26 +1,16 @@
 ---
 import logo from '../../../src/static/logo.png'
 import starry from '../../../src/static/starry_background.png'
+import { getSize } from '../../../src/utils/typography'
 
-const SIZES: Record<string, string> = {
-  xxxs: '1.8rem',
-  xxs: '2.25rem',
-  xs: '3rem',
-  s: '6rem',
-  m: '9rem',
-  l: '12rem',
-  xl: '15rem',
-  xxl: '18rem',
-}
-
-export interface Props {
+interface Props {
   size?: string
   title: string
 }
 
 const { size = 'xs', title } = Astro.props
 
-const resolvedSize = SIZES[size] || size
+const resolvedSize = getSize(size)
 const number = title.match(/\d+/)?.[0]
 const backgroundSrc = number ? starry.src : logo.src
 const fontDivisor = number && number.length > 2 ? '2' : '1.7'
