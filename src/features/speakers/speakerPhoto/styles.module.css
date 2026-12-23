@@ -1,0 +1,8 @@
+.placeholderIcon {
+  line-height: 0;
+}
+
+.caption {
+  text-align: center;
+  font-size: calc(var(--rhythm) * 0.5);
+}

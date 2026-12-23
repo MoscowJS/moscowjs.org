@@ -1,0 +1,17 @@
+.textarea {
+  display: block;
+  border: none;
+  transition: box-shadow 0.2s ease;
+  font-family: inherit;
+  font-size: inherit;
+  background: transparent;
+  box-shadow: var(--color-primary) 0px 1px;
+  color: var(--color-text);
+  resize: none;
+  overflow-x: hidden;
+  overflow-wrap: break-word;
+}
+
+.textarea:focus {
+  box-shadow: var(--color-primary) 0px 3px;
+}

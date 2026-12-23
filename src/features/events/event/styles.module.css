@@ -1,0 +1,7 @@
+.eventTitle {
+  font-size: 2rem;
+}
+
+.section {
+  margin-bottom: var(--rhythm);
+}

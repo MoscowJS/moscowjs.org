@@ -6,29 +6,12 @@ import React, {
   useState,
   FunctionComponent,
 } from 'react'
-import styled from 'styled-components'
 import { Input } from 'reakit/Input'
 
-const TextareaInner = styled.textarea`
-  display: block;
-  border: none;
-  transition: box-shadow 0.2s ease;
-  font-family: inherit;
-  font-size: inherit;
-  background: transparent;
-  box-shadow: var(--color-primary) 0px 1px;
-  color: var(--color-text);
-  resize: none;
-
-  overflow-x: hidden;
-  overflow-wrap: break-word;
-
-  &:focus {
-    box-shadow: var(--color-primary) 0px 3px;
-  }
-`
+import styles from './styles.module.css'
 
 export const Textarea: FunctionComponent<{
+  className?: string
   onChange?: (event: SyntheticEvent<HTMLTextAreaElement>) => void
   onClick?: (event: SyntheticEvent<HTMLTextAreaElement>) => void
   rows?: number
@@ -39,7 +22,15 @@ export const Textarea: FunctionComponent<{
   autosize?: boolean
   value?: string
   defaultValue?: string
-}> = ({ onChange, rows = 1, autosize, value, defaultValue, ...props }) => {
+}> = ({
+  className,
+  onChange,
+  rows = 1,
+  autosize,
+  value,
+  defaultValue,
+  ...props
+}) => {
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const [rowHeight, setRowHeight] = useState<number | null>(null)
 
@@ -68,8 +59,11 @@ export const Textarea: FunctionComponent<{
     <Input {...(props as any)} onChange={handleChange}>
       {/* @ts-ignore */}
       {inputProps => (
-        <TextareaInner
+        <textarea
           {...inputProps}
+          className={[styles.textarea, inputProps.className, className]
+            .filter(Boolean)
+            .join(' ')}
           ref={textareaRef}
           rows={rows}
           value={value}

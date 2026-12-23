@@ -1,0 +1,29 @@
+@media (min-width: 768px) {
+  .footerContainer {
+    display: flex;
+  }
+}
+
+.column {
+  flex: 1 1 auto;
+  margin-bottom: var(--rhythm);
+}
+
+@media (min-width: 768px) {
+  .column:nth-child(2) {
+    text-align: right;
+  }
+}
+
+.iconLink {
+  display: inline-block;
+  margin-right: var(--rhythm);
+}
+
+.iconLink:last-child {
+  margin-right: 0;
+}
+
+.navigation {
+  font-size: small;
+}

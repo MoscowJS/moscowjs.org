@@ -1,0 +1,69 @@
+.container {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.input {
+  width: 0;
+  height: 0;
+  opacity: 0;
+}
+
+.faux {
+  display: block;
+  width: calc(var(--rhythm) * 1.6);
+  height: var(--rhythm);
+  transition: all 0.3s ease;
+  border-radius: calc(var(--rhythm) * 0.5);
+  border: calc(var(--rhythm) * 0.1) solid rgba(120, 120, 120, 0.2);
+  background-color: rgba(120, 120, 120, 0.1);
+  position: relative;
+}
+
+.faux::after {
+  content: '';
+  top: 0px;
+  bottom: 0px;
+  margin: auto;
+  width: calc(var(--rhythm) * 0.8);
+  height: calc(var(--rhythm) * 0.8);
+  transition: all 0.3s ease;
+  border-radius: calc(var(--rhythm) * 0.4);
+  background-color: rgba(0, 0, 0, 0.7);
+  background-size: calc(var(--rhythm) * 0.6) calc(var(--rhythm) * 0.6);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-image: var(--image-off, none);
+  position: absolute;
+  box-sizing: border-box;
+  transform: translateX(0);
+}
+
+.input:checked + .faux {
+  background-color: var(--color-primary);
+}
+
+.input:checked + .faux::after {
+  box-shadow: none;
+  transform: translateX(calc(var(--rhythm) * 0.6));
+  background-image: var(--image-on, none);
+}
+
+.label {
+  margin-left: 0.75rem;
+}
+
+.container:hover .faux {
+  background-color: rgba(120, 120, 120, 0.6);
+}
+
+.container:hover .input:checked + .faux {
+  background-color: var(--color-primary-darker);
+}
+
+.input:focus + .faux {
+  box-shadow: var(--color-outline);
+}

@@ -1,6 +1,5 @@
 import React, { FunctionComponent } from 'react'
 import { Calendar, MapPin, PenTool, Video } from 'react-feather'
-import styled from 'styled-components'
 import { format } from 'date-fns'
 import { ru } from 'date-fns/locale'
 
@@ -13,11 +12,11 @@ import type {
   Talk as TalkType,
 } from '../../../models'
 import { Markdown, Meta } from '../../../components/layout'
-import { rhythm } from '../../../utils/typography'
 import { PartnerLink } from '../../partners'
 import { Talk } from '../../talks'
 import { EventTimeTable } from '../eventTimeTable'
 import { EventLink } from '../eventLink'
+import styles from './styles.module.css'
 
 type EventProps = {
   event: Pick<
@@ -64,14 +63,6 @@ type EventProps = {
   short?: boolean
   isIndexPage?: boolean
 }
-
-const EventTitle = styled.h1`
-  font-size: 2rem;
-`
-
-const Section = styled.section`
-  margin-bottom: ${rhythm(1)};
-`
 
 const MetaDate = ({ event }: EventProps) => {
   const date = new Date(event.date_start)
@@ -195,50 +186,52 @@ export const Event: FunctionComponent<EventProps> = ({
   short,
   isIndexPage,
 }) => {
+  const TitleTag = isIndexPage ? 'h2' : 'h1'
+
   return (
     <article>
-      <EventTitle as={isIndexPage ? 'h2' : 'h1'}>
+      <TitleTag className={styles.eventTitle}>
         <EventLink event={event} />
-      </EventTitle>
+      </TitleTag>
 
-      <Section>
+      <section className={styles.section}>
         <Markdown>{event.announcement_short}</Markdown>
-      </Section>
+      </section>
 
-      <Section>
+      <section className={styles.section}>
         <MetaDate event={event} />
         <MetaAddress event={event} />
         <MetaVideo event={event} />
         <MetaRegistration event={event} />
-      </Section>
+      </section>
 
       {!short && (
         <>
           {event.announcement_long && (
-            <Section>
+            <section className={styles.section}>
               <Markdown>{event.announcement_long}</Markdown>
-            </Section>
+            </section>
           )}
           {event.timetable && (
-            <Section>
+            <section className={styles.section}>
               <EventTimeTable event={event} />
-            </Section>
+            </section>
           )}
           {event.talks && (
-            <Section>
+            <section className={styles.section}>
               <TalksList event={event} />
-            </Section>
+            </section>
           )}
         </>
       )}
 
       {!short && event.partners && event.partners.length !== 0 && (
-        <Section>
+        <section className={styles.section}>
           <h3>Партнеры мероприятия</h3>
           {event.partners.map(({ partners_id: partner }) => (
             <PartnerLink partner={partner} />
           ))}
-        </Section>
+        </section>
       )}
     </article>
   )

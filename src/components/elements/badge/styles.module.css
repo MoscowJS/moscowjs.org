@@ -1,0 +1,28 @@
+.badge {
+  padding: 0 5px;
+  border: 2px solid var(--color-text);
+  border-radius: calc(var(--rhythm) * 1.2);
+  background: none;
+  font-size: calc(var(--rhythm) * 0.75);
+  line-height: calc(var(--badge-size) - 4px);
+  min-width: var(--badge-size);
+  cursor: pointer;
+}
+
+.badge:hover {
+  background: rgba(125, 125, 125, 0.5);
+}
+
+.badge:active {
+  background: rgba(125, 125, 125, 0.8);
+}
+
+.badge:focus {
+  box-shadow: var(--color-outline);
+}
+
+.badge[disabled]:hover,
+.badge[disabled]:active {
+  background: none;
+  cursor: initial;
+}

@@ -1,11 +1,10 @@
 import React, { FunctionComponent } from 'react'
-import styled from 'styled-components'
 import { format } from 'date-fns'
 import { Link } from 'gatsby'
 
 import { talkPath } from '../../../utils/paths'
 import type { Meetup, Talk, Speaker, Paper } from '../../../models'
-import { rhythm } from '../../../utils/typography'
+import styles from './styles.module.css'
 
 const sceneOrder: {
   [k: string]: number
@@ -37,35 +36,6 @@ type TableRows = {
         talk: TimeTableTalk
       }
 }
-
-const TimetableContainer = styled.div`
-  overflow-x: scroll;
-
-  th,
-  td,
-  tr {
-    border-bottom: none;
-    vertical-align: top;
-  }
-
-  tr {
-    border-bottom: var(--color-primary) solid 1px;
-
-    &:last-child {
-      border-bottom: none;
-    }
-  }
-
-  td {
-    min-width: 350px;
-
-    &:first-child {
-      min-width: 0;
-      vertical-align: middle;
-      /* font-size: ${rhythm(0.5)}; */
-    }
-  }
-`
 
 const TalkCell = (props: { talk: TimeTableTalk }) => {
   const { talk } = props
@@ -140,7 +110,7 @@ export const EventTimeTable: FunctionComponent<{
   return (
     <>
       <h3>Расписание</h3>
-      <TimetableContainer>
+      <div className={styles.timetableContainer}>
         <table>
           <thead>
             <tr>
@@ -201,7 +171,7 @@ export const EventTimeTable: FunctionComponent<{
             ) : null}
           </tbody>
         </table>
-      </TimetableContainer>
+      </div>
     </>
   )
 }

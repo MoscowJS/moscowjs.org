@@ -1,0 +1,25 @@
+.grid {
+  --item-width: calc(var(--rhythm) * 4);
+  margin: 0 0 calc(var(--rhythm) * 2);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, var(--item-width));
+  grid-gap: calc(var(--rhythm) * 0.5);
+  justify-content: space-between;
+}
+
+.gridItem {
+  display: inline-block;
+  overflow: hidden;
+  text-align: center;
+  font-size: calc(var(--rhythm) * 0.5);
+  margin: 0;
+}
+
+.placeholderIcon {
+  line-height: 0;
+}
+
+.alumniName {
+  text-align: center;
+  font-size: calc(var(--rhythm) * 0.4);
+}

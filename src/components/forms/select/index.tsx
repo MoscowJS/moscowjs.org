@@ -1,15 +1,16 @@
-import styled from 'styled-components'
+import React, { forwardRef, type SelectHTMLAttributes } from 'react'
 
-export const Select = styled.select`
-  border: none;
-  transition: box-shadow 0.2s linear;
-  background: transparent;
-  box-shadow: var(--color-primary) 0px 1px;
-  color: var(--color-text);
-  max-width: 100%;
-  width: 100%;
+import styles from './styles.module.css'
 
-  &:focus {
-    box-shadow: var(--color-primary) 0px 3px;
-  }
-`
+export const Select = forwardRef<
+  HTMLSelectElement,
+  SelectHTMLAttributes<HTMLSelectElement>
+>(({ className, ...props }, ref) => (
+  <select
+    ref={ref}
+    className={[styles.select, className].filter(Boolean).join(' ')}
+    {...props}
+  />
+))
+
+Select.displayName = 'Select'

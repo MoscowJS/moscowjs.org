@@ -1,0 +1,4 @@
+.smallHeader {
+  font-size: calc(var(--rhythm) * 0.75);
+  margin-bottom: 0;
+}

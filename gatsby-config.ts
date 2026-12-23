@@ -26,7 +26,6 @@ const gatsbyConfig: GatsbyConfig = {
         path: path.join(__dirname, `${GATSBY_SRC_ROOT}/static`),
       },
     },
-    'gatsby-plugin-styled-components',
     'gatsby-transformer-sharp',
     'gatsby-plugin-sharp',
     'gatsby-plugin-cname',
@@ -42,12 +41,6 @@ const gatsbyConfig: GatsbyConfig = {
         lang: 'ru',
         cache_busting_mode: 'none',
         icon: `${GATSBY_SRC_ROOT}/static/logo.png`,
-      },
-    },
-    {
-      resolve: 'gatsby-plugin-typography',
-      options: {
-        pathToConfigModule: `${GATSBY_SRC_ROOT}/utils/typography`,
       },
     },
     {

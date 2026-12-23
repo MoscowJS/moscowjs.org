@@ -1,0 +1,27 @@
+.timetableContainer {
+  overflow-x: scroll;
+}
+
+.timetableContainer th,
+.timetableContainer td,
+.timetableContainer tr {
+  border-bottom: none;
+  vertical-align: top;
+}
+
+.timetableContainer tr {
+  border-bottom: var(--color-primary) solid 1px;
+}
+
+.timetableContainer tr:last-child {
+  border-bottom: none;
+}
+
+.timetableContainer td {
+  min-width: 350px;
+}
+
+.timetableContainer td:first-child {
+  min-width: 0;
+  vertical-align: middle;
+}

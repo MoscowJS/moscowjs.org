@@ -1,32 +1,30 @@
 import React, {
+  forwardRef,
   FormEventHandler,
   FunctionComponent,
+  type HTMLAttributes,
   useRef,
   useState,
 } from 'react'
 import { Textarea, Input, Button, Select } from '../../../components/forms'
 import { Modal } from '../../../components/layout'
-import styled from 'styled-components'
-import { rhythm } from '../../../utils/typography'
 import { useDialogState, DialogDisclosure } from 'reakit/Dialog'
 import { useAdd } from '../../../features/qna'
 import { allTalks } from '../talks'
+import styles from './styles.module.css'
 
-const FakeTextarea = styled.div`
-  cursor: text;
-  background: none;
-  border: none;
+const FakeTextarea = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
+  ({ className, ...props }, ref) => (
+    <div
+      ref={ref}
+      className={[styles.fakeTextarea, className].filter(Boolean).join(' ')}
+      {...props}
+    />
+  )
+)
 
-  color: rgb(117, 117, 117);
-  border-bottom: 1px solid var(--color-primary);
-  width: 100%;
-  margin-bottom: ${rhythm(1)};
-  text-align: left;
+FakeTextarea.displayName = 'FakeTextarea'
 
-  &:focus {
-    box-shadow: var(--color-outline);
-  }
-`
 export type QuestionFormData = {
   question: string
   author: string
@@ -73,9 +71,7 @@ export const QuestionForm: FunctionComponent = () => {
         <form role="form" ref={form} action="/" onSubmit={handleSubmit}>
           <p>
             <Textarea
-              css={`
-                width: 100%;
-              `}
+              className={styles.fullWidth}
               rows={3}
               required={true}
               placeholder="Твой вопрос"
@@ -97,9 +93,7 @@ export const QuestionForm: FunctionComponent = () => {
 
           <p>
             <Input
-              css={`
-                width: 100%;
-              `}
+              className={styles.fullWidth}
               name="author"
               placeholder="Имя (необязательно)"
               disabled={disabled}
@@ -108,9 +102,7 @@ export const QuestionForm: FunctionComponent = () => {
 
           <p>
             <Input
-              css={`
-                width: 100%;
-              `}
+              className={styles.fullWidth}
               name="contacts"
               placeholder="Контакты (необязательно)"
               disabled={disabled}

@@ -1,0 +1,17 @@
+.tabList {
+  border-bottom: 5px solid var(--color-primary);
+  margin-bottom: var(--rhythm);
+}
+
+.tab {
+  color: var(--color-text);
+  background: none;
+  border: none;
+  padding: 0 calc(var(--rhythm) * 0.5);
+  line-height: calc(var(--rhythm) * 2);
+}
+
+.tab[aria-selected='true'] {
+  background-color: var(--color-primary);
+  color: #000;
+}

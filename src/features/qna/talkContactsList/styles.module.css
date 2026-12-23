@@ -1,0 +1,26 @@
+.list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.list li {
+  display: block;
+  margin-bottom: var(--rhythm);
+}
+
+.list li:last-child {
+  margin: 0;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.votes {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--rhythm) * 0.25);
+}

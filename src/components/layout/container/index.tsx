@@ -1,16 +1,18 @@
-import styled from 'styled-components'
+import React, { type ElementType, type HTMLAttributes } from 'react'
 
-import { rhythm } from '../../../utils/typography'
+import styles from './styles.module.css'
 
-export const Container = styled.div`
-  margin: 0 auto;
-  max-width: calc(var(--container-width) + ${rhythm(1)});
-  width: 100%;
-  padding: 0 ${rhythm(0.5)};
+export type ContainerProps = HTMLAttributes<HTMLElement> & {
+  as?: ElementType
+}
 
-  margin-bottom: ${rhythm(1)};
-
-  > *:last-child {
-    margin-bottom: 0;
-  }
-`
+export const Container = ({
+  as: Component = 'div',
+  className,
+  ...props
+}: ContainerProps) => (
+  <Component
+    className={[styles.container, className].filter(Boolean).join(' ')}
+    {...props}
+  />
+)

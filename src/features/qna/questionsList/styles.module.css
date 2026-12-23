@@ -1,0 +1,21 @@
+.list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  margin-bottom: calc(var(--rhythm) * 2);
+}
+
+.list li {
+  display: block;
+  margin-bottom: var(--rhythm);
+}
+
+.list li:last-child {
+  margin: 0;
+}
+
+.list li::after {
+  content: '';
+  display: table;
+  clear: both;
+}

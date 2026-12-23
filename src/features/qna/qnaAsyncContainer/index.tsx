@@ -1,32 +1,13 @@
 import React, { FunctionComponent, useContext, useState } from 'react'
 import { useTabState, Tab, TabList, TabPanel } from 'reakit/Tab'
-import styled from 'styled-components'
 
-import { rhythm } from '../../../utils/typography'
 import { Select } from '../../../components/forms'
 import { SessionContext } from '../sessionContext'
 import { QuestionForm } from '../questionForm'
 import { QuestionsList } from '../questionsList'
 import { useIsAdmin } from '../hooks/useIsAdmin'
 import { useQnaList } from '../hooks/useQnaList'
-
-const QnaTabList = styled(TabList)`
-  border-bottom: 5px solid var(--color-primary);
-  margin-bottom: ${rhythm(1)};
-`
-
-const QnaTab = styled(Tab)`
-  color: var(--color-text);
-  background: none;
-  border: none;
-  padding: 0 ${rhythm(0.5)};
-  line-height: ${rhythm(2)};
-
-  &[aria-selected='true'] {
-    background-color: var(--color-primary);
-    color: #000;
-  }
-`
+import styles from './styles.module.css'
 
 const QnaAsyncContainer: FunctionComponent = () => {
   const [list, allTalks, loading] = useQnaList()
@@ -71,10 +52,20 @@ const QnaAsyncContainer: FunctionComponent = () => {
               ))}
             </Select>
           </p>
-          <QnaTabList {...tab} aria-label="Вкладки с вопросами">
-            <QnaTab {...tab}>Вопросы</QnaTab>
-            {list.answered.length ? <QnaTab {...tab}>Отвеченные</QnaTab> : null}
-          </QnaTabList>
+          <TabList
+            className={styles.tabList}
+            {...tab}
+            aria-label="Вкладки с вопросами"
+          >
+            <Tab className={styles.tab} {...tab}>
+              Вопросы
+            </Tab>
+            {list.answered.length ? (
+              <Tab className={styles.tab} {...tab}>
+                Отвеченные
+              </Tab>
+            ) : null}
+          </TabList>
           <TabPanel {...tab}>
             {list.unpublished.length ? (
               <>

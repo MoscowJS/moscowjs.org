@@ -1,0 +1,16 @@
+.container {
+  --item-width: calc(var(--rhythm) * 5);
+  margin: 0 0 calc(var(--rhythm) * 2);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, var(--item-width));
+  grid-gap: var(--rhythm);
+  justify-content: space-between;
+}
+
+.speaker {
+  display: inline-block;
+  overflow: hidden;
+  text-align: center;
+  font-size: calc(var(--rhythm) * 0.5);
+  margin: 0;
+}

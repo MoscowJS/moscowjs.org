@@ -1,0 +1,4 @@
+.meta {
+  display: inline-block;
+  margin-right: calc(var(--rhythm) * 0.5);
+}

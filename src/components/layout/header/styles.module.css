@@ -1,0 +1,34 @@
+.headerContainer {
+  border-bottom: 5px solid var(--color-primary);
+  margin-bottom: var(--rhythm);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: auto max-content;
+  grid-template-rows: auto;
+  gap: 1rem;
+  grid-template-areas: 'logo navigation';
+  position: relative;
+  margin-bottom: 0;
+}
+
+.headerLink {
+  color: var(--color-text);
+  text-decoration: none;
+  grid-area: logo;
+}
+
+.headerTitle {
+  line-height: calc(var(--rhythm) * 2);
+  padding-left: calc(var(--rhythm) * 2.5);
+  background-size: contain;
+  background-position: 0 50%;
+  background-repeat: no-repeat;
+  margin: 0;
+  font-size: var(--rhythm);
+}
+
+.menuContainer {
+  grid-area: navigation;
+}

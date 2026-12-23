@@ -1,0 +1,13 @@
+.iconRound {
+  display: inline-block;
+  height: var(--icon-size);
+  width: var(--icon-size);
+  line-height: calc(var(--icon-size) - 10px);
+  text-align: center;
+  white-space: nowrap;
+  font-weight: 700;
+  color: var(--color-text);
+  user-select: none;
+  border: 5px solid var(--color-text);
+  border-radius: calc(var(--icon-size) / 2);
+}

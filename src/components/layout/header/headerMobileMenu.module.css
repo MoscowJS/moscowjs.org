@@ -1,0 +1,62 @@
+.burger {
+  cursor: pointer;
+  display: inline-block;
+  padding: 0 calc(var(--rhythm) * 0.5);
+  line-height: calc(var(--rhythm) * 2);
+  border: 0;
+  color: inherit;
+  background: none;
+}
+
+.burgerVisible {
+  background: var(--color-primary);
+  color: var(--color-text-black);
+}
+
+.burger svg {
+  vertical-align: middle;
+}
+
+.burger:focus {
+  box-shadow: var(--color-outline);
+}
+
+@media screen and (min-width: 45rem) {
+  .burger {
+    display: none;
+  }
+}
+
+.outerContainer {
+  z-index: 100;
+  transform: translate3d(0px, 66px, 0px) !important;
+}
+
+.container {
+  display: flex;
+  flex-direction: column;
+  background: var(--color-primary);
+  width: 100vw;
+  transition: opacity 250ms ease-in-out, transform 250ms ease-in-out;
+  opacity: 0;
+  transform-origin: top center;
+  transform: scaleY(0);
+}
+
+:global([data-enter]) .container {
+  opacity: 1;
+  transform: scaleY(1);
+}
+
+.container a {
+  display: block;
+  width: 100%;
+  padding: calc(var(--rhythm) * 0.5);
+  color: var(--color-text-black);
+  text-decoration: none;
+}
+
+.container a:hover,
+.container a:focus {
+  background-color: var(--color-primary-darker);
+}

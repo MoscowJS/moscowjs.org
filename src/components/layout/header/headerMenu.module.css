@@ -1,0 +1,46 @@
+.container {
+  display: none;
+  list-style-type: none;
+  margin: 0;
+}
+
+@media screen and (min-width: 45rem) {
+  .container {
+    display: inline-block;
+  }
+}
+
+.item {
+  display: block;
+  margin: 0;
+}
+
+.item a {
+  display: inline-block;
+  padding: 0 calc(var(--rhythm) * 0.5);
+  background-color: transparent;
+  text-transform: uppercase;
+  text-decoration: none;
+  font-size: 0.8rem;
+  line-height: calc(var(--rhythm) * 2);
+  font-weight: 300;
+  color: #000;
+}
+
+.itemCurrent a {
+  background-color: var(--color-primary);
+}
+
+@media screen and (min-width: 45rem) {
+  .item {
+    display: inline-block;
+  }
+
+  .item a {
+    color: var(--color-text);
+  }
+
+  .itemCurrent a {
+    color: #000;
+  }
+}

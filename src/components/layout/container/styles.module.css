@@ -1,0 +1,11 @@
+.container {
+  margin: 0 auto;
+  max-width: calc(var(--container-width) + var(--rhythm));
+  width: 100%;
+  padding: 0 calc(var(--rhythm) * 0.5);
+  margin-bottom: var(--rhythm);
+}
+
+.container > *:last-child {
+  margin-bottom: 0;
+}

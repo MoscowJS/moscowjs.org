@@ -1,0 +1,52 @@
+.backdrop {
+  background: rgba(0, 0, 0, 0.7);
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  opacity: 0;
+  transition: opacity 250ms ease-in-out;
+}
+
+:global(body.dark-mode) .backdrop {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.backdrop[data-enter] {
+  opacity: 1;
+}
+
+.dialogContainer {
+  height: 100%;
+  outline: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  text-align: center;
+}
+
+.dialogContainer::after {
+  width: 0;
+  height: 100%;
+  content: '';
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.dialog {
+  width: calc(100vw - 2.4rem);
+  max-width: 20rem;
+  display: inline-block;
+  text-align: left;
+  vertical-align: middle;
+  background: var(--color-background);
+  box-shadow: 0 12px 15px 0 rgba(0, 0, 0, 0.25);
+  margin: 1.2rem;
+  padding: 1.2rem;
+  position: relative;
+  overflow-y: auto;
+}
+
+.dialog[data-enter] {
+  opacity: 1;
+}

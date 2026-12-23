@@ -1,11 +1,11 @@
-import React, { useState, type FunctionComponent } from 'react'
-import styled from 'styled-components'
+import React, { useState, type FunctionComponent, type ReactNode } from 'react'
 
 import { Button, CheckboxToggle, Input, Textarea } from '../../components/forms'
+import styles from './styles.module.css'
 
-const YellowStar = styled.sup`
-  color: var(--color-primary);
-`
+const YellowStar: FunctionComponent<{ children: ReactNode }> = ({
+  children,
+}) => <sup className={styles.yellowStar}>{children}</sup>
 
 const CfpAsyncContainer: FunctionComponent = () => {
   const [isChecked, setIsChecked] = useState(false)
@@ -112,9 +112,7 @@ const CfpAsyncContainer: FunctionComponent = () => {
             Как к тебе обращаться? <YellowStar>*</YellowStar>
           </label>
           <Input
-            css={`
-              width: 100%;
-            `}
+            className={styles.fullWidth}
             required={true}
             name="name"
             id="cfp-name"
@@ -134,9 +132,7 @@ const CfpAsyncContainer: FunctionComponent = () => {
             </small>
           </p>
           <Input
-            css={`
-              width: 100%;
-            `}
+            className={styles.fullWidth}
             required={true}
             name="contacts"
             id="cfp-contacts"
@@ -151,9 +147,7 @@ const CfpAsyncContainer: FunctionComponent = () => {
             Название доклада <YellowStar>*</YellowStar>
           </label>
           <Input
-            css={`
-              width: 100%;
-            `}
+            className={styles.fullWidth}
             required={true}
             name="title"
             id="cfp-title"
@@ -174,9 +168,7 @@ const CfpAsyncContainer: FunctionComponent = () => {
             </small>
           </p>
           <Textarea
-            css={`
-              width: 100%;
-            `}
+            className={styles.fullWidth}
             required={true}
             rows={3}
             name="theses"
@@ -194,9 +186,7 @@ const CfpAsyncContainer: FunctionComponent = () => {
             </small>
           </p>
           <Textarea
-            css={`
-              width: 100%;
-            `}
+            className={styles.fullWidth}
             rows={3}
             name="message"
             placeholder="Extra information ..."

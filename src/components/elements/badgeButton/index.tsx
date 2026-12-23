@@ -1,18 +1,22 @@
-import React from 'react'
-import styled from 'styled-components'
+import React, { forwardRef } from 'react'
 
-import { rhythm } from '../../../utils/typography'
-import { Badge } from '../badge'
+import { Badge, type BadgeProps } from '../badge'
+import styles from './styles.module.css'
 
-const BadgeButtonStyled = styled(Badge)<{ active?: boolean }>`
-  border-color: ${({ active }) =>
-    active ? `var(--color-primary)` : `var(--color-text)`};
-  color: ${({ active }) =>
-    active ? `var(--color-primary)` : `var(--color-text)`};
+export type BadgeButtonProps = BadgeProps & {
+  active?: boolean
+}
 
-  margin: 0 0 ${rhythm(0.4)} ${rhythm(0.4)};
-`
+export const BadgeButton = forwardRef<HTMLButtonElement, BadgeButtonProps>(
+  ({ active, className, ...props }, ref) => (
+    <Badge
+      ref={ref}
+      className={[styles.badgeButton, active ? styles.active : '', className]
+        .filter(Boolean)
+        .join(' ')}
+      {...props}
+    />
+  )
+)
 
-export const BadgeButton: typeof BadgeButtonStyled = ((props: any) => {
-  return <BadgeButtonStyled {...props} />
-}) as any
+BadgeButton.displayName = 'BadgeButton'

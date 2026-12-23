@@ -1,3 +1,15 @@
+:root {
+  --rhythm: 1.5rem;
+  --size-xxxs: 1.8rem;
+  --size-xxs: 2.25rem;
+  --size-xs: 3rem;
+  --size-s: 6rem;
+  --size-m: 9rem;
+  --size-l: 12rem;
+  --size-xl: 15rem;
+  --size-xxl: 18rem;
+}
+
 * {
   box-sizing: border-box;
 }

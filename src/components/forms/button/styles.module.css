@@ -1,0 +1,24 @@
+.button {
+  cursor: pointer;
+  border: 2px solid var(--color-primary);
+  background: transparent;
+  color: var(--color-text);
+}
+
+.button:hover {
+  background: rgba(125, 125, 125, 0.5);
+}
+
+.button:active {
+  background: rgba(125, 125, 125, 0.8);
+}
+
+.button:focus {
+  box-shadow: var(--color-outline);
+}
+
+.button[disabled]:hover,
+.button[disabled]:active {
+  background: none;
+  cursor: initial;
+}

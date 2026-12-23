@@ -1,6 +1,5 @@
 import React, { FunctionComponent } from 'react'
 import { graphql, PageProps } from 'gatsby'
-import styled from 'styled-components'
 import { UserX } from 'react-feather'
 import Img from 'gatsby-image'
 
@@ -16,26 +15,8 @@ import {
   Item,
   Markdown,
 } from '../../components/layout'
-import { rhythm } from '../../utils/typography'
 import SEO from '../../utils/seo'
-
-const Grid = styled.ul`
-  --item-width: ${rhythm(4)};
-
-  margin: 0 0 ${rhythm(2)};
-  display: grid;
-  grid-template-columns: repeat(auto-fill, var(--item-width));
-  grid-gap: ${rhythm(0.5)};
-  justify-content: space-between;
-`
-
-const GridItem = styled.li`
-  display: inline-block;
-  overflow: hidden;
-  text-align: center;
-  font-size: ${rhythm(0.5)};
-  margin: 0;
-`
+import styles from './styles.module.css'
 
 type OrgPerson = Pick<
   Speaker,
@@ -108,9 +89,9 @@ const Page: FunctionComponent<
         })}
 
         <h3>Бывшие организаторы</h3>
-        <Grid>
+        <ul className={styles.grid}>
           {orgs.alumni.map(data => (
-            <GridItem key={data.name}>
+            <li className={styles.gridItem} key={data.name}>
               <div>
                 {data.photo ? (
                   <Img
@@ -118,26 +99,15 @@ const Page: FunctionComponent<
                     alt={data.name}
                   />
                 ) : (
-                  <div
-                    css={`
-                      line-height: 0;
-                    `}
-                  >
+                  <div className={styles.placeholderIcon}>
                     <UserX size="100%" />
                   </div>
                 )}
-                <p
-                  css={`
-                    text-align: center;
-                    font-size: ${rhythm(0.4)};
-                  `}
-                >
-                  {data.name}
-                </p>
+                <p className={styles.alumniName}>{data.name}</p>
               </div>
-            </GridItem>
+            </li>
           ))}
-        </Grid>
+        </ul>
 
         <h3>Волонтеры</h3>
         <ul>

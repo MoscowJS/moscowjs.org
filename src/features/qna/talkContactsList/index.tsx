@@ -1,5 +1,4 @@
 import React, { FunctionComponent } from 'react'
-import styled from 'styled-components'
 import { User, ThumbsUp } from 'react-feather'
 import { format } from 'date-fns'
 import { ru } from 'date-fns/locale'
@@ -7,33 +6,7 @@ import { ru } from 'date-fns/locale'
 import { Panel, Meta } from '../../../components/layout'
 import { rhythm } from '../../../utils/typography'
 import { useTalkContactQuestions } from '../hooks/useTalkContactQuestions'
-
-const ListContainer = styled.ul`
-  list-style: none;
-  padding: 0;
-  margin: 0;
-
-  li {
-    display: block;
-    margin-bottom: ${rhythm(1)};
-
-    &:last-child {
-      margin: 0;
-    }
-  }
-`
-
-const Header = styled.div`
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-`
-
-const Votes = styled.span`
-  display: inline-flex;
-  align-items: center;
-  gap: ${rhythm(0.25)};
-`
+import styles from './styles.module.css'
 
 const TalkContactsList: FunctionComponent<{ talkKey: string }> = ({
   talkKey,
@@ -49,11 +22,11 @@ const TalkContactsList: FunctionComponent<{ talkKey: string }> = ({
   }
 
   return (
-    <ListContainer>
+    <ul className={styles.list}>
       {questions.map(q => (
         <li key={q.id}>
           <Panel>
-            <Header>
+            <div className={styles.header}>
               <Meta title={q.author || 'Анонимно'} Icon={User}>
                 <p>
                   {format(new Date(q.created || 0), 'd MMMM y, HH:mm', {
@@ -61,15 +34,15 @@ const TalkContactsList: FunctionComponent<{ talkKey: string }> = ({
                   })}
                 </p>
               </Meta>
-              <Votes>
+              <span className={styles.votes}>
                 {q.votes || 0} <ThumbsUp size={rhythm(0.6)} />
-              </Votes>
-            </Header>
+              </span>
+            </div>
             <p>{q.question}</p>
           </Panel>
         </li>
       ))}
-    </ListContainer>
+    </ul>
   )
 }
 

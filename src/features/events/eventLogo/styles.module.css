@@ -1,0 +1,15 @@
+.background {
+  display: inline-block;
+  background-size: cover;
+  position: relative;
+}
+
+.number {
+  display: inline-block;
+  line-height: 1;
+  font-weight: 700;
+  color: black;
+  user-select: none;
+  position: absolute;
+  bottom: 0;
+}

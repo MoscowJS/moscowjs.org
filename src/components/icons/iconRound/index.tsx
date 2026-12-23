@@ -1,8 +1,13 @@
-import styled from 'styled-components'
+import React, {
+  type CSSProperties,
+  type HTMLAttributes,
+  type ReactNode,
+} from 'react'
 
 import { getSize } from '../../../utils/typography'
+import styles from './styles.module.css'
 
-const getFontSize = (children: any, size?: string) => {
+const getFontSize = (children: ReactNode, size?: string) => {
   if (typeof children !== 'string') {
     return `calc(${getSize(size)} / 1.7)`
   }
@@ -12,21 +17,26 @@ const getFontSize = (children: any, size?: string) => {
   return `calc(${getSize(size)} / 3)`
 }
 
-export const IconRound = styled.span<{
+export const IconRound = ({
+  size,
+  children,
+  className,
+  style,
+  ...props
+}: HTMLAttributes<HTMLSpanElement> & {
   size?: string
-}>`
-  display: inline-block;
-  height: ${({ size }) => getSize(size)};
-  width: ${({ size }) => getSize(size)};
-
-  line-height: calc(${({ size }) => getSize(size)} - 10px);
-  text-align: center;
-  white-space: nowrap;
-  font-size: ${({ size, children }) => getFontSize(children, size)};
-  font-weight: 700;
-  color: var(--color-text);
-  user-select: none;
-
-  border: 5px solid var(--color-text);
-  border-radius: calc(${({ size }) => getSize(size)} / 2);
-`
+}) => (
+  <span
+    className={[styles.iconRound, className].filter(Boolean).join(' ')}
+    style={
+      {
+        '--icon-size': getSize(size),
+        fontSize: getFontSize(children, size),
+        ...style,
+      } as CSSProperties
+    }
+    {...props}
+  >
+    {children}
+  </span>
+)

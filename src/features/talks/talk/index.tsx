@@ -1,19 +1,13 @@
 import React, { FunctionComponent } from 'react'
 import { Link } from 'gatsby'
-import styled from 'styled-components'
 
 import type { Meetup, Paper, Speaker, Talk as TalkType } from '../../../models'
 import { eventPath, talkPath } from '../../../utils/paths'
-import { rhythm } from '../../../utils/typography'
 import { Item, Markdown } from '../../../components/layout'
 
 import { SpeakerPhoto } from '../../speakers/speakerPhoto'
 import { SpeakersGrid } from '../../speakers/speakersGrid'
-
-const Meta = styled.a`
-  display: inline-block;
-  margin-right: ${rhythm(0.5)};
-`
+import styles from './styles.module.css'
 
 const TalkDescription: FunctionComponent<{
   event: Pick<Meetup, 'id' | 'title' | 'slug' | 'date_start'>
@@ -42,8 +36,16 @@ const TalkDescription: FunctionComponent<{
       </Item.Header>
       <Markdown>{talk.paper.theses}</Markdown>
       <p>
-        {talk.slides_url && <Meta href={talk.slides_url}>Слайды</Meta>}
-        {talk.record && <Meta href={talk.record}>Запись</Meta>}
+        {talk.slides_url && (
+          <a className={styles.meta} href={talk.slides_url}>
+            Слайды
+          </a>
+        )}
+        {talk.record && (
+          <a className={styles.meta} href={talk.record}>
+            Запись
+          </a>
+        )}
       </p>
     </>
   )

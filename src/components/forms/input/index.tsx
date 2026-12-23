@@ -1,14 +1,19 @@
-import styled from 'styled-components'
-import { Input as ReakitInput } from 'reakit/Input'
+import React, { forwardRef } from 'react'
+import {
+  Input as ReakitInput,
+  type InputProps as ReakitInputProps,
+} from 'reakit/Input'
 
-export const Input = styled(ReakitInput)`
-  border: none;
-  transition: box-shadow 0.2s linear;
-  background: transparent;
-  box-shadow: var(--color-primary) 0px 1px;
-  color: var(--color-text);
+import styles from './styles.module.css'
 
-  &:focus {
-    box-shadow: var(--color-primary) 0px 3px;
-  }
-`
+export const Input = forwardRef<HTMLInputElement, ReakitInputProps>(
+  ({ className, ...props }, ref) => (
+    <ReakitInput
+      ref={ref}
+      className={[styles.input, className].filter(Boolean).join(' ')}
+      {...props}
+    />
+  )
+)
+
+Input.displayName = 'Input'

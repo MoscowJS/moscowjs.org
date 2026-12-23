@@ -1,0 +1,34 @@
+.background {
+  margin-bottom: var(--rhythm);
+  position: relative;
+
+  /* Hero is always dark */
+  --color-text: var(--color-text-white);
+  --color-links: var(--color-primary);
+  color: var(--color-text);
+}
+
+.image {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.heroImg {
+  height: 100%;
+}
+
+.backdrop {
+  backdrop-filter: blur(4px) brightness(0.3);
+  display: flex;
+  flex-direction: column;
+}
+
+.container {
+  padding-top: var(--rhythm);
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+}

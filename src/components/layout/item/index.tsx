@@ -1,5 +1,9 @@
-import React, { FunctionComponent, ReactNode } from 'react'
-import styled from 'styled-components'
+import React, {
+  type ElementType,
+  type FunctionComponent,
+  type HTMLAttributes,
+  type ReactNode,
+} from 'react'
 
 import {
   flexAlign,
@@ -8,71 +12,47 @@ import {
   ImageProps,
   ItemContentProps,
 } from './item.h'
-import { getSize, rhythm } from '../../../utils/typography'
+import { getSize } from '../../../utils/typography'
+import styles from './styles.module.css'
 
-export const Item: FunctionComponent<{ children: ReactNode }> & {
-  Image: typeof ItemImage
-  Content: typeof ItemContent
-  Header: typeof ItemHeader
-  Icon: typeof ItemIcon
-  Meta: typeof ItemMeta
-  ImageContainer: typeof ImageContainer
-} = styled.div`
-  margin-bottom: ${rhythm(1)};
-
-  &::after {
-    content: '';
-    display: table;
-    clear: both;
-  }
-
-  @media screen and (min-width: 600px) {
-    display: flex;
-  }
-` as any
-
-const ImageContainer = styled.div<ImageContainerProps>`
-  width: ${({ size }) => getSize(size)};
-  max-width: 100%;
-  flex: 0 0 auto;
-  order: ${({ position }) => (position === 'right' ? 1 : 0)};
-  line-height: 1;
-  align-self: ${({ verticalAlign = 'auto' }) => flexAlign[verticalAlign]};
-
-  ${({ position }) =>
-    position === 'right'
-      ? `margin-left: ${rhythm(0.5)};`
-      : `margin-right: ${rhythm(0.5)};`}
-
-  ${({ size }) =>
+const ImageContainer: FunctionComponent<
+  ImageContainerProps & HTMLAttributes<HTMLDivElement>
+> = ({
+  size,
+  position,
+  verticalAlign = 'auto',
+  className,
+  style,
+  ...props
+}) => {
+  const floatClass =
     size === 'xxs' || size === 'xs'
-      ? `
-    float: left;
-  `
-      : ''}
+      ? styles.floatXs
+      : size === 's'
+      ? styles.floatS
+      : size === 'm'
+      ? styles.floatM
+      : ''
 
-  ${({ size }) =>
-    size === 's'
-      ? `
-    @media screen and (min-width: 375px) {
-      float: left;
-    }
-  `
-      : ''}
-
-  ${({ size }) =>
-    size === 'm'
-      ? `
-    @media screen and (min-width: 530px) {
-      float: left;
-    }
-  `
-      : ''}
-
-  @media screen and (min-width: 600px) {
-    float: none;
-  }
-`
+  return (
+    <div
+      className={[
+        styles.imageContainer,
+        position === 'right' ? styles.positionRight : '',
+        floatClass,
+        className,
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      style={{
+        width: getSize(size),
+        alignSelf: flexAlign[verticalAlign],
+        ...style,
+      }}
+      {...props}
+    />
+  )
+}
 
 const ItemImage: FunctionComponent<ImageProps> = ({
   size,
@@ -109,24 +89,50 @@ const ItemIcon: FunctionComponent<IconProps> = ({
   )
 }
 
-const ItemContent = styled.div<ItemContentProps>`
-  flex: 1 1 auto;
-  align-self: ${({ verticalAlign = 'auto' }) => flexAlign[verticalAlign]};
+const ItemContent: FunctionComponent<
+  ItemContentProps & HTMLAttributes<HTMLDivElement>
+> = ({ verticalAlign = 'auto', className, style, ...props }) => (
+  <div
+    className={[styles.content, className].filter(Boolean).join(' ')}
+    style={{ alignSelf: flexAlign[verticalAlign], ...style }}
+    {...props}
+  />
+)
 
-  > *:last-child {
-    margin: 0;
-  }
-`
+const ItemHeader: FunctionComponent<
+  HTMLAttributes<HTMLElement> & { as?: ElementType }
+> = ({ as: Component = 'h3', className, ...props }) => (
+  <Component
+    className={[styles.header, className].filter(Boolean).join(' ')}
+    {...props}
+  />
+)
 
-const ItemHeader = styled.h3`
-  font-size: ${rhythm(1)};
-  font-weight: 600;
-  margin-bottom: ${rhythm(0.5)};
-`
+const ItemMeta: FunctionComponent<HTMLAttributes<HTMLDivElement>> = ({
+  className,
+  ...props
+}) => (
+  <div
+    className={[styles.meta, className].filter(Boolean).join(' ')}
+    {...props}
+  />
+)
 
-const ItemMeta = styled.div`
-  font-size: ${rhythm(0.5)};
-`
+export const Item: FunctionComponent<
+  { children: ReactNode } & HTMLAttributes<HTMLDivElement>
+> & {
+  Image: typeof ItemImage
+  Content: typeof ItemContent
+  Header: typeof ItemHeader
+  Icon: typeof ItemIcon
+  Meta: typeof ItemMeta
+  ImageContainer: typeof ImageContainer
+} = ({ className, ...props }) => (
+  <div
+    className={[styles.item, className].filter(Boolean).join(' ')}
+    {...props}
+  />
+)
 
 Item.Image = ItemImage
 Item.Content = ItemContent

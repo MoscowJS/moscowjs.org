@@ -1,0 +1,10 @@
+.panel {
+  border: 2px solid var(--color-primary);
+  border-radius: calc(var(--rhythm) * 0.1);
+  padding: calc(var(--rhythm) * 0.5);
+  margin-bottom: var(--rhythm);
+}
+
+.panel > *:last-child {
+  margin-bottom: 0;
+}

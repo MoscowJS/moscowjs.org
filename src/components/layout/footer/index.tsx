@@ -1,6 +1,5 @@
 import React from 'react'
 import { Twitter, Youtube } from 'react-feather'
-import styled from 'styled-components'
 import { graphql, Link, useStaticQuery } from 'gatsby'
 
 import type {
@@ -11,36 +10,7 @@ import { pagePath } from '../../../utils/paths'
 import { rhythm } from '../../../utils/typography'
 import { Telegram } from '../../icons/telegram'
 import { Container } from '../container'
-
-const FooterContainer = styled(Container)`
-  @media (min-width: 768px) {
-    display: flex;
-  }
-`
-
-const Column = styled.div`
-  flex: 1 1 auto;
-  margin-bottom: ${rhythm(1)};
-
-  @media (min-width: 768px) {
-    &:nth-child(2) {
-      text-align: right;
-    }
-  }
-`
-
-const IconLink = styled.a`
-  display: inline-block;
-  margin-right: ${rhythm(1)};
-
-  &:last-child {
-    margin-right: 0;
-  }
-`
-
-const Navigation = styled.nav`
-  font-size: small;
-`
+import styles from './styles.module.css'
 
 export const Footer = () => {
   const {
@@ -73,10 +43,10 @@ export const Footer = () => {
   }))
 
   return (
-    <FooterContainer as="footer">
-      <Column>
+    <Container as="footer" className={styles.footerContainer}>
+      <div className={styles.column}>
         <div>© 2011 — {new Date().getFullYear()}, MoscowJS Team</div>
-        <Navigation>
+        <nav className={styles.navigation}>
           {navigations.map(({ external, url, title }) => {
             return (
               <div key={url}>
@@ -88,31 +58,37 @@ export const Footer = () => {
               </div>
             )
           })}
-        </Navigation>
-      </Column>
+        </nav>
+      </div>
 
-      <Column>
+      <div className={styles.column}>
         <nav>
-          <IconLink href="https://t.me/moscowjs" title="Telegram MoscowJS">
+          <a
+            className={styles.iconLink}
+            href="https://t.me/moscowjs"
+            title="Telegram MoscowJS"
+          >
             <Telegram size={rhythm(1)} />
-          </IconLink>
-          <IconLink
+          </a>
+          <a
+            className={styles.iconLink}
             href="https://www.youtube.com/c/moscowjs"
             title="YouTube MoscowJS"
           >
             <Youtube size={rhythm(1)} />
-          </IconLink>
-          <IconLink
+          </a>
+          <a
+            className={styles.iconLink}
             href="https://twitter.com/moscowjs"
             title="Twitter MoscowJS"
           >
             <Twitter size={rhythm(1)} />
-          </IconLink>
+          </a>
         </nav>
         <p>
           <a href="mailto:team@moscowjs.org">team@moscowjs.org</a>
         </p>
-      </Column>
-    </FooterContainer>
+      </div>
+    </Container>
   )
 }

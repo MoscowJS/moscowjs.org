@@ -1,0 +1,71 @@
+.item {
+  margin-bottom: var(--rhythm);
+}
+
+.item::after {
+  content: '';
+  display: table;
+  clear: both;
+}
+
+@media screen and (min-width: 600px) {
+  .item {
+    display: flex;
+  }
+}
+
+.imageContainer {
+  max-width: 100%;
+  flex: 0 0 auto;
+  order: 0;
+  line-height: 1;
+  margin-right: calc(var(--rhythm) * 0.5);
+}
+
+.positionRight {
+  order: 1;
+  margin-right: 0;
+  margin-left: calc(var(--rhythm) * 0.5);
+}
+
+.imageContainer.floatXs {
+  float: left;
+}
+
+@media screen and (min-width: 375px) {
+  .imageContainer.floatS {
+    float: left;
+  }
+}
+
+@media screen and (min-width: 530px) {
+  .imageContainer.floatM {
+    float: left;
+  }
+}
+
+@media screen and (min-width: 600px) {
+  .imageContainer.floatXs,
+  .imageContainer.floatS,
+  .imageContainer.floatM {
+    float: none;
+  }
+}
+
+.content {
+  flex: 1 1 auto;
+}
+
+.content > *:last-child {
+  margin: 0;
+}
+
+.header {
+  font-size: var(--rhythm);
+  font-weight: 600;
+  margin-bottom: calc(var(--rhythm) * 0.5);
+}
+
+.meta {
+  font-size: calc(var(--rhythm) * 0.5);
+}

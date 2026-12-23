@@ -1,16 +1,11 @@
 import React, { FunctionComponent } from 'react'
-import styled from 'styled-components'
 // import Img from 'gatsby-image'
 
-import { rhythm } from '../../../utils/typography'
 import { Telegram } from '../../../components/icons'
 import { Item, Markdown } from '../../../components/layout'
 import type { Partner } from '../../../models'
+import styles from './styles.module.css'
 
-const SmallHeader = styled(Item.Header)`
-  font-size: ${rhythm(0.75)};
-  margin-bottom: 0;
-`
 export const PartnerLink: FunctionComponent<{
   partner: Pick<Partner, 'id' | 'name' | 'link' | 'description'>
 }> = ({ partner }) => {
@@ -28,9 +23,9 @@ export const PartnerLink: FunctionComponent<{
       )}
 
       <Item.Content verticalAlign="center">
-        <SmallHeader as="h5">
+        <Item.Header as="h5" className={styles.smallHeader}>
           <a href={partner.link}>{partner.name}</a>
-        </SmallHeader>
+        </Item.Header>
         <Markdown>{partner.description}</Markdown>
       </Item.Content>
     </Item>

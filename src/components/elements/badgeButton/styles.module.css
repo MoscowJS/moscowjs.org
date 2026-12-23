@@ -1,0 +1,10 @@
+.badgeButton {
+  border-color: var(--color-text);
+  color: var(--color-text);
+  margin: 0 0 calc(var(--rhythm) * 0.4) calc(var(--rhythm) * 0.4);
+}
+
+.active {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
