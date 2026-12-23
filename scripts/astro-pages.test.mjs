@@ -497,6 +497,15 @@ test('Astro builds the migrated routes including home page and events from Direc
     home,
     /<script type="module">[^<]*\.mobile-menu[^<]*Escape[^<]*focusout[^<]*<\/script>/
   )
+  assert.match(
+    home,
+    /<nav class="footer-menu"[^>]*>\s*<ul[^>]*>\s*<li[^>]*>\s*<a href="\/cfp\/"[^>]*>Nav item<\/a>\s*<\/li>\s*<\/ul>\s*<\/nav>/
+  )
+  assert.match(
+    home,
+    /<nav class="social"[^>]*>\s*<ul[^>]*>\s*<li[^>]*>\s*<a href="https:\/\/t\.me\/moscowjs" aria-label="Telegram MoscowJS"[^>]*>\s*<svg[^>]*aria-hidden="true"[^>]*focusable="false"[^>]*>[\s\S]*?<a href="https:\/\/www\.youtube\.com\/c\/moscowjs" aria-label="YouTube MoscowJS"[^>]*>\s*<svg[^>]*aria-hidden="true"[^>]*focusable="false"[^>]*>[\s\S]*?<a href="https:\/\/twitter\.com\/moscowjs" aria-label="Twitter MoscowJS"[^>]*>\s*<svg[^>]*aria-hidden="true"[^>]*focusable="false"[^>]*>[\s\S]*?<\/ul>\s*<\/nav>/
+  )
+  assert.doesNotMatch(home, /<nav class="social"[^>]*>[\s\S]*?\btitle="/)
   assert.ok(!home.includes('<astro-island'))
 
   const cfp = read('cfp/index.html')
@@ -531,6 +540,10 @@ test('Astro builds the migrated routes including home page and events from Direc
   assert.match(eventDetail, /href="\/speakers\/ivan-petrov\/"/)
   assert.match(eventDetail, /Партнеры мероприятия/)
   assert.match(eventDetail, /JS Channel/)
+  assert.match(
+    eventDetail,
+    /<div class="partner-icon-container"[^>]*>\s*<svg[^>]*aria-hidden="true"[^>]*focusable="false"[^>]*>/
+  )
   assert.doesNotMatch(eventDetail, /<astro-island/)
 
   const coc = read('coc/index.html')
