@@ -38,12 +38,21 @@ const StatusMessage = styled.p`
   margin-bottom: ${rhythm(0.75)};
 `
 
+const SubmissionStatus = styled.p`
+  margin-bottom: ${rhythm(0.75)};
+
+  &:empty {
+    margin-bottom: 0;
+  }
+`
+
 const QnaAsyncContainerContent: FunctionComponent = () => {
   const [list, allTalks, loading] = useQnaList()
   const tab = useTabState()
   const isAdmin = useIsAdmin()
   const sessionId = useContext(SessionContext)
   const [selectedTalk, selectTalk] = useState('Все вопросы')
+  const [submissionCount, setSubmissionCount] = useState(0)
   const handleTalkChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
     selectTalk(event.target.value)
   }
@@ -61,18 +70,33 @@ const QnaAsyncContainerContent: FunctionComponent = () => {
     )
   }
 
-  const statusText = loading
-    ? 'Загрузка...'
-    : list.answered.length
-    ? `Найдено вопросов: ${list.published.length}, отвеченных: ${list.answered.length}`
-    : `Найдено вопросов: ${list.published.length}`
+  const statusParts = [`Найдено вопросов: ${list.published.length}`]
+  if (list.unpublished.length) {
+    statusParts.push(`на модерации: ${list.unpublished.length}`)
+  }
+  if (list.answered.length) {
+    statusParts.push(`отвеченных: ${list.answered.length}`)
+  }
+  const statusText = loading ? 'Загрузка...' : statusParts.join(', ')
+
+  const submissionStatus =
+    submissionCount > 0
+      ? submissionCount === 1
+        ? 'Вопрос отправлен и ожидает модерации.'
+        : `Вопрос отправлен и ожидает модерации (${submissionCount}).`
+      : ''
 
   return (
     <>
-      <QuestionForm />
+      <QuestionForm
+        onSubmitted={() => setSubmissionCount(count => count + 1)}
+      />
       <StatusMessage role="status" aria-live="polite" aria-atomic="true">
         {statusText}
       </StatusMessage>
+      <SubmissionStatus role="status" aria-live="polite" aria-atomic="true">
+        {submissionStatus}
+      </SubmissionStatus>
       {!loading && (
         <>
           <p>

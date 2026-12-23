@@ -58,7 +58,7 @@ const speakers =
   {
     page.template === 'cfp' && cfpform === 'directus' && (
       <CfpForm client:only="react">
-        <p slot="fallback">Загрузка...</p>
+        <p slot="fallback" role="status">Загрузка...</p>
       </CfpForm>
     )
   }
@@ -87,7 +87,7 @@ const speakers =
   {
     page.template === 'qna' && (
       <QnaIsland sessionId={session} client:only="react">
-        <p slot="fallback">Загрузка...</p>
+        <p slot="fallback" role="status">Загрузка...</p>
       </QnaIsland>
     )
   }

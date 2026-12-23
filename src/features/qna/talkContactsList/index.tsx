@@ -36,17 +36,29 @@ const Votes = styled.span`
   gap: ${rhythm(0.25)};
 `
 
+const SrOnly = styled.span`
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+`
+
 const TalkContactsList: FunctionComponent<{ talkKey: string }> = ({
   talkKey,
 }) => {
   const [questions, loading] = useTalkContactQuestions(talkKey)
 
   if (loading) {
-    return <p>Загрузка...</p>
+    return <p role="status">Загрузка...</p>
   }
 
   if (!questions.length) {
-    return <p>Пока нет вопросов с контактами.</p>
+    return <p role="status">Пока нет вопросов с контактами.</p>
   }
 
   return (
@@ -63,7 +75,13 @@ const TalkContactsList: FunctionComponent<{ talkKey: string }> = ({
                 </p>
               </Meta>
               <Votes>
-                {q.votes || 0} <ThumbsUp size={rhythm(0.6)} />
+                <SrOnly>Голосов: </SrOnly>
+                {q.votes || 0}{' '}
+                <ThumbsUp
+                  size={rhythm(0.6)}
+                  aria-hidden="true"
+                  focusable="false"
+                />
               </Votes>
             </Header>
             <p>{q.question}</p>

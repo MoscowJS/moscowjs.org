@@ -66,7 +66,14 @@ export type QuestionFormData = {
   contacts: string
   talk: string
 }
-export const QuestionForm: FunctionComponent = () => {
+
+export type QuestionFormProps = {
+  onSubmitted?: () => void
+}
+
+export const QuestionForm: FunctionComponent<QuestionFormProps> = ({
+  onSubmitted,
+}) => {
   const [disabled, setDisabled] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const add = useAdd()
@@ -96,6 +103,7 @@ export const QuestionForm: FunctionComponent = () => {
           setDisabled(false)
           setError(null)
           dialog.hide()
+          onSubmitted?.()
         }
       })
       .catch(() => {
