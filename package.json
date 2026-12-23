@@ -56,6 +56,7 @@
     "astro": "^5.18.2",
     "gh-pages": "^3.2.3",
     "husky": "^9.1.7",
+    "jsdom": "^24.1.3",
     "lint-staged": "^15.5.2",
     "prettier": "^2.8.8"
   },
@@ -78,7 +79,7 @@
     "serve": "gatsby serve",
     "clean": "gatsby clean",
     "deploy": "npm run build:combined && gh-pages --dotfiles -d build-combined",
-    "test": "tsc -p tsconfig.directus.json && node --test scripts/*.test.mjs .cache/directus-build/directus/__tests__/*.test.js",
+    "test": "tsc -p tsconfig.directus.json && node --test --test-force-exit src/features/qna/__tests__/*.test.js scripts/*.test.mjs .cache/directus-build/directus/__tests__/*.test.js",
     "prepare": "npx husky"
   },
   "repository": {

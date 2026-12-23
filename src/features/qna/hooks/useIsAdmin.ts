@@ -1,28 +1,9 @@
-import { useEffect, useState } from 'react'
-import { useAuthState } from 'react-firebase-hooks/auth'
+import { useContext } from 'react'
 
-import { auth, database } from '../../firebase'
+import { QnaContext } from '../qnaContext'
 
 export const useIsAdmin = () => {
-  const [user] = useAuthState(auth())
-  const [isAdmin, setIsAdmin] = useState(false)
-
-  useEffect(() => {
-    if (!user) {
-      return
-    }
-
-    setIsAdmin(false)
-    database()
-      .ref(`admins/${user.uid}`)
-      .once('value')
-      .then(snapshot => {
-        if (snapshot.val()) {
-          setIsAdmin(true)
-        }
-      })
-      .catch()
-  }, [user])
+  const { isAdmin } = useContext(QnaContext)
 
   return isAdmin
 }

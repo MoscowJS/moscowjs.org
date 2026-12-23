@@ -1,26 +1,17 @@
-import { useContext, useEffect } from 'react'
-import { useAuthState } from 'react-firebase-hooks/auth'
+import { useContext } from 'react'
 
 import type { QuestionData } from '../../../models'
-import { database, auth } from '../../firebase'
+import { database } from '../../firebase'
 import { QuestionFormData } from '../questionForm'
 import { SessionContext } from '../sessionContext'
+import { QnaContext } from '../qnaContext'
 
 export const useAdd = () => {
   const sessionId = useContext(SessionContext)
   const ref = 'questions/' + sessionId
   const questions = database().ref(ref)
 
-  const [user, userLoading] = useAuthState(auth())
-
-  useEffect(() => {
-    if (userLoading || user) return
-    auth()
-      .signInAnonymously()
-      .catch(err => {
-        console.error('[qna] anonymous sign-in failed', err)
-      })
-  }, [user, userLoading])
+  const { user } = useContext(QnaContext)
 
   const add = async (question: QuestionFormData) => {
     if (!user) {

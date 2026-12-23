@@ -1,11 +1,10 @@
 import { QuestionData } from '../../../models'
-import { database, auth } from '../../firebase'
+import { database } from '../../firebase'
 import { useList } from 'react-firebase-hooks/database'
-import { useAuthState } from 'react-firebase-hooks/auth'
-import { useContext, useEffect, useState } from 'react'
+import { useContext } from 'react'
 import type firebase from 'firebase/compat/app'
-import { useIsAdmin } from './useIsAdmin'
-import { SessionContext } from '..'
+import { SessionContext } from '../sessionContext'
+import { QnaContext } from '../qnaContext'
 import { allTalks } from '../talks'
 
 const sorter = (questionA: QuestionData, questionB: QuestionData) => {
@@ -110,24 +109,8 @@ export const useQnaList = (): QnaData => {
   const sessionRef = 'questions/' + sessionId
   const questions = database().ref(sessionRef)
 
-  const [user, userLoading] = useAuthState(auth())
+  const { user, userLoading, isAdmin, userVotes } = useContext(QnaContext)
   const [snapshots, snapshotsLoading] = useList(questions)
-  const [userVotes, setVotes] = useState<Record<string, string>>()
-  const isAdmin = useIsAdmin()
-
-  useEffect(() => {
-    if (!user) {
-      return
-    }
-
-    const votesRef = database().ref(`users/${user.uid}/votes`)
-    const onUpdate = (result: any) => {
-      setVotes(result.val() || {})
-    }
-    votesRef.on('value', onUpdate)
-
-    return () => votesRef.off('value', onUpdate)
-  }, [user])
 
   const isLoading = snapshotsLoading || userLoading
 
