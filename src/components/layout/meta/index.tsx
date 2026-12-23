@@ -23,7 +23,7 @@ export const Meta: FunctionComponent<{
     <Item>
       {Icon && <Item.Icon verticalAlign="center" size="xxs" Icon={Icon} />}
       {image && <Item.Image src={image} alt={imageAlt} />}
-      <Item.Content verticalAlign="center">
+      <Item.Content $verticalAlign="center">
         <SmallHeader as="p">{title}</SmallHeader>
         {children}
       </Item.Content>

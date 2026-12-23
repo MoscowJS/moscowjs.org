@@ -32,6 +32,7 @@ const UnpublishedNotice = styled.div`
   align-content: center;
   align-items: center;
 
+  -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
 `
 

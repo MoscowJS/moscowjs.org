@@ -5,7 +5,7 @@ import type { Speaker } from './speaker.h'
 export type Talk<
   TMeetup extends Partial<Meetup> = never,
   TSpeaker extends Partial<Speaker<unknown, unknown>> = never,
-  TPaper extends Partial<Paper> = never
+  TPaper extends Partial<Paper> = never,
 > = {
   id: string
   slides_url?: string

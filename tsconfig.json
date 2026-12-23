@@ -1,13 +1,17 @@
 {
   "extends": [
-    "@tsconfig/node20/tsconfig.json",
+    "@tsconfig/node26/tsconfig.json",
     "@tsconfig/vite-react/tsconfig.json"
     // "@tsconfig/strictest/tsconfig.json"
   ],
   "compilerOptions": {
-    "baseUrl": ".",
+    "types": ["node", "vite/client"],
     "jsx": "react",
-    "incremental": true
+    "incremental": true,
+    "isolatedModules": true,
+    // The code uses type imports without the `type` keyword, and an enum.
+    "verbatimModuleSyntax": false,
+    "erasableSyntaxOnly": false
   },
   "exclude": ["node_modules", "src-astro", "dist", ".astro"]
 }

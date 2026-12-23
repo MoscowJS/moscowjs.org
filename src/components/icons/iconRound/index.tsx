@@ -25,6 +25,7 @@ export const IconRound = styled.span<{
   font-size: ${({ size, children }) => getFontSize(children, size)};
   font-weight: 700;
   color: var(--color-text);
+  -webkit-user-select: none;
   user-select: none;
 
   border: 5px solid var(--color-text);

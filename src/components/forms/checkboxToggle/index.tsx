@@ -30,7 +30,9 @@ const CheckboxToggleContainer = styled.span<{
     display: block;
     width: ${rhythm(1.6)};
     height: ${rhythm(1)};
-    transition: background-color 0.3s ease, border-color 0.3s ease;
+    transition:
+      background-color 0.3s ease,
+      border-color 0.3s ease;
     border-radius: ${rhythm(0.5)};
     border: ${rhythm(0.1)} solid var(--color-text);
     background-color: #767676;

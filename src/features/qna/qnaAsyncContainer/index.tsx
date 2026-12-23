@@ -64,8 +64,8 @@ const QnaAsyncContainerContent: FunctionComponent = () => {
   const statusText = loading
     ? 'Загрузка...'
     : list.answered.length
-    ? `Найдено вопросов: ${list.published.length}, отвеченных: ${list.answered.length}`
-    : `Найдено вопросов: ${list.published.length}`
+      ? `Найдено вопросов: ${list.published.length}, отвеченных: ${list.answered.length}`
+      : `Найдено вопросов: ${list.published.length}`
 
   return (
     <>

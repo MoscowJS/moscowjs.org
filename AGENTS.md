@@ -30,7 +30,7 @@ npm run lint:prettier  # prettier . --check
 npm run deploy         # build && gh-pages --dotfiles -d dist
 ```
 
-Node version is pinned via `.nvmrc` (20.16.0) — use `n auto` or `nvm use`.
+Node version is pinned via `.node-version` (26.15.1) — use `n auto` or `fnm use` (`nvm` does not read this file).
 
 Pre-commit (husky + lint-staged) runs `prettier --write` on staged `*.{js,ts,json,md,y*ml}` files. Don't bypass this with `--no-verify`.
 

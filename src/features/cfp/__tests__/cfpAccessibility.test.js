@@ -48,14 +48,12 @@ const repoRoot = path.resolve(__dirname, '../../../..')
 const React = require('react')
 const ReactDOM = require('react-dom')
 const { act, Simulate } = require('react-dom/test-utils')
-const { CheckboxToggle, Textarea } = require(path.resolve(
-  repoRoot,
-  'src/components/forms/index.ts'
-))
-const CfpAsyncContainer = require(path.resolve(
-  repoRoot,
-  'src/features/cfp/index.tsx'
-)).default
+const { CheckboxToggle, Textarea } = require(
+  path.resolve(repoRoot, 'src/components/forms/index.ts')
+)
+const CfpAsyncContainer = require(
+  path.resolve(repoRoot, 'src/features/cfp/index.tsx')
+).default
 
 async function flushMicrotasks() {
   for (let i = 0; i < 5; i++) {

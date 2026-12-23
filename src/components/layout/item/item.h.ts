@@ -8,9 +8,9 @@ export enum flexAlign {
 }
 
 export type ImageContainerProps = {
-  size?: string
-  verticalAlign?: keyof typeof flexAlign
-  position?: 'left' | 'right'
+  $size?: string
+  $verticalAlign?: keyof typeof flexAlign
+  $position?: 'left' | 'right'
 }
 
 export type ImageProps = {
@@ -29,5 +29,5 @@ export type IconProps = {
 }
 
 export type ItemContentProps = {
-  verticalAlign?: keyof typeof flexAlign
+  $verticalAlign?: keyof typeof flexAlign
 }
