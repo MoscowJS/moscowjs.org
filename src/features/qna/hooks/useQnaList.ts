@@ -100,7 +100,7 @@ const transformList = (
 type QnaData = [
   list: ReturnType<typeof splitter>,
   talks: typeof allTalks,
-  initialLoading: boolean
+  initialLoading: boolean,
 ]
 
 export const useQnaList = (): QnaData => {

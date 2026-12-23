@@ -36,6 +36,7 @@ const UnpublishedNotice = styled.div`
 
   background: rgba(0, 0, 0, 0.78);
   color: var(--color-text);
+  -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
 
   body.light-mode & {

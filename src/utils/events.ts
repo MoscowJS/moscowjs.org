@@ -1,5 +1,5 @@
 import { format } from 'date-fns'
-import ru from 'date-fns/locale/ru/index.js'
+import { ru } from 'date-fns/locale/ru'
 
 import { eventPath } from './paths'
 import { sanitizeHref } from './urls'
@@ -62,7 +62,7 @@ export type TimeTableData<TTalk> = {
 }
 
 export function buildEventTimeTable<
-  TTalk extends { scene?: string | null; start_time?: string | null }
+  TTalk extends { scene?: string | null; start_time?: string | null },
 >(talks: ReadonlyArray<TTalk>): TimeTableData<TTalk> {
   const scenes = [...new Set(talks.map(talk => talk.scene))].filter(
     (scene): scene is string => Boolean(scene)
@@ -134,7 +134,7 @@ export function getEventVideoMeta(event: {
     const emptyFallback =
       event.stream_link || event.video_link
         ? undefined
-        : event.stream_link ?? event.video_link
+        : (event.stream_link ?? event.video_link)
     return { title, href: emptyFallback, label: 'Скоро будет' }
   }
 

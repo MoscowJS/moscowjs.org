@@ -43,7 +43,8 @@ const DialogStyled = styled(Dialog)`
   vertical-align: middle;
   background: var(--color-background);
   border: 1px solid rgba(255, 255, 255, 0.45);
-  box-shadow: 0 12px 24px 0 rgba(0, 0, 0, 0.6),
+  box-shadow:
+    0 12px 24px 0 rgba(0, 0, 0, 0.6),
     0 0 0 1px rgba(255, 255, 255, 0.12);
   margin: 1.2rem;
   padding: 1.2rem;

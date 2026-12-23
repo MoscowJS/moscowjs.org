@@ -114,7 +114,7 @@ export function getSpeakerCompanies(
 }
 
 export function getSpeakerTalks<
-  TTalk extends { meetup_id?: { date_start: string } | null }
+  TTalk extends { meetup_id?: { date_start: string } | null },
 >(
   talks?: ReadonlyArray<{ talks_id?: TTalk | null }> | null
 ): Array<TTalk & { meetup_id: NonNullable<TTalk['meetup_id']> }> {

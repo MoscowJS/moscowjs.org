@@ -32,27 +32,27 @@ export const Item: FunctionComponent<{ children: ReactNode }> & {
 ` as any
 
 const ImageContainer = styled.div<ImageContainerProps>`
-  width: ${({ size }) => getSize(size)};
+  width: ${({ $size }) => getSize($size)};
   max-width: 100%;
   flex: 0 0 auto;
-  order: ${({ position }) => (position === 'right' ? 1 : 0)};
+  order: ${({ $position }) => ($position === 'right' ? 1 : 0)};
   line-height: 1;
-  align-self: ${({ verticalAlign = 'auto' }) => flexAlign[verticalAlign]};
+  align-self: ${({ $verticalAlign = 'auto' }) => flexAlign[$verticalAlign]};
 
-  ${({ position }) =>
-    position === 'right'
+  ${({ $position }) =>
+    $position === 'right'
       ? `margin-left: ${rhythm(0.5)};`
       : `margin-right: ${rhythm(0.5)};`}
 
-  ${({ size }) =>
-    size === 'xxs' || size === 'xs'
+  ${({ $size }) =>
+    $size === 'xxs' || $size === 'xs'
       ? `
     float: left;
   `
       : ''}
 
-  ${({ size }) =>
-    size === 's'
+  ${({ $size }) =>
+    $size === 's'
       ? `
     @media screen and (min-width: 375px) {
       float: left;
@@ -60,8 +60,8 @@ const ImageContainer = styled.div<ImageContainerProps>`
   `
       : ''}
 
-  ${({ size }) =>
-    size === 'm'
+  ${({ $size }) =>
+    $size === 'm'
       ? `
     @media screen and (min-width: 530px) {
       float: left;
@@ -83,9 +83,9 @@ const ItemImage: FunctionComponent<ImageProps> = ({
 }) => {
   return (
     <ImageContainer
-      position={position}
-      size={size}
-      verticalAlign={verticalAlign}
+      $position={position}
+      $size={size}
+      $verticalAlign={verticalAlign}
     >
       <img src={src} alt={alt} />
     </ImageContainer>
@@ -100,9 +100,9 @@ const ItemIcon: FunctionComponent<IconProps> = ({
 }) => {
   return (
     <ImageContainer
-      position={position}
-      size={size}
-      verticalAlign={verticalAlign}
+      $position={position}
+      $size={size}
+      $verticalAlign={verticalAlign}
     >
       <Icon size={getSize(size)} aria-hidden="true" focusable="false" />
     </ImageContainer>
@@ -111,7 +111,7 @@ const ItemIcon: FunctionComponent<IconProps> = ({
 
 const ItemContent = styled.div<ItemContentProps>`
   flex: 1 1 auto;
-  align-self: ${({ verticalAlign = 'auto' }) => flexAlign[verticalAlign]};
+  align-self: ${({ $verticalAlign = 'auto' }) => flexAlign[$verticalAlign]};
 
   > *:last-child {
     margin: 0;

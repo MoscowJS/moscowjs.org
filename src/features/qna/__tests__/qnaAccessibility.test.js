@@ -77,18 +77,15 @@ require.cache[firebaseModulePath] = firebaseModule
 const React = require('react')
 const ReactDOM = require('react-dom')
 const { act, Simulate } = require('react-dom/test-utils')
-const { SessionContext } = require(path.resolve(
-  repoRoot,
-  'src/features/qna/sessionContext/index.ts'
-))
-const QnaAsyncContainer = require(path.resolve(
-  repoRoot,
-  'src/features/qna/qnaAsyncContainer/index.tsx'
-)).default
-const TalkContactsList = require(path.resolve(
-  repoRoot,
-  'src/features/qna/talkContactsList/index.tsx'
-)).default
+const { SessionContext } = require(
+  path.resolve(repoRoot, 'src/features/qna/sessionContext/index.ts')
+)
+const QnaAsyncContainer = require(
+  path.resolve(repoRoot, 'src/features/qna/qnaAsyncContainer/index.tsx')
+).default
+const TalkContactsList = require(
+  path.resolve(repoRoot, 'src/features/qna/talkContactsList/index.tsx')
+).default
 
 function createMockFirebase({
   initialUser,
@@ -709,10 +706,9 @@ test('upvote buttons distinguish userHasVoted vs userCanVote, hide icons, and bl
 })
 
 test('Meta defaults imageAlt to empty string and supports custom imageAlt', async () => {
-  const { Meta } = require(path.resolve(
-    repoRoot,
-    'src/components/layout/meta/index.tsx'
-  ))
+  const { Meta } = require(
+    path.resolve(repoRoot, 'src/components/layout/meta/index.tsx')
+  )
 
   const container = document.createElement('div')
   document.body.appendChild(container)

@@ -14,7 +14,7 @@ export type Meetup<
   > = never,
   TVenue extends Partial<Venue> = never,
   TCompany extends Partial<Company> = never,
-  TPartner extends Partial<Partner> = never
+  TPartner extends Partial<Partner> = never,
 > = {
   id: string
   status: MeetupStatus

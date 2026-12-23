@@ -68,30 +68,24 @@ require.cache[firebaseModulePath] = firebaseModule
 const React = require('react')
 const ReactDOM = require('react-dom')
 const { act } = require('react-dom/test-utils')
-const { SessionContext } = require(path.resolve(
-  repoRoot,
-  'src/features/qna/sessionContext/index.ts'
-))
-const { QnaProvider } = require(path.resolve(
-  repoRoot,
-  'src/features/qna/qnaContext/index.tsx'
-))
-const QnaAsyncContainer = require(path.resolve(
-  repoRoot,
-  'src/features/qna/qnaAsyncContainer/index.tsx'
-)).default
-const { useUpvote } = require(path.resolve(
-  repoRoot,
-  'src/features/qna/hooks/useUpvote.ts'
-))
-const { useAdd } = require(path.resolve(
-  repoRoot,
-  'src/features/qna/hooks/useAdd.ts'
-))
-const { useAdminActions } = require(path.resolve(
-  repoRoot,
-  'src/features/qna/hooks/useAdminActions.ts'
-))
+const { SessionContext } = require(
+  path.resolve(repoRoot, 'src/features/qna/sessionContext/index.ts')
+)
+const { QnaProvider } = require(
+  path.resolve(repoRoot, 'src/features/qna/qnaContext/index.tsx')
+)
+const QnaAsyncContainer = require(
+  path.resolve(repoRoot, 'src/features/qna/qnaAsyncContainer/index.tsx')
+).default
+const { useUpvote } = require(
+  path.resolve(repoRoot, 'src/features/qna/hooks/useUpvote.ts')
+)
+const { useAdd } = require(
+  path.resolve(repoRoot, 'src/features/qna/hooks/useAdd.ts')
+)
+const { useAdminActions } = require(
+  path.resolve(repoRoot, 'src/features/qna/hooks/useAdminActions.ts')
+)
 
 function createMockFirebase({
   initialUser,

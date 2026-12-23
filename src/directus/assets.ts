@@ -21,11 +21,7 @@ export function buildDirectusAssetUrl(baseUrl: string, id: string): string {
 }
 
 export type RawDirectusAsset =
-  | DirectusFileRecord
-  | DirectusAsset
-  | string
-  | null
-  | undefined
+  DirectusFileRecord | DirectusAsset | string | null | undefined
 
 export function normalizeDirectusAsset(
   raw: RawDirectusAsset,
