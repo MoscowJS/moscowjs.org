@@ -26,6 +26,70 @@ const items = {
     page('2', 'qna', 'qna', '# Questions'),
     page('3', 'coc', 'page'),
     page('4', 'events', 'events', '# Мероприятия MoscowJS'),
+    page('5', 'speakers', 'speakers', '# Докладчики MoscowJS'),
+  ],
+  persons: [
+    {
+      id: 's1',
+      status: 'published',
+      name: 'Иван Петров',
+      role: 'speaker',
+      telegram: 'ivan_js',
+      email: 'ivan@example.com',
+      github: 'ivanjs',
+      link: 'https://ivan.dev',
+      about: 'Ведущий **фронтенд-разработчик**',
+      photo: null,
+      talks: [
+        {
+          talks_id: {
+            id: 't0',
+            company: 'Яндекс',
+            paper: {
+              id: 'paper-0',
+              title: 'Ранний доклад',
+              theses: 'Старые тезисы',
+            },
+            meetup_id: {
+              id: '60',
+              slug: 'moscowjs-60',
+              title: 'MoscowJS 60',
+              date_start: '2024-05-21T19:00:00',
+            },
+          },
+        },
+        {
+          talks_id: {
+            id: 't1',
+            company: 'Яндекс',
+            paper: {
+              id: 'paper-1',
+              title: 'Переезд на Astro',
+              theses: 'Тезисы про Astro',
+            },
+            meetup_id: {
+              id: '70',
+              slug: 'moscowjs-70',
+              title: 'MoscowJS 70',
+              date_start: '2026-05-21T19:00:00',
+            },
+          },
+        },
+      ],
+    },
+    {
+      id: 's2',
+      status: 'published',
+      name: 'Мария Сидорова',
+      role: 'speaker',
+      telegram: 'no-tg_999',
+      email: '',
+      github: '',
+      link: '',
+      about: '',
+      photo: null,
+      talks: [],
+    },
   ],
   meetups: [
     {
@@ -142,6 +206,9 @@ test('Astro builds migrated routes from Directus data', async t => {
     'events/moscowjs-70/index.html',
     'login/index.html',
     'qna/index.html',
+    'speakers/index.html',
+    'speakers/ivan-petrov/index.html',
+    'speakers/mariya-sidorova/index.html',
   ])
 
   const cfp = read('cfp/index.html')
@@ -171,6 +238,38 @@ test('Astro builds migrated routes from Directus data', async t => {
   assert.match(eventDetail, /Партнеры мероприятия/)
   assert.match(eventDetail, /JS Channel/)
   assert.doesNotMatch(eventDetail, /<astro-island/)
+
+  const speakers = read('speakers/index.html')
+  assert.match(speakers, /<title>MoscowJS — Title speakers<\/title>/)
+  assert.match(speakers, /Докладчики MoscowJS/)
+  assert.match(speakers, /href="\/speakers\/ivan-petrov\/"/)
+  assert.match(speakers, /Яндекс/)
+  assert.doesNotMatch(speakers, /<astro-island/)
+  assert.doesNotMatch(speakers, /<script/)
+
+  const speakerDetail = read('speakers/ivan-petrov/index.html')
+  assert.match(speakerDetail, /<title>MoscowJS — Иван Петров<\/title>/)
+  assert.match(speakerDetail, /<strong>фронтенд-разработчик<\/strong>/)
+  assert.match(speakerDetail, /href="https:\/\/t\.me\/ivan_js"/)
+  assert.match(speakerDetail, /href="mailto:ivan@example\.com"/)
+  assert.match(speakerDetail, /href="https:\/\/github\.com\/ivanjs"/)
+  assert.match(speakerDetail, /href="https:\/\/ivan\.dev"/)
+  assert.match(speakerDetail, /Доклады/)
+  assert.match(speakerDetail, /href="\/events\/moscowjs-70\/"/)
+  assert.match(speakerDetail, /href="\/talks\/pereezd-na-astro\/"/)
+  assert.ok(
+    speakerDetail.indexOf('Переезд на Astro') <
+      speakerDetail.indexOf('Ранний доклад')
+  )
+  assert.doesNotMatch(speakerDetail, /<astro-island/)
+  assert.doesNotMatch(speakerDetail, /<script/)
+
+  const speakerNoTg = read('speakers/mariya-sidorova/index.html')
+  assert.match(speakerNoTg, /<title>MoscowJS — Мария Сидорова<\/title>/)
+  assert.doesNotMatch(speakerNoTg, /no-tg_/)
+  assert.doesNotMatch(speakerNoTg, /telegram:/)
+  assert.doesNotMatch(speakerNoTg, /<astro-island/)
+  assert.doesNotMatch(speakerNoTg, /<script/)
 
   assert.match(read('qna/index.html'), /mjs-test/)
   assert.match(read('qna/talk/0/index.html'), /content="noindex, nofollow"/)

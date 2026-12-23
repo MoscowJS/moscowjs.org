@@ -1,0 +1,80 @@
+---
+import { Markdown } from '../../../src/components/layout/markdown'
+import type { SpeakerDetail } from '../../../src/directus'
+import {
+  getSpeakerTalks,
+  transformSpeakerContacts,
+} from '../../../src/utils/speakers'
+import Portrait from '../media/Portrait.astro'
+import SpeakerTalkItem from '../talks/SpeakerTalkItem.astro'
+
+interface Props {
+  speaker: SpeakerDetail
+}
+
+const { speaker } = Astro.props
+const contacts = transformSpeakerContacts(speaker)
+const talks = getSpeakerTalks(speaker.talks)
+---
+
+<div class="speaker-header">
+  <div class="speaker-photo">
+    <Portrait photo={speaker.photo} alt={speaker.name} />
+  </div>
+  <div class="speaker-content">
+    <h1>{speaker.name}</h1>
+    <Markdown markdown={speaker.about} />
+    {
+      contacts.length > 0 &&
+        contacts.map(({ title, href, text }) => (
+          <div>
+            {title}: <a href={href}>{text}</a>
+          </div>
+        ))
+    }
+  </div>
+</div>
+
+<h2>Доклады</h2>
+{
+  talks.map(talk => (
+    <SpeakerTalkItem event={talk.meetup_id} talk={talk} level={2} />
+  ))
+}
+
+<style>
+  .speaker-header {
+    margin-bottom: 1.5rem;
+  }
+
+  .speaker-header::after {
+    content: '';
+    display: table;
+    clear: both;
+  }
+
+  .speaker-photo {
+    width: 15rem;
+    max-width: 100%;
+    flex: 0 0 auto;
+    order: 0;
+    line-height: 1;
+    align-self: auto;
+    margin-right: 0.75rem;
+  }
+
+  @media screen and (min-width: 600px) {
+    .speaker-header {
+      display: flex;
+    }
+  }
+
+  .speaker-content {
+    flex: 1 1 auto;
+    align-self: auto;
+  }
+
+  .speaker-content > :global(*:last-child) {
+    margin: 0;
+  }
+</style>

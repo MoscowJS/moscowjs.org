@@ -1,9 +1,10 @@
 ---
-import type { MeetupDetailSpeaker } from '../../../src/directus'
+import type { SpeakerListItem } from '../../../src/directus'
+import { getSpeakerCompanies } from '../../../src/utils/speakers'
 import SpeakerPhoto from './SpeakerPhoto.astro'
 
 interface Props {
-  speakers: MeetupDetailSpeaker[]
+  speakers: SpeakerListItem[]
 }
 
 const { speakers } = Astro.props
@@ -12,17 +13,7 @@ const { speakers } = Astro.props
 <ul class="speakers-grid">
   {
     speakers.map(speaker => {
-      const companies = Array.from(
-        new Set(
-          (speaker.talks || [])
-            .map(({ talks_id }) =>
-              talks_id?.company
-                ? String(talks_id.company).normalize().trim()
-                : ''
-            )
-            .filter(Boolean)
-        )
-      )
+      const companies = getSpeakerCompanies(speaker.talks)
 
       return (
         <li class="speaker-grid-item">

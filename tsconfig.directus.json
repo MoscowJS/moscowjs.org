@@ -14,6 +14,7 @@
     "src/models/**/*.ts",
     "src/utils/paths.ts",
     "src/utils/events.ts",
+    "src/utils/speakers.ts",
     "src/utils/charMap.ts",
     "src/utils/transformConfig.ts"
   ]
