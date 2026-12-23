@@ -4,7 +4,8 @@ import BaseLayout from '../layouts/BaseLayout.astro'
 ---
 
 <BaseLayout title="Авторизация">
+  <h1>Авторизация</h1>
   <LoginContainer client:only="react">
-    <p slot="fallback">Загрузка...</p>
+    <p slot="fallback" role="status">Загрузка...</p>
   </LoginContainer>
 </BaseLayout>
