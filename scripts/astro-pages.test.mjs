@@ -47,8 +47,61 @@ const items = {
   pages: [
     page('1', 'cfp', 'cfp', '1. first\n2. second\n\n<b>raw html</b>'),
     page('2', 'qna', 'qna', '# Questions'),
-    page('3', 'coc', 'page'),
+    page(
+      '3',
+      'coc',
+      'page',
+      '# Code of Conduct\n\nЧитайте [правила](https://moscowjs.org/coc/).'
+    ),
     page('4', 'events', 'events', '# Мероприятия MoscowJS'),
+    page('5', 'contacts', 'contacts', '# Контакты\n\nПишите нам.'),
+  ],
+  persons: [
+    {
+      id: 'p-org-1',
+      name: 'Анна Организатор',
+      role: 'organizer',
+      about: 'Ведет **митапы** и [сообщество](https://moscowjs.org).',
+      email: 'anna@moscowjs.org',
+      telegram: 'anna_js',
+      photo: { id: 'photo-org-1', width: 200, height: 200, filesize: 1024 },
+    },
+    {
+      id: 'p-org-2',
+      name: 'Борис Безфото',
+      role: 'organizer',
+      about: '',
+      email: 'boris@moscowjs.org',
+      telegram: 'boris_js',
+      photo: null,
+    },
+    {
+      id: 'p-alumni-1',
+      name: 'Виктор Бывший',
+      role: 'alumni_organizer',
+      about: null,
+      email: null,
+      telegram: null,
+      photo: { id: 'photo-alumni-1', width: 200, height: 200, filesize: 1024 },
+    },
+    {
+      id: 'p-alumni-2',
+      name: 'Галина Бывшая',
+      role: 'alumni_organizer',
+      about: null,
+      email: null,
+      telegram: null,
+      photo: null,
+    },
+    {
+      id: 'p-vol-1',
+      name: 'Дмитрий Волонтер',
+      role: 'volunteer',
+      about: null,
+      email: null,
+      telegram: null,
+      photo: null,
+    },
   ],
   meetups: [
     meetup(73),
@@ -204,6 +257,8 @@ test('Astro builds the migrated routes including home page and events from Direc
   )
   assert.deepEqual(routes.sort(), [
     'cfp/index.html',
+    'coc/index.html',
+    'contacts/index.html',
     'events/index.html',
     'events/moscowjs-68/index.html',
     'events/moscowjs-69/index.html',
@@ -259,6 +314,30 @@ test('Astro builds the migrated routes including home page and events from Direc
   assert.match(eventDetail, /Партнеры мероприятия/)
   assert.match(eventDetail, /JS Channel/)
   assert.doesNotMatch(eventDetail, /<astro-island/)
+
+  const coc = read('coc/index.html')
+  assert.match(coc, /<title>MoscowJS — Title coc<\/title>/)
+  assert.match(coc, /<h1[^>]*>Code of Conduct<\/h1>/)
+  assert.match(coc, /href="https:\/\/moscowjs\.org\/coc\/"/)
+  assert.doesNotMatch(coc, /<astro-island/)
+
+  const contacts = read('contacts/index.html')
+  assert.match(contacts, /<title>MoscowJS — Title contacts<\/title>/)
+  assert.match(contacts, /<h1[^>]*>Контакты<\/h1>/)
+  assert.match(contacts, /<h3[^>]*>Организаторы<\/h3>/)
+  assert.match(contacts, /<h3[^>]*>Анна Организатор<\/h3>/)
+  assert.match(contacts, /<strong>митапы<\/strong>/)
+  assert.match(contacts, /href="https:\/\/t\.me\/anna_js"/)
+  assert.match(contacts, /href="mailto:anna@moscowjs\.org"/)
+  assert.match(contacts, /<img[^>]+alt="Анна Организатор"/)
+  assert.match(contacts, /<h3[^>]*>Борис Безфото<\/h3>/)
+  assert.match(contacts, /class="portrait-fallback[^"]*"/)
+  assert.match(contacts, /<h3[^>]*>Бывшие организаторы<\/h3>/)
+  assert.match(contacts, /<img[^>]+alt="Виктор Бывший"/)
+  assert.match(contacts, /Галина Бывшая/)
+  assert.match(contacts, /<h3[^>]*>Волонтеры<\/h3>/)
+  assert.match(contacts, /<li[^>]*>Дмитрий Волонтер<\/li>/)
+  assert.doesNotMatch(contacts, /<astro-island/)
 
   assert.match(read('qna/index.html'), /mjs-test/)
   assert.match(read('qna/talk/0/index.html'), /content="noindex, nofollow"/)

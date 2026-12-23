@@ -1,0 +1,148 @@
+---
+import { Markdown } from '../../src/components/layout/markdown'
+import type { ContactPerson } from '../../src/directus'
+import Portrait from './media/Portrait.astro'
+
+interface Props {
+  persons: ContactPerson[]
+}
+
+const { persons } = Astro.props
+
+const orgs = persons.reduce(
+  (accumulator, person) => {
+    if (person.role === 'organizer') {
+      accumulator.organizer.push(person)
+    } else if (person.role === 'alumni_organizer') {
+      accumulator.alumni.push(person)
+    } else if (person.role === 'volunteer') {
+      accumulator.volunteer.push(person)
+    }
+    return accumulator
+  },
+  {
+    organizer: [],
+    alumni: [],
+    volunteer: [],
+  } as Record<'organizer' | 'alumni' | 'volunteer', ContactPerson[]>
+)
+---
+
+<h3>Организаторы</h3>
+{
+  orgs.organizer.map(person => (
+    <div class="contact-item">
+      <div class="contact-image-container">
+        <Portrait photo={person.photo} alt={person.name} />
+      </div>
+      <div class="contact-content">
+        <h3 class="contact-header">{person.name}</h3>
+        {person.about && <Markdown markdown={person.about} />}
+        <div>
+          telegram:{' '}
+          <a href={`https://t.me/${person.telegram}`}>t.me/{person.telegram}</a>
+        </div>
+        <div>
+          email: <a href={`mailto:${person.email}`}>{person.email}</a>
+        </div>
+      </div>
+    </div>
+  ))
+}
+
+<h3>Бывшие организаторы</h3>
+<ul class="alumni-grid">
+  {
+    orgs.alumni.map(person => (
+      <li class="alumni-item">
+        <div>
+          <Portrait photo={person.photo} alt={person.name} />
+          <p class="alumni-name">{person.name}</p>
+        </div>
+      </li>
+    ))
+  }
+</ul>
+
+<h3>Волонтеры</h3>
+<ul>
+  {orgs.volunteer.map(person => <li>{person.name}</li>)}
+</ul>
+
+<style>
+  /* rhythm(1) from src/utils/typography.ts is 1.5rem. */
+  .contact-item {
+    margin-bottom: 1.5rem;
+  }
+
+  .contact-item::after {
+    content: '';
+    display: table;
+    clear: both;
+  }
+
+  .contact-image-container {
+    width: 6rem;
+    max-width: 100%;
+    flex: 0 0 auto;
+    order: 0;
+    line-height: 1;
+    align-self: auto;
+    margin-right: 0.75rem;
+  }
+
+  @media screen and (min-width: 375px) {
+    .contact-image-container {
+      float: left;
+    }
+  }
+
+  @media screen and (min-width: 600px) {
+    .contact-item {
+      display: flex;
+    }
+
+    .contact-image-container {
+      float: none;
+    }
+  }
+
+  .contact-content {
+    flex: 1 1 auto;
+    align-self: auto;
+  }
+
+  .contact-content > :global(*:last-child) {
+    margin: 0;
+  }
+
+  .contact-header {
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+  }
+
+  .alumni-grid {
+    --item-width: 6rem;
+
+    margin: 0 0 3rem;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, var(--item-width));
+    grid-gap: 0.75rem;
+    justify-content: space-between;
+  }
+
+  .alumni-item {
+    display: inline-block;
+    overflow: hidden;
+    text-align: center;
+    font-size: 0.75rem;
+    margin: 0;
+  }
+
+  .alumni-name {
+    text-align: center;
+    font-size: 0.6rem;
+  }
+</style>
