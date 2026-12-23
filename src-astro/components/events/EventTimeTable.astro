@@ -1,0 +1,147 @@
+---
+import type { MeetupDetail, MeetupDetailTalk } from '../../../src/directus'
+import {
+  buildEventTimeTable,
+  formatHoursMins,
+  formatTalkTime,
+} from '../../../src/utils/events'
+import { talkPath } from '../../../src/utils/paths'
+
+interface Props {
+  event: Pick<
+    MeetupDetail,
+    'timetable' | 'date_start' | 'date_end' | 'type' | 'talks'
+  >
+}
+
+const { event } = Astro.props
+
+const shouldRender = Boolean(event.timetable && event.talks)
+const { scenes, times, tableRows } = shouldRender
+  ? buildEventTimeTable<MeetupDetailTalk>(event.talks)
+  : { scenes: [], times: [], tableRows: {} }
+const colSpan = scenes.length || 1
+---
+
+{
+  shouldRender && (
+    <>
+      <h3>Расписание</h3>
+      <div class="timetable-container">
+        <table>
+          <thead>
+            <tr>
+              <th />
+              {scenes.map(scene => (
+                <th>{scene}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>{formatHoursMins(event.date_start)}</td>
+              <td colspan={colSpan}>
+                {event.type === 'offline'
+                  ? 'Регистрация, кофе, открытие'
+                  : 'Открытие'}
+              </td>
+            </tr>
+            {times.map(time => {
+              const timeHhMm = formatTalkTime(time)
+              const row = tableRows[time]
+
+              if (!row) {
+                return null
+              }
+
+              if (row.keynote) {
+                const { talk } = row
+                return (
+                  <tr>
+                    <td>{timeHhMm}</td>
+                    <td colspan={colSpan}>
+                      <h5>
+                        {talk.speakers
+                          .map(({ persons_id: speaker }) => speaker.name)
+                          .join(', ')}
+                      </h5>
+                      <h4>
+                        <a href={talkPath(talk.paper.title)}>
+                          {talk.paper.title}
+                        </a>
+                      </h4>
+                    </td>
+                  </tr>
+                )
+              }
+
+              return (
+                <tr>
+                  <td>{timeHhMm}</td>
+                  {scenes.map(scene => {
+                    const talk = row.talks[scene]
+
+                    if (!talk) {
+                      return <td />
+                    }
+
+                    return (
+                      <td>
+                        <h5>
+                          {talk.speakers
+                            .map(({ persons_id: speaker }) => speaker.name)
+                            .join(', ')}
+                        </h5>
+                        <h4>
+                          <a href={talkPath(talk.paper.title)}>
+                            {talk.paper.title}
+                          </a>
+                        </h4>
+                      </td>
+                    )
+                  })}
+                </tr>
+              )
+            })}
+            {event.type === 'offline' && (
+              <tr>
+                <td>{formatHoursMins(event.date_end)}</td>
+                <td colspan={colSpan}>Афтепати</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </>
+  )
+}
+
+<style>
+  .timetable-container {
+    overflow-x: scroll;
+  }
+
+  .timetable-container th,
+  .timetable-container td,
+  .timetable-container tr {
+    border-bottom: none;
+    vertical-align: top;
+  }
+
+  .timetable-container tr {
+    border-bottom: var(--color-primary) solid 1px;
+  }
+
+  .timetable-container tr:last-child {
+    border-bottom: none;
+  }
+
+  .timetable-container td {
+    min-width: 350px;
+  }
+
+  .timetable-container td:first-child {
+    min-width: 0;
+    vertical-align: middle;
+  }
+</style>

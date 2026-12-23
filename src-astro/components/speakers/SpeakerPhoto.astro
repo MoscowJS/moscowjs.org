@@ -1,0 +1,42 @@
+---
+import type { MeetupDetailSpeaker } from '../../../src/directus'
+import { speakerPath } from '../../../src/utils/paths'
+import Portrait from '../media/Portrait.astro'
+
+interface Props {
+  speaker: Pick<MeetupDetailSpeaker, 'name' | 'photo'>
+  companies?: Array<string> | string
+}
+
+const { speaker, companies } = Astro.props
+
+const companyList = (
+  Array.isArray(companies)
+    ? companies
+    : typeof companies === 'string'
+    ? [companies]
+    : []
+).filter(Boolean)
+---
+
+<div>
+  <Portrait photo={speaker.photo} alt={speaker.name} />
+  <p class="speaker-caption">
+    <a href={speakerPath(speaker.name)}>{speaker.name}</a>{
+      companyList.length > 0 && (
+        <>
+          {', '}
+          <br />
+          <em>{companyList.join(', ')}</em>
+        </>
+      )
+    }
+  </p>
+</div>
+
+<style>
+  .speaker-caption {
+    text-align: center;
+    font-size: 0.75rem;
+  }
+</style>

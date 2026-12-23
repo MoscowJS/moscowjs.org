@@ -1,0 +1,55 @@
+---
+import type { MeetupDetailSpeaker } from '../../../src/directus'
+import SpeakerPhoto from './SpeakerPhoto.astro'
+
+interface Props {
+  speakers: MeetupDetailSpeaker[]
+}
+
+const { speakers } = Astro.props
+---
+
+<ul class="speakers-grid">
+  {
+    speakers.map(speaker => {
+      const companies = Array.from(
+        new Set(
+          (speaker.talks || [])
+            .map(({ talks_id }) =>
+              talks_id?.company
+                ? String(talks_id.company).normalize().trim()
+                : ''
+            )
+            .filter(Boolean)
+        )
+      )
+
+      return (
+        <li class="speaker-grid-item">
+          <SpeakerPhoto speaker={speaker} companies={companies} />
+        </li>
+      )
+    })
+  }
+</ul>
+
+<style>
+  .speakers-grid {
+    --item-width: 7.5rem;
+
+    margin: 0 0 3rem;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, var(--item-width));
+    grid-gap: 1.5rem;
+    justify-content: space-between;
+  }
+
+  .speaker-grid-item {
+    display: inline-block;
+    overflow: hidden;
+    text-align: center;
+    font-size: 0.75rem;
+    margin: 0;
+  }
+</style>

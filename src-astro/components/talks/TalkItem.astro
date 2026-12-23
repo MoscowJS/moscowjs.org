@@ -1,0 +1,142 @@
+---
+import { Markdown } from '../../../src/components/layout/markdown'
+import type { MeetupDetail, MeetupDetailTalk } from '../../../src/directus'
+import { eventPath, talkPath } from '../../../src/utils/paths'
+import SpeakerPhoto from '../speakers/SpeakerPhoto.astro'
+import SpeakersGrid from '../speakers/SpeakersGrid.astro'
+
+interface Props {
+  event: Pick<MeetupDetail, 'id' | 'title' | 'slug' | 'date_start'>
+  talk: MeetupDetailTalk
+  level?: 1 | 2 | 3
+}
+
+const { event, talk, level = 2 } = Astro.props
+const speakers = (talk.speakers || [])
+  .map(speaker => speaker.persons_id)
+  .filter(Boolean)
+const HeadingTag = (['h1', 'h2', 'h3'] as const)[level - 1]
+const formattedDate = new Date(event.date_start).toLocaleDateString()
+---
+
+{
+  speakers.length > 0 && talk.paper?.title && (
+    <>
+      {speakers.length > 1 ? (
+        <>
+          <div class="talk-meta">
+            <a href={eventPath(event.slug)}>{event.title}</a>,{' '}
+            <time datetime={event.date_start}>{formattedDate}</time>
+          </div>
+          <HeadingTag class="talk-header">
+            <a href={talkPath(talk.paper.title)}>{talk.paper.title}</a>
+          </HeadingTag>
+          <Markdown markdown={talk.paper.theses} />
+          <p>
+            {talk.slides_url && (
+              <a class="talk-link" href={talk.slides_url}>
+                Слайды
+              </a>
+            )}
+            {talk.record && (
+              <a class="talk-link" href={talk.record}>
+                Запись
+              </a>
+            )}
+          </p>
+          <SpeakersGrid speakers={speakers} />
+        </>
+      ) : (
+        <div class="talk-item">
+          <div class="talk-image-container">
+            <SpeakerPhoto speaker={speakers[0]} companies={talk.company} />
+          </div>
+          <div class="talk-content">
+            <div class="talk-meta">
+              <a href={eventPath(event.slug)}>{event.title}</a>,{' '}
+              <time datetime={event.date_start}>{formattedDate}</time>
+            </div>
+            <HeadingTag class="talk-header">
+              <a href={talkPath(talk.paper.title)}>{talk.paper.title}</a>
+            </HeadingTag>
+            <Markdown markdown={talk.paper.theses} />
+            <p>
+              {talk.slides_url && (
+                <a class="talk-link" href={talk.slides_url}>
+                  Слайды
+                </a>
+              )}
+              {talk.record && (
+                <a class="talk-link" href={talk.record}>
+                  Запись
+                </a>
+              )}
+            </p>
+          </div>
+        </div>
+      )}
+    </>
+  )
+}
+
+<style>
+  .talk-item {
+    margin-bottom: 1.5rem;
+  }
+
+  .talk-item::after {
+    content: '';
+    display: table;
+    clear: both;
+  }
+
+  .talk-image-container {
+    width: 6rem;
+    max-width: 100%;
+    flex: 0 0 auto;
+    order: 0;
+    line-height: 1;
+    align-self: auto;
+    margin-right: 0.75rem;
+  }
+
+  @media screen and (min-width: 375px) {
+    .talk-image-container {
+      float: left;
+    }
+  }
+
+  @media screen and (min-width: 600px) {
+    .talk-item {
+      display: flex;
+    }
+
+    .talk-image-container {
+      float: none;
+    }
+  }
+
+  .talk-content {
+    flex: 1 1 auto;
+    align-self: auto;
+  }
+
+  .talk-content > :global(*:last-child) {
+    margin: 0;
+  }
+
+  .talk-meta {
+    font-size: 0.75rem;
+  }
+
+  .talk-header {
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+  }
+
+  .talk-link {
+    display: inline-block;
+    margin-right: 0.75rem;
+  }
+</style>

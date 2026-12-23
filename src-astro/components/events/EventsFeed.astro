@@ -1,59 +1,53 @@
 ---
-import { format } from 'date-fns'
-import ru from 'date-fns/esm/locale/ru/index.js'
-
 import { Markdown } from '../../../src/components/layout/markdown'
 import type { MeetupSummary } from '../../../src/directus'
-import { eventPath } from '../../../src/utils/paths'
-import { getSize } from '../../../src/utils/typography'
+import { formatEventDate } from '../../../src/utils/events'
 import EventLogo from '../media/EventLogo.astro'
+import EventLink from './EventLink.astro'
 
 interface Props {
-  events: MeetupSummary[]
+  events: Array<
+    Pick<
+      MeetupSummary,
+      | 'id'
+      | 'slug'
+      | 'title'
+      | 'title_formatted'
+      | 'date_start'
+      | 'announcement_short'
+      | 'companies'
+    >
+  >
 }
 
 const { events } = Astro.props
-
-const formatDate = (date: string) =>
-  format(new Date(date), 'd MMMM y, HH:mm', {
-    locale: ru,
-  })
-
-const imageSize = getSize('s')
 ---
 
 {
   events.map(meetup => {
-    const formattedDate = formatDate(meetup.date_start)
-    const companiesText = meetup.companies?.length
-      ? meetup.companies
-          .map(({ companies_id: company }) => company.name)
-          .join(', ')
-      : ''
+    const formattedDate = formatEventDate(meetup.date_start)
+    const companyNames = meetup.companies
+      ?.map(({ companies_id: company }) => company.name)
+      .filter(Boolean)
+      .join(', ')
 
     return (
-      <div class="item">
-        <div class="item-image-container" style={`--image-size: ${imageSize};`}>
+      <div class="event-item">
+        <div class="event-image-container">
           <EventLogo size="s" title={meetup.title} />
         </div>
-        <div class="item-content">
-          <div class="item-meta">
+        <div class="event-content">
+          <div class="event-meta">
             <time datetime={formattedDate}>{formattedDate}</time>
-            {companiesText && (
+            {companyNames && (
               <>
                 {' '}
-                (<em>{companiesText}</em>)
+                (<em>{companyNames}</em>)
               </>
             )}
           </div>
-          <h3 class="item-header">
-            <a href={eventPath(meetup.slug)}>
-              {meetup.title_formatted ? (
-                <Markdown markdown={meetup.title_formatted} />
-              ) : (
-                meetup.title
-              )}
-            </a>
+          <h3 class="event-header">
+            <EventLink event={meetup} />
           </h3>
           {meetup.announcement_short && (
             <div>
@@ -67,18 +61,18 @@ const imageSize = getSize('s')
 }
 
 <style>
-  .item {
+  .event-item {
     margin-bottom: 1.5rem;
   }
 
-  .item::after {
+  .event-item::after {
     content: '';
     display: table;
     clear: both;
   }
 
-  .item-image-container {
-    width: var(--image-size);
+  .event-image-container {
+    width: 6rem;
     max-width: 100%;
     flex: 0 0 auto;
     order: 0;
@@ -87,38 +81,38 @@ const imageSize = getSize('s')
     margin-right: 0.75rem;
   }
 
-  .item-content {
-    flex: 1 1 auto;
-    align-self: auto;
-  }
-
-  .item-content > :global(*:last-child) {
-    margin: 0;
-  }
-
-  .item-header {
-    font-size: 1.5rem;
-    font-weight: 600;
-    margin-bottom: 0.75rem;
-  }
-
-  .item-meta {
-    font-size: 0.75rem;
-  }
-
   @media screen and (min-width: 375px) {
-    .item-image-container {
+    .event-image-container {
       float: left;
     }
   }
 
   @media screen and (min-width: 600px) {
-    .item {
+    .event-item {
       display: flex;
     }
 
-    .item-image-container {
+    .event-image-container {
       float: none;
     }
+  }
+
+  .event-content {
+    flex: 1 1 auto;
+    align-self: auto;
+  }
+
+  .event-content > :global(*:last-child) {
+    margin: 0;
+  }
+
+  .event-meta {
+    font-size: 0.75rem;
+  }
+
+  .event-header {
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin-bottom: 0.75rem;
   }
 </style>
