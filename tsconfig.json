@@ -8,5 +8,6 @@
     "baseUrl": ".",
     "jsx": "react",
     "incremental": true
-  }
+  },
+  "exclude": ["node_modules", "src-astro"]
 }

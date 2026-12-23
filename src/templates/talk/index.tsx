@@ -2,13 +2,11 @@ import React, { FunctionComponent } from 'react'
 import { graphql, PageProps } from 'gatsby'
 
 import SEO from '../../utils/seo'
+import type { Paper, Meetup, Talk as TalkType } from '../../models'
 import type {
-  Paper,
-  Meetup,
-  Speaker,
-  Talk as TalkType,
+  GatsbySpeaker as Speaker,
   WrappedWithDirectus,
-} from '../../models'
+} from '../../gatsby/types'
 import { Container, Header, Footer } from '../../components/layout'
 import { Talk } from '../../features/talks/talk'
 

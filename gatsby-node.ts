@@ -3,22 +3,9 @@ import assert from 'node:assert/strict'
 import type { CreatePagesArgs, GatsbyNode } from 'gatsby'
 
 import { config } from './config'
-import {
-  speakerPath,
-  talkPath,
-  pagePath,
-  eventPath,
-  qnaTalkPath,
-} from './src/utils/paths'
-import { allTalks } from './src/features/qna/talks'
-import type {
-  Page,
-  Paper,
-  Speaker,
-  Talk,
-  Meetup,
-  WrappedWithDirectus,
-} from './src/models'
+import { speakerPath, talkPath, pagePath, eventPath } from './src/utils/paths'
+import type { Page, Paper, Speaker, Talk, Meetup } from './src/models'
+import type { WrappedWithDirectus } from './src/gatsby/types'
 
 const FETCH_GRAPHQL_QUERY_LIMIT = config.isBuildMode ? 100 : 10
 
@@ -144,7 +131,7 @@ export const createPages: GatsbyNode['createPages'] = async ({
           pages(
             filter: {
               _and: [
-                { template: { _in: ["speakers", "page", "events", "contacts", "cfp", "qna"] } }
+                { template: { _in: ["speakers", "page", "events", "contacts"] } }
                 { status: { _eq: "published" } }
               ]
             }
@@ -227,12 +214,4 @@ export const createPages: GatsbyNode['createPages'] = async ({
       })
     })
   }
-
-  allTalks.forEach((_, index) => {
-    createPage({
-      path: qnaTalkPath(index),
-      component: path.resolve(config.gatsby.src, 'templates/qnaTalk/index.tsx'),
-      context: { index },
-    })
-  })
 }

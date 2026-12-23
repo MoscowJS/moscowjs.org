@@ -4,6 +4,7 @@ on:
   pull_request:
     branches:
       - main
+      - astro
 
 jobs:
   checks:
@@ -21,8 +22,12 @@ jobs:
         run: npm run lint:prettier
       - name: Typescript
         run: npm run lint:tsc
-      - name: Gatsby Build
-        run: npm run build
+      - name: Astro Check
+        run: npm run astro:check
+      - name: Tests
+        run: npm test
+      - name: Combined Build
+        run: npm run build:combined
         env:
           NODE_ENV: production
           GITHUB_ACTIONS_PR: 1

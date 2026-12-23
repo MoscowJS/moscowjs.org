@@ -3,7 +3,7 @@ import { Link } from 'gatsby'
 import Img from 'gatsby-image'
 import { UserX } from 'react-feather'
 
-import type { Speaker } from '../../../models'
+import type { GatsbySpeaker as Speaker } from '../../../gatsby/types'
 import { rhythm } from '../../../utils/typography'
 import { speakerPath } from '../../../utils/paths'
 

@@ -7,7 +7,7 @@ import React, {
   useState,
 } from 'react'
 import { useAuthState } from 'react-firebase-hooks/auth'
-import type firebase from 'firebase/app'
+import type firebase from 'firebase/compat/app'
 
 import { auth, database } from '../../firebase'
 

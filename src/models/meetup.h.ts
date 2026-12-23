@@ -10,7 +10,7 @@ type MeetupType = 'online' | 'offline'
 
 export type Meetup<
   TTalk extends Partial<
-    Talk<Partial<Meetup>, Partial<Speaker>, Partial<Paper>>
+    Talk<Partial<Meetup>, Partial<Speaker<unknown, unknown>>, Partial<Paper>>
   > = never,
   TVenue extends Partial<Venue> = never,
   TCompany extends Partial<Company> = never,
