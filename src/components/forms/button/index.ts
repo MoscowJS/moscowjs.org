@@ -15,8 +15,10 @@ export const Button = styled(ReakitButton)`
     background: rgba(125, 125, 125, 0.8);
   }
 
-  &:focus {
-    box-shadow: var(--color-outline);
+  &:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-outer);
+    outline-offset: var(--focus-ring-offset);
+    box-shadow: 0 0 0 var(--focus-ring-offset) var(--focus-ring-inner);
   }
 
   &[disabled]:hover,

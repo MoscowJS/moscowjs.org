@@ -118,9 +118,21 @@ const LogoTag = pathname === '/' ? 'h1' : 'span'
     text-transform: uppercase;
   }
 
+  .menu a:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-outer);
+    outline-offset: -4px;
+    box-shadow: inset 0 0 0 2px var(--focus-ring-inner);
+  }
+
   .menu a[aria-current] {
     background-color: var(--color-primary);
     color: #000;
+  }
+
+  .menu a[aria-current]:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-on-primary);
+    outline-offset: -4px;
+    box-shadow: inset 0 0 0 2px var(--color-primary);
   }
 
   .mobile-menu summary {
@@ -134,10 +146,6 @@ const LogoTag = pathname === '/' ? 'h1' : 'span'
     display: none;
   }
 
-  .mobile-menu summary:focus-visible {
-    box-shadow: var(--color-outline);
-  }
-
   .mobile-menu summary :global(svg) {
     vertical-align: middle;
   }
@@ -148,9 +156,9 @@ const LogoTag = pathname === '/' ? 'h1' : 'span'
   }
 
   .mobile-menu[open] summary:focus-visible {
-    outline: 2px solid #000;
-    outline-offset: -2px;
-    box-shadow: 0 0 0 2px var(--color-primary);
+    outline: var(--focus-ring-width) solid var(--focus-ring-on-primary);
+    outline-offset: -4px;
+    box-shadow: inset 0 0 0 2px var(--color-primary);
   }
 
   .mobile-menu-list {
@@ -178,15 +186,14 @@ const LogoTag = pathname === '/' ? 'h1' : 'span'
     text-decoration: none;
   }
 
-  .mobile-menu-list a:hover,
-  .mobile-menu-list a:focus {
+  .mobile-menu-list a:hover {
     background-color: var(--color-primary-darker);
   }
 
   .mobile-menu-list a:focus-visible {
-    outline: 2px solid #000;
-    outline-offset: -2px;
-    box-shadow: none;
+    outline: var(--focus-ring-width) solid var(--focus-ring-on-primary);
+    outline-offset: -4px;
+    box-shadow: inset 0 0 0 2px var(--color-primary);
   }
 
   .mobile-menu-list a[aria-current='page'] {
@@ -197,8 +204,9 @@ const LogoTag = pathname === '/' ? 'h1' : 'span'
   }
 
   .mobile-menu-list a[aria-current='page']:focus-visible {
-    outline: 2px solid var(--color-primary);
-    outline-offset: -2px;
+    outline: var(--focus-ring-width) solid var(--focus-ring-on-dark);
+    outline-offset: -4px;
+    box-shadow: inset 0 0 0 2px #000;
   }
 
   @media screen and (min-width: 45rem) {

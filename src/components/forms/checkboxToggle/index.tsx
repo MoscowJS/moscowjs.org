@@ -30,7 +30,7 @@ const CheckboxToggleContainer = styled.span<{
     display: block;
     width: ${rhythm(1.6)};
     height: ${rhythm(1)};
-    transition: all 0.3s ease;
+    transition: background-color 0.3s ease, border-color 0.3s ease;
     border-radius: ${rhythm(0.5)};
     border: ${rhythm(0.1)} solid var(--color-text);
     background-color: #767676;
@@ -89,8 +89,18 @@ const CheckboxToggleContainer = styled.span<{
     }
   }
 
-  .checkbox-toggle-input:focus + .checkbox-toggle-faux {
-    box-shadow: 0 0 0 2px var(--color-background), 0 0 0 4px var(--color-links);
+  .checkbox-toggle-input:focus-visible + .checkbox-toggle-faux {
+    outline: var(--focus-ring-width) solid var(--focus-ring-outer);
+    outline-offset: var(--focus-ring-offset);
+    box-shadow: 0 0 0 var(--focus-ring-offset) var(--focus-ring-inner);
+  }
+
+  @media (forced-colors: active) {
+    .checkbox-toggle-input:focus-visible + .checkbox-toggle-faux {
+      outline: var(--focus-ring-width) solid Highlight;
+      outline-offset: var(--focus-ring-offset);
+      box-shadow: none;
+    }
   }
 `
 

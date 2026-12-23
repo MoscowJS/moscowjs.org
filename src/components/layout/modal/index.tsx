@@ -25,7 +25,6 @@ const BackdropStyled = styled(DialogBackdrop)`
 
 const DialogContainer = styled.div`
   height: 100%;
-  outline: 0;
   overflow-x: hidden;
   overflow-y: auto;
   text-align: center;
@@ -80,8 +79,10 @@ const CloseButton = styled.button`
     border-color: var(--color-text);
   }
 
-  &:focus {
-    box-shadow: var(--color-outline);
+  &:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-outer);
+    outline-offset: var(--focus-ring-offset);
+    box-shadow: 0 0 0 var(--focus-ring-offset) var(--focus-ring-inner);
   }
 `
 
