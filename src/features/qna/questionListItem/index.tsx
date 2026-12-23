@@ -1,4 +1,4 @@
-import React, { FunctionComponent } from 'react'
+import React, { FunctionComponent, useEffect, useRef } from 'react'
 import { User, ThumbsUp } from 'react-feather'
 import { format } from 'date-fns'
 import { ru } from 'date-fns/locale'
@@ -25,6 +25,7 @@ const UnpublishedNotice = styled.div`
   bottom: 0;
   left: 0;
   right: 0;
+  z-index: 1;
 
   display: flex;
   justify-content: center;
@@ -39,10 +40,18 @@ const QuestionHeader = styled.div`
   justify-content: space-between;
   align-items: flex-start;
 `
-export const QuestionListItem: FunctionComponent<QuestionData> = props => {
+
+type QuestionListItemProps = QuestionData & {
+  flippedProps?: Record<string, any>
+}
+
+export const QuestionListItem: FunctionComponent<
+  QuestionListItemProps
+> = props => {
   const {
     id,
     userCanVote,
+    userHasVoted,
     votes = 0,
     question,
     created,
@@ -50,50 +59,85 @@ export const QuestionListItem: FunctionComponent<QuestionData> = props => {
     answered,
     published,
     talk,
+    flippedProps,
   } = props
   const upvote = useUpvote()
   const isAdmin = useIsAdmin()
+  const isObscured = !published && !isAdmin
+  const contentRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const node = contentRef.current
+    if (!node) {
+      return
+    }
+    if (isObscured) {
+      node.setAttribute('inert', '')
+    } else {
+      node.removeAttribute('inert')
+    }
+  }, [isObscured])
+
+  const voteAriaLabel = userHasVoted
+    ? `Вы проголосовали за вопрос, голосов: ${votes}`
+    : `Проголосовать за вопрос, голосов: ${votes}`
 
   return (
-    <QuestionContainer>
+    <QuestionContainer {...flippedProps}>
       <Panel>
-        {!published && !isAdmin && (
+        {isObscured && (
           <UnpublishedNotice>
             <div>Твой вопрос на модерации</div>
           </UnpublishedNotice>
         )}
 
-        {!published && isAdmin && (
-          <p>
-            <strong>Не опубликовано!</strong>
-          </p>
-        )}
-        <QuestionHeader>
-          <Meta title={author || 'Анонимно'} Icon={User}>
+        <div ref={contentRef} aria-hidden={isObscured || undefined}>
+          {!published && isAdmin && (
             <p>
-              {format(new Date(created || 0), 'd MMMM y, HH:mm', {
-                locale: ru,
-              })}
-              <br />
-              <small>
-                <em>Доклад: {talk}</em>
-              </small>
+              <strong>Не опубликовано!</strong>
             </p>
-          </Meta>
-          <div>
-            <QuestionAdmin id={id} published={published} answered={answered} />
-            <BadgeButton
-              size="xxxs"
-              active={!userCanVote}
-              disabled={!userCanVote}
-              onClick={() => upvote(id!)}
-            >
-              {votes} <ThumbsUp size={rhythm(0.6)} />
-            </BadgeButton>
-          </div>
-        </QuestionHeader>
+          )}
+          <QuestionHeader>
+            <Meta title={author || 'Анонимно'} Icon={User}>
+              <p>
+                {format(new Date(created || 0), 'd MMMM y, HH:mm', {
+                  locale: ru,
+                })}
+                <br />
+                <small>
+                  <em>Доклад: {talk}</em>
+                </small>
+              </p>
+            </Meta>
+            <div>
+              <QuestionAdmin
+                id={id}
+                published={published}
+                answered={answered}
+              />
+              <BadgeButton
+                size="xxxs"
+                active={Boolean(userHasVoted)}
+                disabled={!userCanVote || isObscured}
+                tabIndex={isObscured ? -1 : undefined}
+                aria-pressed={Boolean(userHasVoted)}
+                aria-label={voteAriaLabel}
+                onClick={() => upvote(id!)}
+              >
+                {userHasVoted && <span aria-hidden="true">✓ </span>}
+                {votes}{' '}
+                <ThumbsUp
+                  size={rhythm(0.6)}
+                  aria-hidden="true"
+                  focusable="false"
+                  fill={userHasVoted ? 'currentColor' : 'none'}
+                />
+              </BadgeButton>
+            </div>
+          </QuestionHeader>
 
-        <p className="question">{question}</p>
+          <p className="question">{question}</p>
+        </div>
       </Panel>
     </QuestionContainer>
   )
