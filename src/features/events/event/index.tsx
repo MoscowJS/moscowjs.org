@@ -16,7 +16,7 @@ import { PartnerLink } from '../../partners'
 import { Talk } from '../../talks'
 import { EventTimeTable } from '../eventTimeTable'
 import { EventLink } from '../eventLink'
-import styles from './styles.module.css'
+import * as styles from './styles.module.css'
 
 type EventProps = {
   event: Pick<

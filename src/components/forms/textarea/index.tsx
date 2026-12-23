@@ -8,7 +8,7 @@ import React, {
 } from 'react'
 import { Input } from 'reakit/Input'
 
-import styles from './styles.module.css'
+import * as styles from './styles.module.css'
 
 export const Textarea: FunctionComponent<{
   className?: string

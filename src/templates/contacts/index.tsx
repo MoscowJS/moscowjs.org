@@ -16,7 +16,7 @@ import {
   Markdown,
 } from '../../components/layout'
 import SEO from '../../utils/seo'
-import styles from './styles.module.css'
+import * as styles from './styles.module.css'
 
 type OrgPerson = Pick<
   Speaker,

@@ -3,7 +3,7 @@ import React, { FunctionComponent } from 'react'
 import logo from '../../../static/logo.png'
 import starry from '../../../static/starry_background.png'
 import { getSize } from '../../../utils/typography'
-import styles from './styles.module.css'
+import * as styles from './styles.module.css'
 
 export const EventLogo: FunctionComponent<{
   size: string

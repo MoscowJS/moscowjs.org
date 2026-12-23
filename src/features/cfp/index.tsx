@@ -1,7 +1,7 @@
 import React, { useState, type FunctionComponent, type ReactNode } from 'react'
 
 import { Button, CheckboxToggle, Input, Textarea } from '../../components/forms'
-import styles from './styles.module.css'
+import * as styles from './styles.module.css'
 
 const YellowStar: FunctionComponent<{ children: ReactNode }> = ({
   children,

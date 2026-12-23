@@ -2,7 +2,7 @@ import React, { FunctionComponent } from 'react'
 import { Link } from 'gatsby'
 
 import type { NavigationItem } from './index.h'
-import styles from './headerMenu.module.css'
+import * as styles from './headerMenu.module.css'
 
 export const HeaderMenu: FunctionComponent<{
   navigation: Array<NavigationItem>

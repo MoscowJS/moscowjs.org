@@ -10,7 +10,7 @@ import { rhythm } from '../../../utils/typography'
 import { useIsAdmin } from '../hooks/useIsAdmin'
 import { useUpvote } from '../hooks/useUpvote'
 import { QuestionAdmin } from '../questionAdmin'
-import styles from './styles.module.css'
+import * as styles from './styles.module.css'
 
 export const QuestionListItem: FunctionComponent<QuestionData> = props => {
   const {

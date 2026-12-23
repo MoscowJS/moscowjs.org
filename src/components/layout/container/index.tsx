@@ -1,6 +1,6 @@
 import React, { type ElementType, type HTMLAttributes } from 'react'
 
-import styles from './styles.module.css'
+import * as styles from './styles.module.css'
 
 export type ContainerProps = HTMLAttributes<HTMLElement> & {
   as?: ElementType

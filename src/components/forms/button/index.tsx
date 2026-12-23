@@ -4,7 +4,7 @@ import {
   type ButtonProps as ReakitButtonProps,
 } from 'reakit/Button'
 
-import styles from './styles.module.css'
+import * as styles from './styles.module.css'
 
 export const Button = forwardRef<HTMLButtonElement, ReakitButtonProps>(
   ({ className, ...props }, ref) => (

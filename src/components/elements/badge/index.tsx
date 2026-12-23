@@ -5,7 +5,7 @@ import React, {
 } from 'react'
 
 import { getSize } from '../../../utils/typography'
-import styles from './styles.module.css'
+import * as styles from './styles.module.css'
 
 export type BadgeProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   size?: string

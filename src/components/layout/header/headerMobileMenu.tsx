@@ -5,7 +5,7 @@ import { Link } from 'gatsby'
 
 import { rhythm } from '../../../utils/typography'
 import { NavigationItem } from './index.h'
-import styles from './headerMobileMenu.module.css'
+import * as styles from './headerMobileMenu.module.css'
 
 export const HeaderMobileMenu: FunctionComponent<{
   navigation: NavigationItem[]

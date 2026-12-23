@@ -3,7 +3,7 @@ import { FluidObject } from 'gatsby-image'
 import Img from 'gatsby-image/withIEPolyfill'
 
 import { Container, type ContainerProps } from '../container'
-import styles from './styles.module.css'
+import * as styles from './styles.module.css'
 
 enum flexAlign {
   auto = 'auto',

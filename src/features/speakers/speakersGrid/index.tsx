@@ -2,7 +2,7 @@ import React, { FunctionComponent } from 'react'
 
 import type { Speaker, Talk } from '../../../models'
 import { SpeakerPhoto } from '../speakerPhoto'
-import styles from './styles.module.css'
+import * as styles from './styles.module.css'
 
 export const SpeakersGrid: FunctionComponent<{
   speakers: Array<

@@ -5,7 +5,7 @@ import { UserX } from 'react-feather'
 
 import type { Speaker } from '../../../models'
 import { speakerPath } from '../../../utils/paths'
-import styles from './styles.module.css'
+import * as styles from './styles.module.css'
 
 export const SpeakerPhoto: FunctionComponent<{
   speaker: Pick<Speaker, 'name' | 'photo'>

@@ -1,7 +1,7 @@
 import React, { type CSSProperties, FunctionComponent } from 'react'
 import { Checkbox, CheckboxProps } from 'reakit/Checkbox'
 
-import styles from './styles.module.css'
+import * as styles from './styles.module.css'
 
 export const CheckboxToggle: FunctionComponent<
   {

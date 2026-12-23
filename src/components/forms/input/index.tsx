@@ -4,7 +4,7 @@ import {
   type InputProps as ReakitInputProps,
 } from 'reakit/Input'
 
-import styles from './styles.module.css'
+import * as styles from './styles.module.css'
 
 export const Input = forwardRef<HTMLInputElement, ReakitInputProps>(
   ({ className, ...props }, ref) => (

@@ -10,7 +10,7 @@ import { pagePath } from '../../../utils/paths'
 import { rhythm } from '../../../utils/typography'
 import { Telegram } from '../../icons/telegram'
 import { Container } from '../container'
-import styles from './styles.module.css'
+import * as styles from './styles.module.css'
 
 export const Footer = () => {
   const {

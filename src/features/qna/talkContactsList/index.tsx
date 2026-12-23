@@ -6,7 +6,7 @@ import { ru } from 'date-fns/locale'
 import { Panel, Meta } from '../../../components/layout'
 import { rhythm } from '../../../utils/typography'
 import { useTalkContactQuestions } from '../hooks/useTalkContactQuestions'
-import styles from './styles.module.css'
+import * as styles from './styles.module.css'
 
 const TalkContactsList: FunctionComponent<{ talkKey: string }> = ({
   talkKey,

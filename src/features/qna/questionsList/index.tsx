@@ -3,7 +3,7 @@ import { Flipped, Flipper } from 'react-flip-toolkit'
 
 import { QuestionData } from '../../../models'
 import { QuestionListItem } from '../questionListItem'
-import styles from './styles.module.css'
+import * as styles from './styles.module.css'
 
 export const QuestionsList: FunctionComponent<{
   questions: QuestionData[]

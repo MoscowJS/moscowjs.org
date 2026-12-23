@@ -11,7 +11,7 @@ import { Modal } from '../../../components/layout'
 import { useDialogState, DialogDisclosure } from 'reakit/Dialog'
 import { useAdd } from '../../../features/qna'
 import { allTalks } from '../talks'
-import styles from './styles.module.css'
+import * as styles from './styles.module.css'
 
 const FakeTextarea = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => (

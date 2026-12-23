@@ -1,7 +1,7 @@
 import React, { forwardRef } from 'react'
 
 import { Badge, type BadgeProps } from '../badge'
-import styles from './styles.module.css'
+import * as styles from './styles.module.css'
 
 export type BadgeButtonProps = BadgeProps & {
   active?: boolean

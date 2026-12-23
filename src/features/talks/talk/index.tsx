@@ -7,7 +7,7 @@ import { Item, Markdown } from '../../../components/layout'
 
 import { SpeakerPhoto } from '../../speakers/speakerPhoto'
 import { SpeakersGrid } from '../../speakers/speakersGrid'
-import styles from './styles.module.css'
+import * as styles from './styles.module.css'
 
 const TalkDescription: FunctionComponent<{
   event: Pick<Meetup, 'id' | 'title' | 'slug' | 'date_start'>

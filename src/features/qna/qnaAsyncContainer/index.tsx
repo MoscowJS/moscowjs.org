@@ -7,7 +7,7 @@ import { QuestionForm } from '../questionForm'
 import { QuestionsList } from '../questionsList'
 import { useIsAdmin } from '../hooks/useIsAdmin'
 import { useQnaList } from '../hooks/useQnaList'
-import styles from './styles.module.css'
+import * as styles from './styles.module.css'
 
 const QnaAsyncContainer: FunctionComponent = () => {
   const [list, allTalks, loading] = useQnaList()

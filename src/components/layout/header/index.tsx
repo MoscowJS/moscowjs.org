@@ -7,7 +7,7 @@ import { pagePath } from '../../../utils/paths'
 import { Container } from '../container'
 import { HeaderMenu } from './headerMenu'
 import { HeaderMobileMenu } from './headerMobileMenu'
-import styles from './styles.module.css'
+import * as styles from './styles.module.css'
 
 const ThemeToggle = () => {
   return null

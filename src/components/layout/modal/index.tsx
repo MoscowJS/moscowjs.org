@@ -1,7 +1,7 @@
 import React, { type FunctionComponent, type ReactNode } from 'react'
 import { Dialog, DialogStateReturn, DialogBackdrop } from 'reakit/Dialog'
 
-import styles from './styles.module.css'
+import * as styles from './styles.module.css'
 
 export const Modal: FunctionComponent<{
   dialog: DialogStateReturn

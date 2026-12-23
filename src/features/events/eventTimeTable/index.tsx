@@ -4,7 +4,7 @@ import { Link } from 'gatsby'
 
 import { talkPath } from '../../../utils/paths'
 import type { Meetup, Talk, Speaker, Paper } from '../../../models'
-import styles from './styles.module.css'
+import * as styles from './styles.module.css'
 
 const sceneOrder: {
   [k: string]: number

@@ -2,7 +2,7 @@ import React, { type FunctionComponent, type ReactNode } from 'react'
 import { Icon } from 'react-feather'
 
 import { Item } from '../item'
-import styles from './styles.module.css'
+import * as styles from './styles.module.css'
 
 export const Meta: FunctionComponent<{
   children: ReactNode

@@ -4,7 +4,7 @@ import React, { FunctionComponent } from 'react'
 import { Telegram } from '../../../components/icons'
 import { Item, Markdown } from '../../../components/layout'
 import type { Partner } from '../../../models'
-import styles from './styles.module.css'
+import * as styles from './styles.module.css'
 
 export const PartnerLink: FunctionComponent<{
   partner: Pick<Partner, 'id' | 'name' | 'link' | 'description'>
