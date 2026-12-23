@@ -14,10 +14,17 @@ const BadgeButtonStyled = styled(Badge)<{ $active?: boolean }>`
 
   margin: 0 0 ${rhythm(0.4)} ${rhythm(0.4)};
 
+  &[aria-disabled='true'] {
+    cursor: initial;
+  }
+
   &[disabled]:hover,
-  &[disabled]:active {
+  &[disabled]:active,
+  &[aria-disabled='true']:hover,
+  &[aria-disabled='true']:active {
     background-color: ${({ $active }) =>
       $active ? `var(--color-primary)` : `transparent`};
+    cursor: initial;
   }
 `
 

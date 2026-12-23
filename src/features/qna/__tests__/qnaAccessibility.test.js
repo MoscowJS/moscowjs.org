@@ -83,6 +83,9 @@ const { SessionContext } = require(
 const QnaAsyncContainer = require(
   path.resolve(repoRoot, 'src/features/qna/qnaAsyncContainer/index.tsx')
 ).default
+const TalkContactsList = require(
+  path.resolve(repoRoot, 'src/features/qna/talkContactsList/index.tsx')
+).default
 
 function createMockFirebase({
   initialUser,
@@ -90,8 +93,10 @@ function createMockFirebase({
   initialVotes = {},
   admins = {},
   pushError = null,
+  deferValueListeners = false,
 }) {
   let currentUser = initialUser
+  let transactionCount = 0
   const authListeners = new Set()
   const valueListeners = new Map()
   const childListeners = new Map()
@@ -115,6 +120,38 @@ function createMockFirebase({
       cur = cur[p]
     }
     return cur === undefined ? null : cur
+  }
+
+  function setByPath(refPath, value) {
+    const parts = refPath.split('/').filter(Boolean)
+    let cur = data
+    for (let i = 0; i < parts.length - 1; i++) {
+      const p = parts[i]
+      if (cur[p] == null || typeof cur[p] !== 'object') {
+        cur[p] = {}
+      }
+      cur = cur[p]
+    }
+    cur[parts[parts.length - 1]] = value
+  }
+
+  function notifyValue(refPath) {
+    const listeners = valueListeners.get(refPath)
+    if (!listeners) return
+    const val = getByPath(refPath)
+    const key = refPath.split('/').pop() || null
+    for (const cb of Array.from(listeners)) {
+      cb(makeSnapshot(key, val))
+    }
+  }
+
+  function notifyChildChanged(parentPath, childKey) {
+    const group = childListeners.get(parentPath)
+    if (!group || !group.child_changed.size) return
+    const val = getByPath(`${parentPath}/${childKey}`)
+    for (const cb of Array.from(group.child_changed)) {
+      cb(makeSnapshot(childKey, val))
+    }
   }
 
   function makeSnapshot(key, val) {
@@ -159,6 +196,9 @@ function createMockFirebase({
           return Boolean(other && other._path === normalized)
         },
         once(event, cb) {
+          if (deferValueListeners) {
+            return new Promise(() => {})
+          }
           const val = getByPath(normalized)
           const key = normalized.split('/').pop() || null
           const snap = makeSnapshot(key, val)
@@ -174,9 +214,11 @@ function createMockFirebase({
               valueListeners.set(normalized, new Set())
             }
             valueListeners.get(normalized).add(cb)
-            const val = getByPath(normalized)
-            const key = normalized.split('/').pop() || null
-            cb(makeSnapshot(key, val))
+            if (!deferValueListeners) {
+              const val = getByPath(normalized)
+              const key = normalized.split('/').pop() || null
+              cb(makeSnapshot(key, val))
+            }
             return cb
           }
           if (!childListeners.has(normalized)) {
@@ -209,8 +251,20 @@ function createMockFirebase({
           const group = childListeners.get(normalized)
           if (group && group[event]) group[event].delete(cb)
         },
-        update() {
-          return pushError ? Promise.reject(pushError) : Promise.resolve()
+        update(patch) {
+          if (pushError) {
+            return Promise.reject(pushError)
+          }
+          if (patch && typeof patch === 'object') {
+            const current = getByPath(normalized)
+            const next = {
+              ...(current && typeof current === 'object' ? current : {}),
+              ...patch,
+            }
+            setByPath(normalized, next)
+            notifyValue(normalized)
+          }
+          return Promise.resolve()
         },
         set() {
           return Promise.resolve()
@@ -226,8 +280,16 @@ function createMockFirebase({
           }
         },
         transaction(updater) {
+          transactionCount += 1
           const current = getByPath(normalized)
           const next = updater(current)
+          setByPath(normalized, next)
+          const parts = normalized.split('/')
+          if (parts.length >= 4 && parts[0] === 'questions') {
+            const parentPath = parts.slice(0, 2).join('/')
+            const questionId = parts[2]
+            notifyChildChanged(parentPath, questionId)
+          }
           return Promise.resolve({
             committed: true,
             snapshot: makeSnapshot('votes', next),
@@ -242,6 +304,9 @@ function createMockFirebase({
     database: () => databaseInstance,
     setPushError(err) {
       pushError = err
+    },
+    getTransactionCount() {
+      return transactionCount
     },
   }
 }
@@ -581,34 +646,50 @@ test('upvote buttons distinguish userHasVoted vs userCanVote, hide icons, and bl
   const items = Array.from(container.querySelectorAll('li'))
   const findItem = text => items.find(li => li.textContent.includes(text))
 
+  const statusRegion = container.querySelector('[role="status"]')
+  assert.ok(statusRegion)
+  assert.match(statusRegion.textContent, /Найдено вопросов: 3, на модерации: 1/)
+
   // 1. Open question (not voted, can vote)
   const openItem = findItem('Can vote')
   assert.equal(openItem.querySelector('h5'), null)
   const openBtn = openItem.querySelector('button[aria-pressed]')
   assert.equal(openBtn.disabled, false)
+  assert.equal(openBtn.getAttribute('aria-disabled'), null)
   assert.equal(openBtn.getAttribute('aria-pressed'), 'false')
   assert.match(openBtn.getAttribute('aria-label'), /Проголосовать.*4/)
   const openSvg = openBtn.querySelector('svg')
   assert.equal(openSvg.getAttribute('aria-hidden'), 'true')
+  assert.equal(openSvg.getAttribute('focusable'), 'false')
 
-  // 2. Voted question (userHasVoted = true)
+  // Decorative User icon rendered via ItemIcon must be hidden from AT
+  const openSvgs = Array.from(openItem.querySelectorAll('svg'))
+  assert.ok(openSvgs.length >= 2)
+  for (const svg of openSvgs) {
+    assert.equal(svg.getAttribute('aria-hidden'), 'true')
+    assert.equal(svg.getAttribute('focusable'), 'false')
+  }
+
+  // 2. Voted question (userHasVoted = true) uses aria-disabled instead of native disabled
   const votedItem = findItem('Already voted')
   const votedBtn = votedItem.querySelector('button[aria-pressed]')
-  assert.equal(votedBtn.disabled, true)
+  assert.equal(votedBtn.disabled, false)
+  assert.equal(votedBtn.getAttribute('aria-disabled'), 'true')
   assert.equal(votedBtn.getAttribute('aria-pressed'), 'true')
   assert.match(votedBtn.getAttribute('aria-label'), /Вы проголосовали.*7/)
   assert.ok(votedBtn.textContent.includes('✓'))
   const votedSvg = votedBtn.querySelector('svg')
   assert.equal(votedSvg.getAttribute('aria-hidden'), 'true')
 
-  // 3. Own published question (userCanVote = false, userHasVoted = false)
+  // 3. Own published question (userCanVote = false, userHasVoted = false) uses aria-disabled
   const ownItem = findItem('Own published question')
   const ownBtn = ownItem.querySelector('button[aria-pressed]')
-  assert.equal(ownBtn.disabled, true)
+  assert.equal(ownBtn.disabled, false)
+  assert.equal(ownBtn.getAttribute('aria-disabled'), 'true')
   assert.equal(ownBtn.getAttribute('aria-pressed'), 'false')
   assert.equal(ownBtn.textContent.includes('✓'), false)
 
-  // 4. Moderated question under UnpublishedNotice
+  // 4. Moderated question under UnpublishedNotice remains natively disabled and inert
   const modItem = findItem('Moderated question')
   assert.ok(modItem.textContent.includes('Твой вопрос на модерации'))
   const inertContainer = modItem.querySelector('[inert]')
@@ -661,4 +742,301 @@ test('Meta defaults imageAlt to empty string and supports custom imageAlt', asyn
     ReactDOM.unmountComponentAtNode(container)
   })
   container.remove()
+})
+
+test('upvoting keeps focus on button, sets aria-pressed and aria-disabled, blocks repeat clicks, and announces updated count', async () => {
+  activeMock = createMockFirebase({
+    initialUser: { uid: 'viewer-1' },
+    initialQuestions: {
+      'q-1': {
+        question: 'Focus stable upvote question',
+        author: 'Alice',
+        authorId: 'other-1',
+        created: 1700000001000,
+        votes: 4,
+        published: true,
+        answered: false,
+        talk: 'Практические приёмы documentation as code, Иван Большаков',
+      },
+    },
+  })
+
+  const container = document.createElement('div')
+  document.body.appendChild(container)
+
+  await act(async () => {
+    ReactDOM.render(
+      React.createElement(
+        SessionContext.Provider,
+        { value: 'mjs_test' },
+        React.createElement(QnaAsyncContainer)
+      ),
+      container
+    )
+    await flushMicrotasks()
+  })
+
+  const item = container.querySelector('li')
+  const upvoteBtn = item.querySelector('button[aria-pressed]')
+  upvoteBtn.focus()
+  assert.equal(document.activeElement, upvoteBtn)
+
+  await act(async () => {
+    Simulate.click(upvoteBtn)
+    await flushMicrotasks()
+  })
+
+  assert.equal(
+    document.activeElement,
+    upvoteBtn,
+    'focus must remain on the upvote button after voting'
+  )
+  assert.equal(upvoteBtn.disabled, false)
+  assert.equal(upvoteBtn.getAttribute('aria-disabled'), 'true')
+  assert.equal(upvoteBtn.getAttribute('aria-pressed'), 'true')
+  assert.equal(activeMock.getTransactionCount(), 1)
+
+  const itemStatus = item.querySelector('[role="status"]')
+  assert.ok(itemStatus, 'expected polite role="status" inside QuestionListItem')
+  assert.equal(itemStatus.getAttribute('aria-live'), 'polite')
+  assert.match(itemStatus.textContent, /Голос учтён, голосов: 5/)
+
+  // Repeat click must be blocked
+  await act(async () => {
+    Simulate.click(upvoteBtn)
+    await flushMicrotasks()
+  })
+  assert.equal(activeMock.getTransactionCount(), 1)
+
+  await act(async () => {
+    ReactDOM.unmountComponentAtNode(container)
+  })
+  container.remove()
+})
+
+test('submitting a question closes modal and updates persistent role="status" moderation message', async () => {
+  activeMock = createMockFirebase({
+    initialUser: { uid: 'viewer-1' },
+    initialQuestions: {},
+  })
+
+  const container = document.createElement('div')
+  document.body.appendChild(container)
+
+  await act(async () => {
+    ReactDOM.render(
+      React.createElement(
+        SessionContext.Provider,
+        { value: 'mjs_test' },
+        React.createElement(QnaAsyncContainer)
+      ),
+      container
+    )
+    await flushMicrotasks()
+  })
+
+  const trigger = Array.from(container.querySelectorAll('button')).find(btn =>
+    btn.textContent.includes('Добавь свой вопрос')
+  )
+  await act(async () => {
+    Simulate.click(trigger)
+  })
+
+  const dialog = document.querySelector('[role="dialog"]')
+  const questionInput = dialog.querySelector('#question-form-question')
+  questionInput.value = 'Новый вопрос для модерации'
+  const form = dialog.querySelector('form')
+
+  await act(async () => {
+    Simulate.submit(form)
+    await flushMicrotasks()
+  })
+
+  const statusRegions = Array.from(
+    container.querySelectorAll('[role="status"]')
+  )
+  const submissionRegion = statusRegions.find(el =>
+    el.textContent.includes('Вопрос отправлен и ожидает модерации')
+  )
+  assert.ok(
+    submissionRegion,
+    'expected persistent role="status" confirmation after submitting question'
+  )
+  assert.equal(submissionRegion.getAttribute('aria-live'), 'polite')
+
+  await act(async () => {
+    ReactDOM.unmountComponentAtNode(container)
+  })
+  container.remove()
+})
+
+test('TalkContactsList exposes role="status" for loading/empty states, hides icons, and labels vote counts', async () => {
+  const talkKey = 'Практические приёмы documentation as code, Иван Большаков'
+
+  // 1. Loading state
+  activeMock = createMockFirebase({
+    initialUser: { uid: 'speaker-1' },
+    initialQuestions: {},
+    deferValueListeners: true,
+  })
+
+  let container = document.createElement('div')
+  document.body.appendChild(container)
+
+  await act(async () => {
+    ReactDOM.render(
+      React.createElement(
+        SessionContext.Provider,
+        { value: 'mjs_test' },
+        React.createElement(TalkContactsList, { talkKey })
+      ),
+      container
+    )
+    await flushMicrotasks()
+  })
+
+  const loadingStatus = container.querySelector('p[role="status"]')
+  assert.ok(loadingStatus, 'expected role="status" on loading paragraph')
+  assert.match(loadingStatus.textContent, /Загрузка/)
+
+  await act(async () => {
+    ReactDOM.unmountComponentAtNode(container)
+  })
+  container.remove()
+
+  // 2. Empty state
+  activeMock = createMockFirebase({
+    initialUser: { uid: 'speaker-1' },
+    initialQuestions: {},
+  })
+
+  container = document.createElement('div')
+  document.body.appendChild(container)
+
+  await act(async () => {
+    ReactDOM.render(
+      React.createElement(
+        SessionContext.Provider,
+        { value: 'mjs_test' },
+        React.createElement(TalkContactsList, { talkKey })
+      ),
+      container
+    )
+    await flushMicrotasks()
+  })
+
+  const emptyStatus = container.querySelector('p[role="status"]')
+  assert.ok(emptyStatus, 'expected role="status" on empty state paragraph')
+  assert.match(emptyStatus.textContent, /Пока нет вопросов с контактами/)
+
+  await act(async () => {
+    ReactDOM.unmountComponentAtNode(container)
+  })
+  container.remove()
+
+  // 3. Populated list: decorative icons hidden, vote count has Russian accessible label
+  activeMock = createMockFirebase({
+    initialUser: { uid: 'speaker-1' },
+    initialQuestions: {
+      'q-contact-1': {
+        question: 'Question with contact',
+        author: 'Елена',
+        hasContacts: true,
+        created: 1700000001000,
+        votes: 5,
+        published: true,
+        answered: false,
+        talk: talkKey,
+      },
+    },
+  })
+
+  container = document.createElement('div')
+  document.body.appendChild(container)
+
+  await act(async () => {
+    ReactDOM.render(
+      React.createElement(
+        SessionContext.Provider,
+        { value: 'mjs_test' },
+        React.createElement(TalkContactsList, { talkKey })
+      ),
+      container
+    )
+    await flushMicrotasks()
+  })
+
+  const svgs = Array.from(container.querySelectorAll('svg'))
+  assert.equal(svgs.length, 2, 'expected User and ThumbsUp icons')
+  for (const svg of svgs) {
+    assert.equal(svg.getAttribute('aria-hidden'), 'true')
+    assert.equal(svg.getAttribute('focusable'), 'false')
+  }
+  assert.match(container.textContent, /Голосов:\s*5/)
+
+  await act(async () => {
+    ReactDOM.unmountComponentAtNode(container)
+  })
+  container.remove()
+})
+
+test('shared dark-mode primitives and Astro island fallbacks meet contrast and status requirements', () => {
+  const globalCss = fs.readFileSync(
+    path.resolve(repoRoot, 'src-astro/styles/global.css'),
+    'utf8'
+  )
+  assert.match(globalCss, /body\s*\{[^}]*color-scheme:\s*dark/s)
+  assert.match(globalCss, /body\.light-mode\s*\{[^}]*color-scheme:\s*light/s)
+
+  const selectSrc = fs.readFileSync(
+    path.resolve(repoRoot, 'src/components/forms/select/index.tsx'),
+    'utf8'
+  )
+  assert.match(
+    selectSrc,
+    /option\s*\{[^}]*background-color:\s*var\(--color-background\)[^}]*color:\s*var\(--color-text\)/s
+  )
+
+  const modalSrc = fs.readFileSync(
+    path.resolve(repoRoot, 'src/components/layout/modal/index.tsx'),
+    'utf8'
+  )
+  assert.equal(
+    modalSrc.includes('body.dark-mode'),
+    false,
+    'Modal must not contain unused body.dark-mode selector'
+  )
+  assert.match(modalSrc, /border:\s*1px solid rgba\(255,\s*255,\s*255,/)
+  assert.match(modalSrc, /body\.light-mode\s*&/)
+
+  const badgeButtonSrc = fs.readFileSync(
+    path.resolve(repoRoot, 'src/components/elements/badgeButton/index.tsx'),
+    'utf8'
+  )
+  assert.match(badgeButtonSrc, /\[aria-disabled='true'\]/)
+
+  const questionItemSrc = fs.readFileSync(
+    path.resolve(repoRoot, 'src/features/qna/questionListItem/index.tsx'),
+    'utf8'
+  )
+  assert.match(questionItemSrc, /background:\s*rgba\(0,\s*0,\s*0,\s*0\.78\)/)
+  assert.match(questionItemSrc, /body\.light-mode\s*&/)
+
+  const slugAstro = fs.readFileSync(
+    path.resolve(repoRoot, 'src-astro/pages/[...slug].astro'),
+    'utf8'
+  )
+  const slugFallbacks = slugAstro.match(/<p[^>]*slot="fallback"[^>]*>/g) || []
+  assert.equal(slugFallbacks.length, 2)
+  for (const tag of slugFallbacks) {
+    assert.match(tag, /role="status"/)
+  }
+
+  const talkAstro = fs.readFileSync(
+    path.resolve(repoRoot, 'src-astro/pages/qna/talk/[index].astro'),
+    'utf8'
+  )
+  const talkFallbacks = talkAstro.match(/<p[^>]*slot="fallback"[^>]*>/g) || []
+  assert.equal(talkFallbacks.length, 1)
+  assert.match(talkFallbacks[0], /role="status"/)
 })

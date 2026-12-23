@@ -27,11 +27,13 @@ body {
   --color-text: var(--color-text-white);
   --color-links: var(--color-primary);
 
+  color-scheme: dark;
   background: var(--color-background);
   color: var(--color-text);
 }
 
 body.light-mode {
+  color-scheme: light;
   --color-text: var(--color-text-black);
   --color-background: white;
   --color-links: var(--color-primary-darkest);
