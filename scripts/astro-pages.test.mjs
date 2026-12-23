@@ -380,6 +380,21 @@ const items = {
       speakers: [],
       meetup_id: null,
     },
+    {
+      id: 't5',
+      company: '',
+      scene: '',
+      start_time: '',
+      slides_url: '',
+      record: '',
+      paper: {
+        id: 'paper-5',
+        title: '',
+        theses: 'Доклад с пустым заголовком',
+      },
+      speakers: [],
+      meetup_id: null,
+    },
   ],
   navigation: [{ id: '1', title: 'Nav item', slug: ['cfp'], order: 1 }],
   config: [
@@ -395,8 +410,14 @@ async function build(t, status = 200, customItems = items) {
     .png()
     .toBuffer()
 
+  const requests = []
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://mock')
+    requests.push({
+      method: req.method,
+      pathname: url.pathname,
+      search: url.search,
+    })
     const [kind, target, id] = url.pathname.split('/').filter(Boolean)
 
     if (status !== 200) {
@@ -449,6 +470,15 @@ async function build(t, status = 200, customItems = items) {
         data = customItems.persons.filter(person => person.role === 'speaker')
       }
     }
+    if (!id && Array.isArray(data)) {
+      const limitParam = url.searchParams.get('limit')
+      const offsetParam = url.searchParams.get('offset')
+      const limit = limitParam !== null ? Number(limitParam) : -1
+      const offset = offsetParam !== null ? Number(offsetParam) : 0
+      if (limit > 0) {
+        data = data.slice(offset, offset + limit)
+      }
+    }
     res.writeHead(200, { 'Content-Type': 'application/json' })
     res.end(JSON.stringify({ data }))
   })
@@ -472,11 +502,23 @@ async function build(t, status = 200, customItems = items) {
       },
     }
   )
-  return outDir
+  return { outDir, requests }
 }
 
 test('Astro builds the migrated routes including home page and events from Directus data', async t => {
-  const outDir = await build(t)
+  const { outDir, requests } = await build(t)
+  const perItemDetailRequests = requests.filter(
+    request =>
+      request.method === 'GET' &&
+      /^\/items\/(meetups|persons|talks)\/[^/]+$/.test(request.pathname)
+  )
+  assert.deepEqual(
+    perItemDetailRequests,
+    [],
+    `Expected zero per-item detail requests during astro build, got: ${perItemDetailRequests
+      .map(request => `${request.method} ${request.pathname}`)
+      .join(', ')}`
+  )
   const files = fs.readdirSync(outDir, { recursive: true })
   const read = file => fs.readFileSync(path.join(outDir, file), 'utf8')
 
@@ -979,7 +1021,7 @@ test('Astro build strips javascript:, data:, and vbscript: URLs across all CMS l
   talk2.slides_url = markers.vbscript
   talk2.record = markers.navData
 
-  const outDir = await build(t, 200, maliciousItems)
+  const { outDir } = await build(t, 200, maliciousItems)
   const files = fs.readdirSync(outDir, { recursive: true })
   const read = file => fs.readFileSync(path.join(outDir, file), 'utf8')
 

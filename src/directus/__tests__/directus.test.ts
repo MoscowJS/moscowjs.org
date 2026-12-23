@@ -7,10 +7,16 @@ import {
   DirectusError,
   HERO_ASSET_ID,
   LOGO_ASSET_ID,
+  MEETUP_DETAIL_FIELDS,
+  SPEAKER_DETAIL_FIELDS,
+  TALK_DETAIL_FIELDS,
   createDirectusCache,
   createDirectusClient,
   createDirectusLoaders,
   getAllConfig,
+  getAllMeetupDetails,
+  getAllSpeakerDetails,
+  getAllTalkDetails,
   getFooterNavigation,
   getHeaderNavigation,
   getHeroAsset,
@@ -1127,5 +1133,175 @@ describe('Talk routes and talk detail edge cases', () => {
       `${BASE_URL}/assets/photo-1`
     )
     assert.equal(multiSpeakers.speakers[1].persons_id.photo, null)
+  })
+})
+
+describe('Bulk detail collection queries', () => {
+  it('fetches paginated meetup, speaker, and talk details with detail fields, photo normalization, and build caching', async () => {
+    const meetupsData = Array.from({ length: 105 }, (_, i) => ({
+      id: `m-${i + 1}`,
+      title: `MoscowJS ${i + 1}`,
+      type: 'offline',
+      address: 'Москва',
+      status: 'завершен',
+      date_start: '2026-08-15T19:00:00',
+      date_end: '2026-08-15T22:00:00',
+      timetable: false,
+      slug: `moscowjs-${i + 1}`,
+      announcement_short: 'Short',
+      announcement_long: 'Long',
+      talks: [
+        {
+          id: `t-${i + 1}`,
+          company: 'Acme',
+          scene: 'main',
+          start_time: '19:30',
+          slides_url: '',
+          record: '',
+          paper: { id: `p-${i + 1}`, title: `Talk ${i + 1}`, theses: '' },
+          speakers: [
+            {
+              persons_id: {
+                id: `sp-${i + 1}`,
+                name: `Speaker ${i + 1}`,
+                photo: { id: `m-photo-${i + 1}`, width: 200, height: 200 },
+                talks: [],
+              },
+            },
+          ],
+        },
+      ],
+      venue: null,
+      companies: [],
+      partners: [],
+    }))
+
+    const speakersData = Array.from({ length: 15 }, (_, i) => ({
+      id: `sp-${i + 1}`,
+      status: 'published',
+      name: `Speaker ${i + 1}`,
+      role: 'speaker',
+      photo: `sp-photo-${i + 1}`,
+      talks: [],
+    }))
+
+    const talksData = Array.from({ length: 15 }, (_, i) => ({
+      id: `t-${i + 1}`,
+      paper: { id: `p-${i + 1}`, title: `Talk ${i + 1}`, theses: '' },
+      type: 'regular',
+      publish: 'published',
+      company: 'Acme',
+      scene: 'main',
+      speakers: [
+        {
+          persons_id: {
+            id: `sp-${i + 1}`,
+            name: `Speaker ${i + 1}`,
+            photo: { id: `t-photo-${i + 1}`, width: 300, height: 300 },
+            talks: [],
+          },
+        },
+      ],
+      meetup_id: null,
+    }))
+
+    const { mockFetch, requests } = createMockFetch(url => {
+      const limit = Number(url.searchParams.get('limit') ?? '100')
+      const offset = Number(url.searchParams.get('offset') ?? '0')
+      const slice = <T>(arr: T[]) => arr.slice(offset, offset + limit)
+
+      if (url.pathname === '/items/meetups') {
+        return { body: { data: slice(meetupsData) } }
+      }
+      if (url.pathname === '/items/persons') {
+        return { body: { data: slice(speakersData) } }
+      }
+      if (url.pathname === '/items/talks') {
+        return { body: { data: slice(talksData) } }
+      }
+      return { status: 404, body: { errors: [{ message: 'Not found' }] } }
+    })
+
+    const buildClient = createDirectusClient({
+      url: BASE_URL,
+      token: TOKEN,
+      isBuildMode: true,
+      fetch: mockFetch,
+    })
+    const cache = createDirectusCache()
+
+    const [meetups, speakers, talks] = await Promise.all([
+      getAllMeetupDetails(buildClient, cache),
+      getAllSpeakerDetails(buildClient, cache),
+      getAllTalkDetails(buildClient, cache),
+    ])
+
+    assert.equal(meetups.length, 105)
+    assert.equal(speakers.length, 15)
+    assert.equal(talks.length, 15)
+
+    // Verify detail field lists and pagination parameters
+    const meetupReqs = requests.filter(r => r.url.pathname === '/items/meetups')
+    const speakerReqs = requests.filter(
+      r => r.url.pathname === '/items/persons'
+    )
+    const talkReqs = requests.filter(r => r.url.pathname === '/items/talks')
+
+    assert.equal(meetupReqs.length, 2)
+    assert.equal(meetupReqs[0].url.searchParams.get('limit'), '100')
+    assert.equal(meetupReqs[0].url.searchParams.get('offset'), '0')
+    assert.equal(meetupReqs[1].url.searchParams.get('offset'), '100')
+    assert.equal(
+      meetupReqs[0].url.searchParams.get('fields'),
+      MEETUP_DETAIL_FIELDS.join(',')
+    )
+
+    assert.equal(speakerReqs.length, 1)
+    assert.equal(
+      speakerReqs[0].url.searchParams.get('fields'),
+      SPEAKER_DETAIL_FIELDS.join(',')
+    )
+
+    assert.equal(talkReqs.length, 1)
+    assert.equal(
+      talkReqs[0].url.searchParams.get('fields'),
+      TALK_DETAIL_FIELDS.join(',')
+    )
+
+    // Verify photo normalization across all three detail types
+    assert.equal(
+      meetups[0].talks[0].speakers[0].persons_id.photo?.url,
+      `${BASE_URL}/assets/m-photo-1`
+    )
+    assert.equal(speakers[0].photo?.url, `${BASE_URL}/assets/sp-photo-1`)
+    assert.equal(
+      talks[0].speakers[0].persons_id.photo?.url,
+      `${BASE_URL}/assets/t-photo-1`
+    )
+
+    // Verify build cache deduplicates repeat calls
+    const countAfterFirstFetch = requests.length
+    await Promise.all([
+      getAllMeetupDetails(buildClient, cache),
+      getAllSpeakerDetails(buildClient, cache),
+      getAllTalkDetails(buildClient, cache),
+    ])
+    assert.equal(requests.length, countAfterFirstFetch)
+
+    // Verify PR mode caps each bulk detail query to 1 page of 10
+    const prClient = createDirectusClient({
+      url: BASE_URL,
+      token: TOKEN,
+      isBuildMode: false,
+      fetch: mockFetch,
+    })
+    const [prMeetups, prSpeakers, prTalks] = await Promise.all([
+      getAllMeetupDetails(prClient, cache),
+      getAllSpeakerDetails(prClient, cache),
+      getAllTalkDetails(prClient, cache),
+    ])
+    assert.equal(prMeetups.length, 10)
+    assert.equal(prSpeakers.length, 10)
+    assert.equal(prTalks.length, 10)
   })
 })
