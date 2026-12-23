@@ -1,0 +1,22 @@
+---
+import { Markdown } from '../../../src/components/layout/markdown'
+import type { Meetup } from '../../../src/models'
+import { eventPath } from '../../../src/utils/paths'
+
+interface Props {
+  event: Pick<Meetup, 'slug' | 'title' | 'title_formatted'>
+}
+
+const { event } = Astro.props
+const path = eventPath(event.slug)
+---
+
+{
+  event.title_formatted ? (
+    <a href={path}>
+      <Markdown markdown={event.title_formatted} />
+    </a>
+  ) : (
+    <a href={path}>{event.title}</a>
+  )
+}

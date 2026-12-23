@@ -1,0 +1,215 @@
+---
+import { Calendar, MapPin, PenTool, Video } from 'react-feather'
+
+import { Markdown } from '../../../src/components/layout/markdown'
+import type { MeetupDetail } from '../../../src/directus'
+import {
+  formatEventDate,
+  getEventVideoMeta,
+  shouldShowRegistration,
+  sortEventTalks,
+} from '../../../src/utils/events'
+import PartnerLink from '../partners/PartnerLink.astro'
+import TalkItem from '../talks/TalkItem.astro'
+import EventLink from './EventLink.astro'
+import EventTimeTable from './EventTimeTable.astro'
+
+interface Props {
+  event: MeetupDetail
+  short?: boolean
+  isIndexPage?: boolean
+}
+
+const { event, short = false, isIndexPage = false } = Astro.props
+
+const TitleTag = isIndexPage ? 'h2' : 'h1'
+const formattedDate = formatEventDate(event.date_start)
+const companyNames = event.companies
+  ?.map(({ companies_id: company }) => company.name)
+  .filter(Boolean)
+  .join(', ')
+const videoMeta = getEventVideoMeta(event)
+const showRegistration = shouldShowRegistration(event)
+const sortedTalks = event.talks ? sortEventTalks(event.talks) : []
+const hasPartners = Boolean(event.partners && event.partners.length > 0)
+---
+
+<article>
+  <TitleTag class="event-title">
+    <EventLink event={event} />
+  </TitleTag>
+
+  <section class="event-section">
+    <Markdown markdown={event.announcement_short} />
+  </section>
+
+  <section class="event-section">
+    <div class="meta-item">
+      <div class="meta-icon">
+        <Calendar size="2.25rem" />
+      </div>
+      <div class="meta-content">
+        <h5 class="meta-header">Когда</h5>
+        <p>
+          <time datetime={formattedDate}>{formattedDate}</time>
+        </p>
+      </div>
+    </div>
+
+    {
+      event.address && (
+        <div class="meta-item">
+          <div class="meta-icon">
+            <MapPin size="2.25rem" />
+          </div>
+          <div class="meta-content">
+            <h5 class="meta-header">Где</h5>
+            <p>
+              {event.address}
+              {companyNames && (
+                <>
+                  <br />
+                  <em>{companyNames}</em>
+                </>
+              )}
+            </p>
+          </div>
+        </div>
+      )
+    }
+
+    <div class="meta-item">
+      <div class="meta-icon">
+        <Video size="2.25rem" />
+      </div>
+      <div class="meta-content">
+        <h5 class="meta-header">{videoMeta.title}</h5>
+        <p>
+          {
+            videoMeta.href ? (
+              <a href={videoMeta.href}>{videoMeta.label}</a>
+            ) : (
+              videoMeta.label
+            )
+          }
+        </p>
+      </div>
+    </div>
+
+    {
+      showRegistration && (
+        <div class="meta-item">
+          <div class="meta-icon">
+            <PenTool size="2.25rem" />
+          </div>
+          <div class="meta-content">
+            <h5 class="meta-header">Регистрация</h5>
+            {event.registration_link ? (
+              <div>
+                <Markdown markdown={event.registration_link} />
+              </div>
+            ) : (
+              <p>Скоро будет</p>
+            )}
+          </div>
+        </div>
+      )
+    }
+  </section>
+
+  {
+    !short && (
+      <>
+        {event.announcement_long && (
+          <section class="event-section">
+            <Markdown markdown={event.announcement_long} />
+          </section>
+        )}
+        {event.timetable && (
+          <section class="event-section">
+            <EventTimeTable event={event} />
+          </section>
+        )}
+        {event.talks && (
+          <section class="event-section">
+            <h3>
+              {event.status === 'завершен'
+                ? 'О чём говорили'
+                : 'О чём будем говорить'}
+            </h3>
+            {sortedTalks.map(talk => (
+              <TalkItem event={event} talk={talk} level={2} />
+            ))}
+          </section>
+        )}
+      </>
+    )
+  }
+
+  {
+    !short && hasPartners && (
+      <section class="event-section">
+        <h3>Партнеры мероприятия</h3>
+        {event.partners.map(({ partners_id: partner }) => (
+          <PartnerLink partner={partner} />
+        ))}
+      </section>
+    )
+  }
+</article>
+
+<style>
+  .event-title {
+    font-size: 2rem;
+  }
+
+  .event-section {
+    margin-bottom: 1.5rem;
+  }
+
+  .meta-item {
+    margin-bottom: 1.5rem;
+  }
+
+  .meta-item::after {
+    content: '';
+    display: table;
+    clear: both;
+  }
+
+  .meta-icon {
+    width: 2.25rem;
+    max-width: 100%;
+    flex: 0 0 auto;
+    order: 0;
+    line-height: 1;
+    align-self: center;
+    margin-right: 0.75rem;
+    float: left;
+  }
+
+  @media screen and (min-width: 600px) {
+    .meta-item {
+      display: flex;
+    }
+
+    .meta-icon {
+      float: none;
+    }
+  }
+
+  .meta-content {
+    flex: 1 1 auto;
+    align-self: center;
+  }
+
+  .meta-content > :global(*:last-child) {
+    margin: 0;
+  }
+
+  .meta-header {
+    font-size: 1.125rem;
+    font-weight: 600;
+    margin-bottom: 0;
+  }
+</style>

@@ -1,0 +1,118 @@
+---
+import { Markdown } from '../../../src/components/layout/markdown'
+import type { MeetupSummary } from '../../../src/directus'
+import { formatEventDate } from '../../../src/utils/events'
+import EventLogo from '../media/EventLogo.astro'
+import EventLink from './EventLink.astro'
+
+interface Props {
+  events: Array<
+    Pick<
+      MeetupSummary,
+      | 'id'
+      | 'slug'
+      | 'title'
+      | 'title_formatted'
+      | 'date_start'
+      | 'announcement_short'
+      | 'companies'
+    >
+  >
+}
+
+const { events } = Astro.props
+---
+
+{
+  events.map(meetup => {
+    const formattedDate = formatEventDate(meetup.date_start)
+    const companyNames = meetup.companies
+      ?.map(({ companies_id: company }) => company.name)
+      .filter(Boolean)
+      .join(', ')
+
+    return (
+      <div class="event-item">
+        <div class="event-image-container">
+          <EventLogo size="s" title={meetup.title} />
+        </div>
+        <div class="event-content">
+          <div class="event-meta">
+            <time datetime={formattedDate}>{formattedDate}</time>
+            {companyNames && (
+              <>
+                {' '}
+                (<em>{companyNames}</em>)
+              </>
+            )}
+          </div>
+          <h3 class="event-header">
+            <EventLink event={meetup} />
+          </h3>
+          {meetup.announcement_short && (
+            <div>
+              <Markdown markdown={meetup.announcement_short} />
+            </div>
+          )}
+        </div>
+      </div>
+    )
+  })
+}
+
+<style>
+  .event-item {
+    margin-bottom: 1.5rem;
+  }
+
+  .event-item::after {
+    content: '';
+    display: table;
+    clear: both;
+  }
+
+  .event-image-container {
+    width: 6rem;
+    max-width: 100%;
+    flex: 0 0 auto;
+    order: 0;
+    line-height: 1;
+    align-self: auto;
+    margin-right: 0.75rem;
+  }
+
+  @media screen and (min-width: 375px) {
+    .event-image-container {
+      float: left;
+    }
+  }
+
+  @media screen and (min-width: 600px) {
+    .event-item {
+      display: flex;
+    }
+
+    .event-image-container {
+      float: none;
+    }
+  }
+
+  .event-content {
+    flex: 1 1 auto;
+    align-self: auto;
+  }
+
+  .event-content > :global(*:last-child) {
+    margin: 0;
+  }
+
+  .event-meta {
+    font-size: 0.75rem;
+  }
+
+  .event-header {
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+  }
+</style>

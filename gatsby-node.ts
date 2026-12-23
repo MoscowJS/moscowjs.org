@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import type { CreatePagesArgs, GatsbyNode } from 'gatsby'
 
 import { config } from './config'
-import { speakerPath, talkPath, pagePath, eventPath } from './src/utils/paths'
-import type { Page, Paper, Speaker, Talk, Meetup } from './src/models'
+import { speakerPath, talkPath, pagePath } from './src/utils/paths'
+import type { Page, Paper, Speaker, Talk } from './src/models'
 import type { WrappedWithDirectus } from './src/gatsby/types'
 
 const FETCH_GRAPHQL_QUERY_LIMIT = config.isBuildMode ? 100 : 10
@@ -26,9 +26,6 @@ type GraphqlDirectusPersons = {
 }
 type GraphqlDirectusTalks = {
   talks: Array<Pick<Talk<never, never, Pick<Paper, 'title'>>, 'id' | 'paper'>>
-}
-type GraphqlDirectusEvents = {
-  meetups: Array<Pick<Meetup, 'id' | 'slug' | 'title'>>
 }
 type GraphqlDirectusPages = {
   pages: Array<Pick<Page, 'id' | 'slug' | 'template'>>
@@ -109,21 +106,6 @@ export const createPages: GatsbyNode['createPages'] = async ({
     return query
   }
 
-  function eventsQuery(limit: number, offset: number): string {
-    const query = `
-      query {
-        directus {
-          meetups(limit: ${limit}, offset: ${offset}) {
-            id
-            slug
-            title
-          }
-        }
-      }
-    `
-    return query
-  }
-
   function pagesQuery(limit: number, offset: number): string {
     const query = `
       query {
@@ -131,7 +113,7 @@ export const createPages: GatsbyNode['createPages'] = async ({
           pages(
             filter: {
               _and: [
-                { template: { _in: ["speakers", "page", "events", "contacts"] } }
+                { template: { _in: ["speakers", "page", "contacts"] } }
                 { status: { _eq: "published" } }
               ]
             }
@@ -179,20 +161,6 @@ export const createPages: GatsbyNode['createPages'] = async ({
         path: talkPath(talk.paper.title),
         component: path.resolve(config.gatsby.src, 'templates/talk/index.tsx'),
         context: { id: talk.id },
-      })
-    })
-  }
-
-  for await (const events of fetchGraphqlQuery<GraphqlDirectusEvents>(
-    graphql,
-    eventsQuery,
-    'meetups'
-  )) {
-    events.forEach(event => {
-      createPage({
-        path: eventPath(event.slug),
-        component: path.resolve(config.gatsby.src, 'templates/event/index.tsx'),
-        context: { id: event.id },
       })
     })
   }
