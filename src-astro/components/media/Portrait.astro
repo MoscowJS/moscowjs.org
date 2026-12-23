@@ -1,0 +1,50 @@
+---
+import { Image } from 'astro:assets'
+import { UserX } from 'react-feather'
+
+import type { DirectusAsset } from '../../../src/models'
+
+interface Props {
+  photo: DirectusAsset | null
+  alt: string
+}
+
+const { photo, alt } = Astro.props
+---
+
+{
+  photo ? (
+    <Image
+      src={photo.url}
+      alt={alt}
+      width={150}
+      height={150}
+      fit="cover"
+      format="webp"
+      quality={80}
+      class="portrait-image"
+    />
+  ) : (
+    <div class="portrait-fallback">
+      <UserX size="100%" />
+    </div>
+  )
+}
+
+<style>
+  .portrait-image {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1 / 1;
+    display: block;
+    object-fit: cover;
+    object-position: center;
+    filter: grayscale(100%);
+  }
+
+  .portrait-fallback {
+    line-height: 0;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+  }
+</style>

@@ -1,11 +1,15 @@
 import react from '@astrojs/react'
 import { defineConfig } from 'astro/config'
 
+const directusUrl = process.env.DIRECTUS_URL
+
 export default defineConfig({
   site: process.env.SITE_URL || 'https://moscowjs.org',
   srcDir: './src-astro',
   publicDir: './astro-public',
   outDir: './dist',
+  // astro:assets optimizes remote images only from these domains.
+  image: { domains: directusUrl ? [new URL(directusUrl).hostname] : [] },
   integrations: [react()],
   vite: {
     define: {

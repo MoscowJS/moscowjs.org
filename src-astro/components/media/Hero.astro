@@ -1,0 +1,69 @@
+---
+import { Image } from 'astro:assets'
+
+import { getHeroAsset } from '../../../src/directus'
+
+interface Props {
+  height?: string
+}
+
+const { height = '800px' } = Astro.props
+const { url } = await getHeroAsset()
+---
+
+<article class="hero-background" style={`--hero-height: ${height};`}>
+  <div class="hero-image">
+    <Image
+      src={url}
+      alt=""
+      width={2560}
+      height={800}
+      fit="cover"
+      format="webp"
+      loading="eager"
+      class="hero-img"
+    />
+  </div>
+  <div class="hero-backdrop">
+    <slot />
+  </div>
+</article>
+
+<style>
+  .hero-background {
+    min-height: var(--hero-height);
+    margin-bottom: 1.5rem;
+    position: relative;
+
+    /* Hero is always dark */
+    --color-text: var(--color-text-white);
+    --color-links: var(--color-primary);
+    color: var(--color-text);
+  }
+
+  .hero-image {
+    width: 100%;
+    height: 100%;
+    position: absolute;
+    top: 0;
+    left: 0;
+    overflow: hidden;
+  }
+
+  .hero-img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+    object-position: 50% 50%;
+    filter: grayscale(100%);
+  }
+
+  .hero-backdrop {
+    min-height: var(--hero-height);
+    backdrop-filter: blur(4px) brightness(0.3);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+</style>
