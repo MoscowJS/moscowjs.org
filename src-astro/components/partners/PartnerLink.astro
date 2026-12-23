@@ -10,15 +10,35 @@ interface Props {
 
 const { partner, level = 3 } = Astro.props
 const HeadingTag = (['h2', 'h3', 'h4'] as const)[level - 2]
+
+function getValidPartnerHref(value: string | null | undefined): string | null {
+  if (!value) {
+    return null
+  }
+  const trimmed = value.trim()
+  if (!trimmed || trimmed === 'logo') {
+    return null
+  }
+  try {
+    const parsed = new URL(trimmed)
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:'
+      ? trimmed
+      : null
+  } catch {
+    return null
+  }
+}
+
+const validHref = getValidPartnerHref(partner.link)
 ---
 
 <div class="partner-item">
   <div class="partner-icon-container">
-    {partner.link !== 'logo' && <Telegram size="3rem" />}
+    {validHref && <Telegram size="3rem" />}
   </div>
   <div class="partner-content">
     <HeadingTag class="partner-header">
-      <a href={partner.link}>{partner.name}</a>
+      {validHref ? <a href={validHref}>{partner.name}</a> : partner.name}
     </HeadingTag>
     <Markdown markdown={partner.description} />
   </div>

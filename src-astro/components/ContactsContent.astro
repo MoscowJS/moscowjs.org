@@ -1,6 +1,7 @@
 ---
 import { Markdown } from '../../src/components/layout/markdown'
 import type { ContactPerson } from '../../src/directus'
+import { transformSpeakerContacts } from '../../src/utils/speakers'
 import Portrait from './media/Portrait.astro'
 
 interface Props {
@@ -30,24 +31,29 @@ const orgs = persons.reduce(
 
 <h3>Организаторы</h3>
 {
-  orgs.organizer.map(person => (
-    <div class="contact-item">
-      <div class="contact-image-container">
-        <Portrait photo={person.photo} alt={person.name} />
-      </div>
-      <div class="contact-content">
-        <h3 class="contact-header">{person.name}</h3>
-        {person.about && <Markdown markdown={person.about} />}
-        <div>
-          telegram:{' '}
-          <a href={`https://t.me/${person.telegram}`}>t.me/{person.telegram}</a>
+  orgs.organizer.map(person => {
+    const contacts = transformSpeakerContacts({
+      telegram: person.telegram,
+      email: person.email,
+    })
+
+    return (
+      <div class="contact-item">
+        <div class="contact-image-container">
+          <Portrait photo={person.photo} alt="" />
         </div>
-        <div>
-          email: <a href={`mailto:${person.email}`}>{person.email}</a>
+        <div class="contact-content">
+          <h3 class="contact-header">{person.name}</h3>
+          {person.about && <Markdown markdown={person.about} />}
+          {contacts.map(({ title, href, text }) => (
+            <div>
+              {title}: <a href={href}>{text}</a>
+            </div>
+          ))}
         </div>
       </div>
-    </div>
-  ))
+    )
+  })
 }
 
 <h3>Бывшие организаторы</h3>
@@ -56,7 +62,7 @@ const orgs = persons.reduce(
     orgs.alumni.map(person => (
       <li class="alumni-item">
         <div>
-          <Portrait photo={person.photo} alt={person.name} />
+          <Portrait photo={person.photo} alt="" />
           <p class="alumni-name">{person.name}</p>
         </div>
       </li>

@@ -64,8 +64,14 @@ import Portrait from '../../../../src-astro/components/media/Portrait.astro'
   assert.ok(!html.includes(directusUrl))
   assert.match(html, /Hero content/)
   assert.match(html, /alt="With photo"/)
-  assert.match(html, /class="portrait-fallback"[^>]*>\s*<svg/)
-  assert.match(html, />\s*73\s*<\/span>/)
+  assert.match(
+    html,
+    /class="portrait-fallback"[^>]*aria-hidden="true"[^>]*>\s*<svg[^>]*aria-hidden="true"[^>]*focusable="false"/
+  )
+  assert.match(
+    html,
+    /class="event-logo-background"[^>]*aria-hidden="true"[^>]*>[\s\S]*?>\s*73\s*<\/span>/
+  )
 
   const sizes = await Promise.all(
     [...html.matchAll(/src="(\/_astro\/[^"]+\.webp)"/g)].map(

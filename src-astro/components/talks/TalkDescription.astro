@@ -37,22 +37,30 @@ const formattedDate = event?.date_start
   <a href={talkPath(talk.paper.title)}>{talk.paper.title}</a>
 </HeadingTag>
 <Markdown markdown={talk.paper.theses} />
-<p>
-  {
-    talk.slides_url && (
-      <a class="talk-link" href={talk.slides_url}>
-        Слайды
-      </a>
-    )
-  }
-  {
-    talk.record && (
-      <a class="talk-link" href={talk.record}>
-        Запись
-      </a>
-    )
-  }
-</p>
+{
+  (talk.slides_url || talk.record) && (
+    <p>
+      {talk.slides_url && (
+        <a
+          class="talk-link"
+          href={talk.slides_url}
+          aria-label={`Слайды: ${talk.paper.title}`}
+        >
+          Слайды
+        </a>
+      )}
+      {talk.record && (
+        <a
+          class="talk-link"
+          href={talk.record}
+          aria-label={`Запись: ${talk.paper.title}`}
+        >
+          Запись
+        </a>
+      )}
+    </p>
+  )
+}
 
 <style>
   .talk-meta {

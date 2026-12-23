@@ -262,7 +262,31 @@ describe('Event formatting, metadata, sorting, and timetable helpers', () => {
       {
         title: 'Запись',
         href: 'https://youtu.be/abc',
-        label: 'youtu.be/abc',
+        label: 'Смотреть запись на YouTube',
+      }
+    )
+
+    assert.deepEqual(
+      getEventVideoMeta({
+        status: 'завершен',
+        video_link: 'https://vimeo.com/12345',
+      }),
+      {
+        title: 'Запись',
+        href: 'https://vimeo.com/12345',
+        label: 'Смотреть запись',
+      }
+    )
+
+    assert.deepEqual(
+      getEventVideoMeta({
+        status: 'подготовка',
+        stream_link: 'https://www.youtube.com/live/mjs70',
+      }),
+      {
+        title: 'Трансляция',
+        href: 'https://www.youtube.com/live/mjs70',
+        label: 'Смотреть трансляцию на YouTube',
       }
     )
 

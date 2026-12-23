@@ -109,14 +109,31 @@ export function buildEventTimeTable<
   return { scenes, times, tableRows }
 }
 
+function isYouTubeUrl(href: string): boolean {
+  try {
+    const hostname = new URL(href).hostname
+    return /(^|\.)(youtube\.com|youtu\.be)$/i.test(hostname)
+  } catch {
+    return false
+  }
+}
+
 export function getEventVideoMeta(event: {
   status: string
   stream_link?: string
   video_link?: string
 }): { title: string; href: string | undefined; label: string } {
   const href = event.stream_link || event.video_link
-  const title = event.status === 'завершен' ? 'Запись' : 'Трансляция'
-  const label = href ? href.replace('https://', '') : 'Скоро будет'
+  const isCompleted = event.status === 'завершен'
+  const title = isCompleted ? 'Запись' : 'Трансляция'
+
+  if (!href) {
+    return { title, href, label: 'Скоро будет' }
+  }
+
+  const baseLabel = isCompleted ? 'Смотреть запись' : 'Смотреть трансляцию'
+  const label = isYouTubeUrl(href) ? `${baseLabel} на YouTube` : baseLabel
+
   return { title, href, label }
 }
 

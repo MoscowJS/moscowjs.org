@@ -15,13 +15,14 @@ export const Meta: FunctionComponent<{
   children: ReactNode
   Icon?: Icon
   image?: string
+  imageAlt?: string
   title: string
   titleLink?: string
-}> = ({ Icon, image, title, children }) => {
+}> = ({ Icon, image, imageAlt = '', title, children }) => {
   return (
     <Item>
       {Icon && <Item.Icon verticalAlign="center" size="xxs" Icon={Icon} />}
-      {image && <Item.Image src={image} alt="Логотип партнера" />}
+      {image && <Item.Image src={image} alt={imageAlt} />}
       <Item.Content verticalAlign="center">
         <SmallHeader as="p">{title}</SmallHeader>
         {children}
