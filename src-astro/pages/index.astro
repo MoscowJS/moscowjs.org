@@ -1,0 +1,54 @@
+---
+import { createDirectusClient, getHomePageData } from '../../src/directus'
+import { pagePath } from '../../src/utils/paths'
+import Event from '../components/events/Event.astro'
+import EventsFeed from '../components/events/EventsFeed.astro'
+import BaseLayout from '../layouts/BaseLayout.astro'
+
+const { totalCount, latestEvent, otherEvents, heroAsset } =
+  await getHomePageData(createDirectusClient())
+---
+
+<BaseLayout title="Главная" heroHeight="800px" heroImageUrl={heroAsset.url}>
+  {
+    latestEvent && (
+      <Event
+        slot="hero"
+        event={latestEvent}
+        isIndexPage={true}
+        short={true}
+      />
+    )
+  }
+
+  <div class="panel">
+    <h3>Для докладчиков</h3>
+    <p>
+      Мы всегда рады новым докладам. Чтобы стать докладчиком на нашем митапе,
+      нужно заполнить специальную форму. Подать заявку и ознакомиться с
+      информацией для спикеров можно <a href={pagePath('cfp')}>тут</a>.
+    </p>
+  </div>
+
+  <h3>Предыдущие мероприятия</h3>
+
+  <EventsFeed events={otherEvents} />
+
+  <p>
+    <a href={pagePath('events')}>Все мероприятия ({totalCount})</a>
+  </p>
+</BaseLayout>
+
+<style>
+  /* rhythm(1) from src/utils/typography.ts is 1.5rem. */
+  .panel {
+    border: 2px solid var(--color-primary);
+    border-radius: 0.15rem;
+    padding: 0.75rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .panel > :global(*:last-child) {
+    margin-bottom: 0;
+  }
+</style>

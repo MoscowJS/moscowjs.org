@@ -7,6 +7,7 @@ import path from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
+import sharp from 'sharp'
 
 const repo = fileURLToPath(new URL('..', import.meta.url))
 const token = 'secret-directus-token'
@@ -20,6 +21,28 @@ const page = (id, slug, template, content = '') => ({
   status: 'published',
 })
 
+const meetup = (num, overrides = {}) => ({
+  id: `meetup-${num}`,
+  title: `MoscowJS ${num}`,
+  type: 'offline',
+  address: 'Москва, ул. Тверская, 1',
+  status: num === 73 ? 'анонсирован' : 'завершен',
+  date_start: `2026-0${Math.min(num - 67, 9)}-15T19:00:00`,
+  date_end: `2026-0${Math.min(num - 67, 9)}-15T22:00:00`,
+  title_formatted: null,
+  registration_link: null,
+  announcement_short: `Анонс митапа **MoscowJS ${num}**`,
+  announcement_long: null,
+  slug: `moscowjs-${num}`,
+  stream_link: 'https://youtube.com/watch?v=test',
+  video_link: null,
+  talks: [],
+  venue: null,
+  companies: [{ companies_id: { id: 'c1', name: 'TestCo', slug: 'testco' } }],
+  partners: [],
+  ...overrides,
+})
+
 const items = {
   pages: [
     page('1', 'cfp', 'cfp', '1. first\n2. second\n\n<b>raw html</b>'),
@@ -28,12 +51,12 @@ const items = {
     page('4', 'events', 'events', '# Мероприятия MoscowJS'),
   ],
   meetups: [
-    {
+    meetup(73),
+    meetup(72),
+    meetup(71),
+    meetup(70, {
       id: '70',
-      slug: 'moscowjs-70',
-      title: 'MoscowJS 70',
       title_formatted: 'MoscowJS **70**',
-      type: 'offline',
       status: 'подготовка',
       address: 'ул. Льва Толстого, 16',
       date_start: '2026-05-21T19:00:00',
@@ -83,7 +106,9 @@ const items = {
           ],
         },
       ],
-    },
+    }),
+    meetup(69),
+    meetup(68),
   ],
   navigation: [{ id: '1', title: 'Nav item', slug: ['cfp'], order: 1 }],
   config: [
@@ -93,16 +118,57 @@ const items = {
 }
 
 async function build(t, status = 200) {
+  const image = await sharp({
+    create: { width: 400, height: 300, channels: 3, background: '#222222' },
+  })
+    .png()
+    .toBuffer()
+
   const server = http.createServer((req, res) => {
-    const segments = new URL(req.url, 'http://mock').pathname
-      .split('/')
-      .filter(Boolean)
-    const collection = segments[1]
-    const id = segments[2]
+    const url = new URL(req.url, 'http://mock')
+    const [kind, target, id] = url.pathname.split('/').filter(Boolean)
+
+    if (status !== 200) {
+      res.writeHead(status, { 'Content-Type': 'application/json' })
+      res.end(JSON.stringify({ data: undefined }))
+      return
+    }
+
+    if (kind === 'assets') {
+      res.writeHead(200, { 'Content-Type': 'image/png' })
+      res.end(image)
+      return
+    }
+
+    if (kind === 'files') {
+      res.writeHead(200, { 'Content-Type': 'application/json' })
+      res.end(
+        JSON.stringify({
+          data: {
+            id: target,
+            width: 2560,
+            height: 800,
+            filesize: image.length,
+          },
+        })
+      )
+      return
+    }
+
+    if (
+      kind === 'items' &&
+      target === 'meetups' &&
+      url.searchParams.has('aggregate[count]')
+    ) {
+      res.writeHead(200, { 'Content-Type': 'application/json' })
+      res.end(JSON.stringify({ data: [{ count: { id: 73 } }] }))
+      return
+    }
+
     const data = id
-      ? items[collection]?.find(item => item.id === id)
-      : items[collection]
-    res.writeHead(status, { 'Content-Type': 'application/json' })
+      ? items[target]?.find(item => item.id === id)
+      : items[target]
+    res.writeHead(200, { 'Content-Type': 'application/json' })
     res.end(JSON.stringify({ data }))
   })
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
@@ -128,7 +194,7 @@ async function build(t, status = 200) {
   return outDir
 }
 
-test('Astro builds migrated routes from Directus data', async t => {
+test('Astro builds the migrated routes including home page and events from Directus data', async t => {
   const outDir = await build(t)
   const files = fs.readdirSync(outDir, { recursive: true })
   const read = file => fs.readFileSync(path.join(outDir, file), 'utf8')
@@ -139,13 +205,35 @@ test('Astro builds migrated routes from Directus data', async t => {
   assert.deepEqual(routes.sort(), [
     'cfp/index.html',
     'events/index.html',
+    'events/moscowjs-68/index.html',
+    'events/moscowjs-69/index.html',
     'events/moscowjs-70/index.html',
+    'events/moscowjs-71/index.html',
+    'events/moscowjs-72/index.html',
+    'events/moscowjs-73/index.html',
+    'index.html',
     'login/index.html',
     'qna/index.html',
   ])
 
+  const home = read('index.html')
+  assert.match(home, /<title>MoscowJS — Главная<\/title>/)
+  assert.match(home, /class="hero-background"/)
+  assert.match(home, /<h1[^>]*>MoscowJS<\/h1>/)
+  assert.match(home, /<h2[^>]*>.*MoscowJS 73.*<\/h2>/s)
+  assert.match(home, /Для докладчиков/)
+  assert.match(home, /href="\/cfp\/"/)
+  assert.match(home, /Предыдущие мероприятия/)
+  for (const num of [72, 71, 70, 69, 68]) {
+    assert.match(home, new RegExp(`href="/events/moscowjs-${num}/"`))
+  }
+  assert.match(home, /href="\/events\/"[^>]*>Все мероприятия \(73\)<\/a>/)
+  assert.ok(!home.includes('<astro-island'))
+
   const cfp = read('cfp/index.html')
   assert.match(cfp, /<title>MoscowJS — Title cfp<\/title>/)
+  assert.match(cfp, /<h2[^>]*>MoscowJS<\/h2>/)
+  assert.ok(!cfp.includes('class="hero-background"'))
   assert.match(cfp, /<a href="\/cfp\/" aria-current="page"[^>]*>\s*Nav item/)
   assert.match(cfp, /<ol>\s*<li>first<\/li>/)
   assert.match(cfp, /<b>raw html<\/b>/)

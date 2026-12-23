@@ -1,0 +1,168 @@
+---
+import { Menu } from 'react-feather'
+
+import type { ResolvedNavigationItem } from '../../src/directus'
+import logo from '../../src/static/logo.png'
+
+interface Props {
+  navigation: ResolvedNavigationItem[]
+  pathname: string
+}
+
+const { navigation, pathname } = Astro.props
+
+const isCurrent = (url: string) => (url === pathname ? 'page' : undefined)
+const LogoTag = pathname === '/' ? 'h1' : 'h2'
+---
+
+<header class="header">
+  <div class="container header-grid">
+    <a class="logo" href="/">
+      <LogoTag style={`background-image: url(${logo.src})`}>MoscowJS</LogoTag>
+    </a>
+    <nav>
+      <ul class="menu">
+        {
+          navigation.map(({ url, title }) => (
+            <li>
+              <a href={url} aria-current={isCurrent(url)}>
+                {title}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      <details class="mobile-menu">
+        <summary aria-label="Меню"><Menu size="1.5rem" /></summary>
+        <div>
+          {
+            navigation.map(({ url, title }) => (
+              <a href={url} aria-current={isCurrent(url)}>
+                {title}
+              </a>
+            ))
+          }
+        </div>
+      </details>
+    </nav>
+  </div>
+</header>
+
+<style>
+  /* rhythm(1) from src/utils/typography.ts is 1.5rem. */
+  .container {
+    margin: 0 auto 1.5rem;
+    max-width: calc(var(--container-width) + 1.5rem);
+    width: 100%;
+    padding: 0 0.75rem;
+  }
+
+  .header {
+    position: relative;
+    border-bottom: 5px solid var(--color-primary);
+    margin-bottom: 1.5rem;
+  }
+
+  .header-grid {
+    display: grid;
+    grid-template-columns: auto max-content;
+    gap: 1rem;
+    margin-bottom: 0;
+  }
+
+  .logo {
+    color: var(--color-text);
+    text-decoration: none;
+  }
+
+  .logo h1,
+  .logo h2 {
+    margin: 0;
+    padding-left: 3.75rem;
+    font-size: 1.5rem;
+    line-height: 3rem;
+    background: 0 50% / contain no-repeat;
+  }
+
+  .menu {
+    display: none;
+    list-style-type: none;
+    margin: 0;
+  }
+
+  .menu li {
+    display: inline-block;
+    margin: 0;
+  }
+
+  .menu a {
+    display: inline-block;
+    padding: 0 0.75rem;
+    color: var(--color-text);
+    font-size: 0.8rem;
+    font-weight: 300;
+    line-height: 3rem;
+    text-decoration: none;
+    text-transform: uppercase;
+  }
+
+  .menu a[aria-current] {
+    background-color: var(--color-primary);
+    color: #000;
+  }
+
+  .mobile-menu summary {
+    display: block;
+    padding: 0 0.75rem;
+    line-height: 3rem;
+    cursor: pointer;
+  }
+
+  .mobile-menu summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .mobile-menu summary:focus-visible {
+    box-shadow: var(--color-outline);
+  }
+
+  .mobile-menu summary :global(svg) {
+    vertical-align: middle;
+  }
+
+  .mobile-menu[open] summary {
+    background: var(--color-primary);
+    color: var(--color-text-black);
+  }
+
+  .mobile-menu div {
+    position: absolute;
+    z-index: 100;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: var(--color-primary);
+  }
+
+  .mobile-menu div a {
+    display: block;
+    padding: 0.75rem;
+    color: var(--color-text-black);
+    text-decoration: none;
+  }
+
+  .mobile-menu div a:hover,
+  .mobile-menu div a:focus {
+    background-color: var(--color-primary-darker);
+  }
+
+  @media screen and (min-width: 45rem) {
+    .menu {
+      display: inline-block;
+    }
+
+    .mobile-menu {
+      display: none;
+    }
+  }
+</style>
