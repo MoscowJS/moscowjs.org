@@ -245,6 +245,107 @@ const items = {
     meetup(69),
     meetup(68),
   ],
+  talks: [
+    {
+      id: 't1',
+      company: 'Яндекс',
+      scene: 'Главный зал',
+      start_time: '19:30:00',
+      slides_url: 'https://slides.example.com/1',
+      record: 'https://youtu.be/1',
+      paper: {
+        id: 'paper-1',
+        title: 'Переезд на Astro',
+        theses: 'Тезисы про **Astro**',
+      },
+      speakers: [
+        {
+          persons_id: {
+            id: 's1',
+            name: 'Иван Петров',
+            photo: null,
+            talks: [{ talks_id: { company: 'Яндекс' } }],
+          },
+        },
+      ],
+      meetup_id: {
+        id: '70',
+        slug: 'moscowjs-70',
+        title: 'MoscowJS 70',
+        date_start: '2026-05-21T19:00:00',
+      },
+    },
+    {
+      id: 't2',
+      company: 'Ignored',
+      scene: 'Главный зал',
+      start_time: '20:00:00',
+      slides_url: '',
+      record: 'https://youtu.be/2',
+      paper: {
+        id: 'paper-2',
+        title: 'Парный доклад',
+        theses: 'Два спикера на сцене',
+      },
+      speakers: [
+        {
+          persons_id: {
+            id: 's1',
+            name: 'Иван Петров',
+            photo: null,
+            talks: [
+              { talks_id: { company: 'Яндекс' } },
+              { talks_id: { company: ' Яндекс ' } },
+              { talks_id: null },
+            ],
+          },
+        },
+        {
+          persons_id: {
+            id: 's2',
+            name: 'Мария Сидорова',
+            photo: null,
+            talks: [
+              { talks_id: { company: '' } },
+              { talks_id: { company: 'Авито' } },
+            ],
+          },
+        },
+      ],
+      meetup_id: null,
+    },
+    {
+      id: 't3',
+      company: '',
+      scene: 'Главный зал',
+      start_time: '20:30:00',
+      slides_url: '',
+      record: '',
+      paper: {
+        id: 'paper-3',
+        title: 'Доклад без спикеров',
+        theses: 'Не должен рендериться',
+      },
+      speakers: [],
+      meetup_id: {
+        id: '70',
+        slug: 'moscowjs-70',
+        title: 'MoscowJS 70',
+        date_start: '2026-05-21T19:00:00',
+      },
+    },
+    {
+      id: 't4',
+      company: '',
+      scene: '',
+      start_time: '',
+      slides_url: '',
+      record: '',
+      paper: null,
+      speakers: [],
+      meetup_id: null,
+    },
+  ],
   navigation: [{ id: '1', title: 'Nav item', slug: ['cfp'], order: 1 }],
   config: [
     { name: 'title', value: 'MoscowJS', type: 'meta' },
@@ -367,6 +468,9 @@ test('Astro builds the migrated routes including home page and events from Direc
     'speakers/ivan-petrov/index.html',
     'speakers/mariya-sidorova/index.html',
     'speakers/viktor-byvshij/index.html',
+    'talks/doklad-bez-spikerov/index.html',
+    'talks/parnyj-doklad/index.html',
+    'talks/pereezd-na-astro/index.html',
   ])
 
   const home = read('index.html')
@@ -468,6 +572,42 @@ test('Astro builds the migrated routes including home page and events from Direc
   assert.doesNotMatch(speakerNoTg, /telegram:/)
   assert.doesNotMatch(speakerNoTg, /<astro-island/)
   assert.doesNotMatch(speakerNoTg, /<script/)
+
+  const talkSingle = read('talks/pereezd-na-astro/index.html')
+  assert.match(talkSingle, /<title>MoscowJS — Переезд на Astro<\/title>/)
+  assert.match(talkSingle, /<h1[^>]*>.*Переезд на Astro.*<\/h1>/s)
+  assert.match(talkSingle, /href="\/events\/moscowjs-70\/"/)
+  assert.match(talkSingle, /href="\/talks\/pereezd-na-astro\/"/)
+  assert.match(talkSingle, /href="\/speakers\/ivan-petrov\/"/)
+  assert.match(talkSingle, /<em[^>]*>Яндекс<\/em>/)
+  assert.match(talkSingle, /<strong>Astro<\/strong>/)
+  assert.match(talkSingle, /href="https:\/\/slides\.example\.com\/1"/)
+  assert.match(talkSingle, /href="https:\/\/youtu\.be\/1"/)
+  assert.doesNotMatch(talkSingle, /<astro-island/)
+  assert.doesNotMatch(talkSingle, /<script/)
+
+  const talkMulti = read('talks/parnyj-doklad/index.html')
+  assert.match(talkMulti, /<title>MoscowJS — Парный доклад<\/title>/)
+  assert.match(talkMulti, /<h1[^>]*>.*Парный доклад.*<\/h1>/s)
+  assert.doesNotMatch(talkMulti, /class="talk-meta"/)
+  assert.match(talkMulti, /href="\/speakers\/ivan-petrov\/"/)
+  assert.match(talkMulti, /href="\/speakers\/mariya-sidorova\/"/)
+  assert.match(talkMulti, /<em[^>]*>Яндекс<\/em>/)
+  assert.match(talkMulti, /<em[^>]*>Авито<\/em>/)
+  assert.doesNotMatch(talkMulti, /Яндекс, Яндекс/)
+  assert.doesNotMatch(talkMulti, /\bnull\b|\bundefined\b/)
+  assert.doesNotMatch(talkMulti, /<astro-island/)
+  assert.doesNotMatch(talkMulti, /<script/)
+
+  const talkZeroSpeakers = read('talks/doklad-bez-spikerov/index.html')
+  assert.match(
+    talkZeroSpeakers,
+    /<title>MoscowJS — Доклад без спикеров<\/title>/
+  )
+  assert.match(talkZeroSpeakers, /<main[^>]*>\s*<\/main>/)
+  assert.doesNotMatch(talkZeroSpeakers, /Не должен рендериться/)
+  assert.doesNotMatch(talkZeroSpeakers, /<astro-island/)
+  assert.doesNotMatch(talkZeroSpeakers, /<script/)
 
   assert.match(read('qna/index.html'), /mjs-test/)
   assert.match(read('qna/talk/0/index.html'), /content="noindex, nofollow"/)

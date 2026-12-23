@@ -1,22 +1,23 @@
 ---
-import { Markdown } from '../../../src/components/layout/markdown'
-import type { MeetupDetail, MeetupDetailTalk } from '../../../src/directus'
-import { eventPath, talkPath } from '../../../src/utils/paths'
+import type { SpeakerListItem, TalkDetail } from '../../../src/directus'
+import type { Meetup } from '../../../src/models'
 import SpeakerPhoto from '../speakers/SpeakerPhoto.astro'
 import SpeakersGrid from '../speakers/SpeakersGrid.astro'
+import TalkDescription from './TalkDescription.astro'
 
 interface Props {
-  event: Pick<MeetupDetail, 'id' | 'title' | 'slug' | 'date_start'>
-  talk: MeetupDetailTalk
+  event?: Pick<Meetup, 'id' | 'title' | 'slug' | 'date_start'> | null
+  talk: Pick<
+    TalkDetail,
+    'paper' | 'company' | 'slides_url' | 'record' | 'speakers'
+  >
   level?: 1 | 2 | 3
 }
 
 const { event, talk, level = 2 } = Astro.props
 const speakers = (talk.speakers || [])
   .map(speaker => speaker.persons_id)
-  .filter(Boolean)
-const HeadingTag = (['h1', 'h2', 'h3'] as const)[level - 1]
-const formattedDate = new Date(event.date_start).toLocaleDateString()
+  .filter((speaker): speaker is SpeakerListItem => Boolean(speaker))
 ---
 
 {
@@ -24,26 +25,7 @@ const formattedDate = new Date(event.date_start).toLocaleDateString()
     <>
       {speakers.length > 1 ? (
         <>
-          <div class="talk-meta">
-            <a href={eventPath(event.slug)}>{event.title}</a>,{' '}
-            <time datetime={event.date_start}>{formattedDate}</time>
-          </div>
-          <HeadingTag class="talk-header">
-            <a href={talkPath(talk.paper.title)}>{talk.paper.title}</a>
-          </HeadingTag>
-          <Markdown markdown={talk.paper.theses} />
-          <p>
-            {talk.slides_url && (
-              <a class="talk-link" href={talk.slides_url}>
-                Слайды
-              </a>
-            )}
-            {talk.record && (
-              <a class="talk-link" href={talk.record}>
-                Запись
-              </a>
-            )}
-          </p>
+          <TalkDescription event={event} talk={talk} level={level} />
           <SpeakersGrid speakers={speakers} />
         </>
       ) : (
@@ -52,26 +34,7 @@ const formattedDate = new Date(event.date_start).toLocaleDateString()
             <SpeakerPhoto speaker={speakers[0]} companies={talk.company} />
           </div>
           <div class="talk-content">
-            <div class="talk-meta">
-              <a href={eventPath(event.slug)}>{event.title}</a>,{' '}
-              <time datetime={event.date_start}>{formattedDate}</time>
-            </div>
-            <HeadingTag class="talk-header">
-              <a href={talkPath(talk.paper.title)}>{talk.paper.title}</a>
-            </HeadingTag>
-            <Markdown markdown={talk.paper.theses} />
-            <p>
-              {talk.slides_url && (
-                <a class="talk-link" href={talk.slides_url}>
-                  Слайды
-                </a>
-              )}
-              {talk.record && (
-                <a class="talk-link" href={talk.record}>
-                  Запись
-                </a>
-              )}
-            </p>
+            <TalkDescription event={event} talk={talk} level={level} />
           </div>
         </div>
       )}
@@ -123,20 +86,5 @@ const formattedDate = new Date(event.date_start).toLocaleDateString()
 
   .talk-content > :global(*:last-child) {
     margin: 0;
-  }
-
-  .talk-meta {
-    font-size: 0.75rem;
-  }
-
-  .talk-header {
-    font-size: 1.5rem;
-    font-weight: 600;
-    margin-bottom: 0.75rem;
-  }
-
-  .talk-link {
-    display: inline-block;
-    margin-right: 0.75rem;
   }
 </style>

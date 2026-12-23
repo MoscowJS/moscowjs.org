@@ -1,0 +1,26 @@
+---
+import {
+  createDirectusClient,
+  getTalkById,
+  getTalkRoutes,
+} from '../../../src/directus'
+import TalkItem from '../../components/talks/TalkItem.astro'
+import BaseLayout from '../../layouts/BaseLayout.astro'
+
+export async function getStaticPaths() {
+  const routes = await getTalkRoutes(createDirectusClient())
+  return routes.map(route => ({
+    params: {
+      slug: route.path.replace(/^\/talks\//, '').replace(/\/$/, ''),
+    },
+    props: { id: route.id },
+  }))
+}
+
+const { id } = Astro.props
+const talk = await getTalkById(createDirectusClient(), id)
+---
+
+<BaseLayout title={talk.paper.title}>
+  <TalkItem event={talk.meetup_id} talk={talk} level={1} />
+</BaseLayout>
