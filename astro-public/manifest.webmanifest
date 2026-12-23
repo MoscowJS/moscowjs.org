@@ -1,0 +1,21 @@
+{
+  "name": "MoscowJS Community Website",
+  "short_name": "MoscowJS",
+  "start_url": "/",
+  "background_color": "#000",
+  "theme_color": "#F7DF1F",
+  "display": "minimal-ui",
+  "lang": "ru",
+  "icons": [
+    {
+      "src": "/favicon-32x32.png",
+      "sizes": "32x32",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    }
+  ]
+}

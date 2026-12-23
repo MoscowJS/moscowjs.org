@@ -619,6 +619,25 @@ test('Astro builds the migrated routes including home page and events from Direc
   assert.ok(code.includes('https://bff.test'))
   assert.ok(!code.includes('process.env.GATSBY_BFF_API_URL'))
   assert.ok(!code.includes(token))
+
+  for (const asset of [
+    'CNAME',
+    '.nojekyll',
+    'favicon-32x32.png',
+    'icon-192x192.png',
+    'manifest.webmanifest',
+  ]) {
+    assert.ok(fs.existsSync(path.join(outDir, asset)), `missing ${asset}`)
+  }
+
+  const manifest = JSON.parse(read('manifest.webmanifest'))
+  assert.equal(manifest.name, 'MoscowJS Community Website')
+  assert.equal(manifest.short_name, 'MoscowJS')
+  assert.equal(manifest.start_url, '/')
+  assert.equal(manifest.background_color, '#000')
+  assert.equal(manifest.theme_color, '#F7DF1F')
+  assert.equal(manifest.display, 'minimal-ui')
+  assert.equal(manifest.lang, 'ru')
 })
 
 test('the build fails when Directus is not available', async t => {
