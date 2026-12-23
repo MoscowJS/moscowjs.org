@@ -934,3 +934,198 @@ describe('Data parity across all 14 Gatsby queries, assets, and site chrome', ()
     assert.equal(attempts, 2)
   })
 })
+
+describe('Talk routes and talk detail edge cases', () => {
+  it('getTalkRoutes skips talks with missing paper or empty paper.title', async () => {
+    const { mockFetch } = createMockFetch(url => {
+      if (url.pathname === '/items/talks') {
+        return {
+          body: {
+            data: [
+              { id: 'talk-valid', paper: { title: 'Переезд на Astro' } },
+              { id: 'talk-null-paper', paper: null },
+              { id: 'talk-null-title', paper: { title: null } },
+              { id: 'talk-empty-title', paper: { title: '' } },
+              { id: 'talk-missing-paper' },
+            ],
+          },
+        }
+      }
+      return { status: 404, body: { errors: [{ message: 'Not found' }] } }
+    })
+
+    const client = createDirectusClient({
+      url: BASE_URL,
+      token: TOKEN,
+      isBuildMode: true,
+      fetch: mockFetch,
+    })
+
+    const routes = await getTalkRoutes(client, createDirectusCache())
+    assert.deepEqual(routes, [
+      {
+        id: 'talk-valid',
+        title: 'Переезд на Astro',
+        path: talkPath('Переезд на Astro'),
+      },
+    ])
+  })
+
+  it('getTalkById handles null meetup_id, zero speakers, one speaker, and multiple speakers', async () => {
+    const talksById: Record<string, unknown> = {
+      'talk-no-meetup': {
+        id: 'talk-no-meetup',
+        paper: { id: 'p-1', title: 'Без митапа', theses: 'Тезисы' },
+        slides_url: 'https://slides.test/1',
+        record: '',
+        type: 'regular',
+        publish: 'published',
+        company: 'Acme',
+        scene: 'main',
+        speakers: [
+          {
+            persons_id: {
+              id: 'sp-1',
+              name: 'Иван Петров',
+              photo: null,
+              talks: [{ talks_id: null }, { talks_id: { company: 'Acme' } }],
+            },
+          },
+        ],
+        meetup_id: null,
+      },
+      'talk-zero-speakers': {
+        id: 'talk-zero-speakers',
+        paper: { id: 'p-2', title: 'Без спикеров', theses: '' },
+        slides_url: '',
+        record: '',
+        type: 'regular',
+        publish: 'published',
+        company: '',
+        scene: 'main',
+        speakers: [],
+        meetup_id: {
+          id: 'm-1',
+          slug: 'moscowjs-73',
+          title: 'MoscowJS 73',
+          date_start: '2026-08-15T19:00:00',
+        },
+      },
+      'talk-one-speaker': {
+        id: 'talk-one-speaker',
+        paper: { id: 'p-3', title: 'Один спикер', theses: 'Описание' },
+        slides_url: 'https://slides.test/3',
+        record: 'https://video.test/3',
+        type: 'regular',
+        publish: 'published',
+        company: 'Яндекс',
+        scene: 'main',
+        speakers: [
+          {
+            persons_id: {
+              id: 'sp-1',
+              name: 'Иван Петров',
+              photo: { id: 'photo-1', width: 400, height: 400 },
+              talks: [{ talks_id: { company: 'Яндекс' } }],
+            },
+          },
+        ],
+        meetup_id: {
+          id: 'm-1',
+          slug: 'moscowjs-73',
+          title: 'MoscowJS 73',
+          date_start: '2026-08-15T19:00:00',
+        },
+      },
+      'talk-multi-speakers': {
+        id: 'talk-multi-speakers',
+        paper: { id: 'p-4', title: 'Несколько спикеров', theses: '**Важно**' },
+        slides_url: '',
+        record: 'https://video.test/4',
+        type: 'regular',
+        publish: 'published',
+        company: 'Ignored',
+        scene: 'main',
+        speakers: [
+          {
+            persons_id: {
+              id: 'sp-1',
+              name: 'Иван Петров',
+              photo: { id: 'photo-1', width: 400, height: 400 },
+              talks: [
+                { talks_id: { company: 'Яндекс' } },
+                { talks_id: { company: ' Яндекс ' } },
+                { talks_id: null },
+              ],
+            },
+          },
+          {
+            persons_id: {
+              id: 'sp-2',
+              name: 'Мария Сидорова',
+              photo: null,
+              talks: [
+                { talks_id: { company: '' } },
+                { talks_id: { company: 'Авито' } },
+              ],
+            },
+          },
+        ],
+        meetup_id: {
+          id: 'm-1',
+          slug: 'moscowjs-73',
+          title: 'MoscowJS 73',
+          date_start: '2026-08-15T19:00:00',
+        },
+      },
+    }
+
+    const { mockFetch } = createMockFetch(url => {
+      const prefix = '/items/talks/'
+      if (url.pathname.startsWith(prefix)) {
+        const id = url.pathname.slice(prefix.length)
+        if (talksById[id]) {
+          return { body: { data: talksById[id] } }
+        }
+      }
+      return { status: 404, body: { errors: [{ message: 'Not found' }] } }
+    })
+
+    const client = createDirectusClient({
+      url: BASE_URL,
+      token: TOKEN,
+      isBuildMode: true,
+      fetch: mockFetch,
+    })
+    const cache = createDirectusCache()
+
+    const [noMeetup, zeroSpeakers, oneSpeaker, multiSpeakers] =
+      await Promise.all([
+        getTalkById(client, 'talk-no-meetup', cache),
+        getTalkById(client, 'talk-zero-speakers', cache),
+        getTalkById(client, 'talk-one-speaker', cache),
+        getTalkById(client, 'talk-multi-speakers', cache),
+      ])
+
+    assert.equal(noMeetup.meetup_id, null)
+    assert.equal(noMeetup.speakers.length, 1)
+    assert.equal(noMeetup.speakers[0].persons_id.photo, null)
+
+    assert.equal(zeroSpeakers.speakers.length, 0)
+    assert.equal(zeroSpeakers.meetup_id?.slug, 'moscowjs-73')
+
+    assert.equal(oneSpeaker.speakers.length, 1)
+    assert.equal(oneSpeaker.company, 'Яндекс')
+    assert.equal(
+      oneSpeaker.speakers[0].persons_id.photo?.url,
+      `${BASE_URL}/assets/photo-1`
+    )
+
+    assert.equal(multiSpeakers.speakers.length, 2)
+    assert.equal(
+      multiSpeakers.speakers[0].persons_id.photo?.url,
+      `${BASE_URL}/assets/photo-1`
+    )
+    assert.equal(multiSpeakers.speakers[1].persons_id.photo, null)
+  })
+})

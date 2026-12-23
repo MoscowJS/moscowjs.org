@@ -141,24 +141,29 @@ export type SpeakerDetail = Speaker<
   >
 >
 
-export type TalkDetail = Pick<
-  Talk<
-    Pick<Meetup, 'id' | 'slug' | 'title' | 'date_start'>,
-    Pick<Speaker<Pick<Talk, 'company'>>, 'id' | 'name' | 'photo' | 'talks'>,
-    Pick<Paper, 'id' | 'title' | 'theses'>
+export type TalkDetail = Omit<
+  Pick<
+    Talk<
+      Pick<Meetup, 'id' | 'slug' | 'title' | 'date_start'>,
+      Pick<Speaker<Pick<Talk, 'company'>>, 'id' | 'name' | 'photo' | 'talks'>,
+      Pick<Paper, 'id' | 'title' | 'theses'>
+    >,
+    | 'id'
+    | 'paper'
+    | 'slides_url'
+    | 'record'
+    | 'type'
+    | 'publish'
+    | 'company'
+    | 'scene'
+    | 'start_time'
+    | 'speakers'
+    | 'meetup_id'
   >,
-  | 'id'
-  | 'paper'
-  | 'slides_url'
-  | 'record'
-  | 'type'
-  | 'publish'
-  | 'company'
-  | 'scene'
-  | 'start_time'
-  | 'speakers'
-  | 'meetup_id'
->
+  'meetup_id'
+> & {
+  meetup_id: Pick<Meetup, 'id' | 'slug' | 'title' | 'date_start'> | null
+}
 
 export type ContactPerson = Pick<
   Speaker,

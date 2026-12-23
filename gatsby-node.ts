@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import type { CreatePagesArgs, GatsbyNode } from 'gatsby'
 
 import { config } from './config'
-import { talkPath, pagePath } from './src/utils/paths'
-import type { Page, Paper, Talk } from './src/models'
+import { pagePath } from './src/utils/paths'
+import type { Page } from './src/models'
 import type { WrappedWithDirectus } from './src/gatsby/types'
 
 const FETCH_GRAPHQL_QUERY_LIMIT = config.isBuildMode ? 100 : 10
@@ -21,9 +21,6 @@ export const onCreateWebpackConfig: GatsbyNode['onCreateWebpackConfig'] = ({
   }
 }
 
-type GraphqlDirectusTalks = {
-  talks: Array<Pick<Talk<never, never, Pick<Paper, 'title'>>, 'id' | 'paper'>>
-}
 type GraphqlDirectusPages = {
   pages: Array<Pick<Page, 'id' | 'slug' | 'template'>>
 }
@@ -73,22 +70,6 @@ export const createPages: GatsbyNode['createPages'] = async ({
 }) => {
   const { createPage } = actions
 
-  function talksQuery(limit: number, offset: number): string {
-    const query = `
-      query {
-        directus {
-          talks(limit: ${limit}, offset: ${offset}) {
-            id
-            paper {
-			        title
-		        }
-          }
-        }
-      }
-    `
-    return query
-  }
-
   function pagesQuery(limit: number, offset: number): string {
     const query = `
       query {
@@ -110,25 +91,6 @@ export const createPages: GatsbyNode['createPages'] = async ({
       }
     `
     return query
-  }
-
-  for await (const talks of fetchGraphqlQuery<GraphqlDirectusTalks>(
-    graphql,
-    talksQuery,
-    'talks'
-  )) {
-    talks.forEach(talk => {
-      if (!talk.paper?.title) {
-        console.error('Talk wrong format', talk.id)
-        return
-      }
-
-      createPage({
-        path: talkPath(talk.paper.title),
-        component: path.resolve(config.gatsby.src, 'templates/talk/index.tsx'),
-        context: { id: talk.id },
-      })
-    })
   }
 
   for await (const pages of fetchGraphqlQuery<GraphqlDirectusPages>(

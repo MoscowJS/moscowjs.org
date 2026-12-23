@@ -1,0 +1,72 @@
+---
+import { Markdown } from '../../../src/components/layout/markdown'
+import type { Meetup, Paper } from '../../../src/models'
+import { eventPath, talkPath } from '../../../src/utils/paths'
+
+interface Props {
+  event?: Pick<Meetup, 'id' | 'title' | 'slug' | 'date_start'> | null
+  talk: {
+    paper: Pick<Paper, 'id' | 'title' | 'theses'>
+    slides_url?: string
+    record?: string
+  }
+  level?: 1 | 2 | 3
+}
+
+const { event, talk, level = 2 } = Astro.props
+const HeadingTag = (['h1', 'h2', 'h3'] as const)[level - 1]
+const formattedDate = event?.date_start
+  ? new Date(event.date_start).toLocaleDateString()
+  : null
+---
+
+{
+  event && (
+    <div class="talk-meta">
+      <a href={eventPath(event.slug)}>{event.title}</a>
+      {formattedDate && (
+        <>
+          {', '}
+          <time datetime={event.date_start}>{formattedDate}</time>
+        </>
+      )}
+    </div>
+  )
+}
+<HeadingTag class="talk-header">
+  <a href={talkPath(talk.paper.title)}>{talk.paper.title}</a>
+</HeadingTag>
+<Markdown markdown={talk.paper.theses} />
+<p>
+  {
+    talk.slides_url && (
+      <a class="talk-link" href={talk.slides_url}>
+        Слайды
+      </a>
+    )
+  }
+  {
+    talk.record && (
+      <a class="talk-link" href={talk.record}>
+        Запись
+      </a>
+    )
+  }
+</p>
+
+<style>
+  .talk-meta {
+    font-size: 0.75rem;
+  }
+
+  .talk-header {
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+  }
+
+  .talk-link {
+    display: inline-block;
+    margin-right: 0.75rem;
+  }
+</style>
