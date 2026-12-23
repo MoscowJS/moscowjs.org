@@ -1,4 +1,4 @@
-import React, { FunctionComponent, useEffect, useRef } from 'react'
+import React, { FunctionComponent, useEffect, useRef, useState } from 'react'
 import { User, ThumbsUp } from 'react-feather'
 import { format } from 'date-fns'
 import { ru } from 'date-fns/locale'
@@ -31,8 +31,28 @@ const UnpublishedNotice = styled.div`
   justify-content: center;
   align-content: center;
   align-items: center;
+  padding: ${rhythm(0.5)};
+  text-align: center;
 
+  background: rgba(0, 0, 0, 0.78);
+  color: var(--color-text);
   backdrop-filter: blur(4px);
+
+  body.light-mode & {
+    background: rgba(255, 255, 255, 0.86);
+  }
+`
+
+const SrOnly = styled.span`
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 `
 
 const QuestionHeader = styled.div`
@@ -65,6 +85,16 @@ export const QuestionListItem: FunctionComponent<
   const isAdmin = useIsAdmin()
   const isObscured = !published && !isAdmin
   const contentRef = useRef<HTMLDivElement>(null)
+  const isMountedRef = useRef(true)
+  const isVotingRef = useRef(false)
+  const [voteAnnouncement, setVoteAnnouncement] = useState('')
+
+  useEffect(() => {
+    isMountedRef.current = true
+    return () => {
+      isMountedRef.current = false
+    }
+  }, [])
 
   useEffect(() => {
     const node = contentRef.current
@@ -81,6 +111,27 @@ export const QuestionListItem: FunctionComponent<
   const voteAriaLabel = userHasVoted
     ? `Вы проголосовали за вопрос, голосов: ${votes}`
     : `Проголосовать за вопрос, голосов: ${votes}`
+
+  const handleUpvote = () => {
+    if (!userCanVote || isObscured || !id || isVotingRef.current) {
+      return
+    }
+    isVotingRef.current = true
+    Promise.resolve(upvote(id))
+      .then(result => {
+        if (!isMountedRef.current || !result) {
+          return
+        }
+        const nextVotes =
+          typeof result?.snapshot?.val === 'function'
+            ? result.snapshot.val()
+            : votes + 1
+        setVoteAnnouncement(`Голос учтён, голосов: ${nextVotes}`)
+      })
+      .finally(() => {
+        isVotingRef.current = false
+      })
+  }
 
   return (
     <QuestionContainer {...flippedProps}>
@@ -118,11 +169,12 @@ export const QuestionListItem: FunctionComponent<
               <BadgeButton
                 size="xxxs"
                 active={Boolean(userHasVoted)}
-                disabled={!userCanVote || isObscured}
+                disabled={isObscured}
+                aria-disabled={!userCanVote || undefined}
                 tabIndex={isObscured ? -1 : undefined}
                 aria-pressed={Boolean(userHasVoted)}
                 aria-label={voteAriaLabel}
-                onClick={() => upvote(id!)}
+                onClick={handleUpvote}
               >
                 {userHasVoted && <span aria-hidden="true">✓ </span>}
                 {votes}{' '}
@@ -138,6 +190,9 @@ export const QuestionListItem: FunctionComponent<
 
           <p className="question">{question}</p>
         </div>
+        <SrOnly role="status" aria-live="polite" aria-atomic="true">
+          {voteAnnouncement}
+        </SrOnly>
       </Panel>
     </QuestionContainer>
   )

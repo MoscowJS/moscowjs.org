@@ -25,7 +25,7 @@ const { session } = await getQnaSessionConfig()
         talkKey={`${talk.title}, ${talk.speaker}`}
         client:only="react"
       >
-        <p slot="fallback">Загрузка...</p>
+        <p slot="fallback" role="status">Загрузка...</p>
       </QnaTalkIsland>
     ) : (
       <p>В настоящий момент вопросы не принимаются.</p>

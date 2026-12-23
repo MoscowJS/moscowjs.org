@@ -104,7 +104,7 @@ const ItemIcon: FunctionComponent<IconProps> = ({
       size={size}
       verticalAlign={verticalAlign}
     >
-      <Icon size={getSize(size)} />
+      <Icon size={getSize(size)} aria-hidden="true" focusable="false" />
     </ImageContainer>
   )
 }

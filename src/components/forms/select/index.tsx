@@ -9,6 +9,11 @@ export const Select = styled.select`
   max-width: 100%;
   width: 100%;
 
+  option {
+    background-color: var(--color-background);
+    color: var(--color-text);
+  }
+
   &:focus-visible {
     outline: var(--focus-ring-width) solid var(--focus-ring-outer);
     outline-offset: var(--focus-ring-offset);
