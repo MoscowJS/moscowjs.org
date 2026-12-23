@@ -2,9 +2,18 @@ import React, { useState, type FunctionComponent } from 'react'
 import styled from 'styled-components'
 
 import { Button, CheckboxToggle, Input, Textarea } from '../../components/forms'
+import { rhythm } from '../../utils/typography'
 
 const YellowStar = styled.sup`
-  color: var(--color-primary);
+  color: var(--color-links);
+`
+
+const FormGroup = styled.div`
+  margin-bottom: ${rhythm(0.5)};
+`
+
+const FieldHint = styled.div`
+  margin-bottom: ${rhythm(0.25)};
 `
 
 const FullWidthInput = styled(Input)`
@@ -14,6 +23,18 @@ const FullWidthInput = styled(Input)`
 const FullWidthTextarea = styled(Textarea)`
   width: 100%;
 `
+
+const StatusBanner = styled.div<{ $success: boolean }>`
+  margin-top: 16px;
+  padding: 12px;
+  border-radius: 4px;
+  background-color: ${({ $success }) => ($success ? '#d4edda' : '#f8d7da')};
+  color: ${({ $success }) => ($success ? '#155724' : '#721c24')};
+  border: 1px solid ${({ $success }) => ($success ? '#c3e6cb' : '#f5c6cb')};
+`
+
+const ACCEPT_ERROR_MESSAGE =
+  'Необходимо согласиться с правилами поведения MoscowJS'
 
 const CfpAsyncContainer: FunctionComponent = () => {
   const [isChecked, setIsChecked] = useState(false)
@@ -29,11 +50,25 @@ const CfpAsyncContainer: FunctionComponent = () => {
   const [submitStatus, setSubmitStatus] = useState<{
     success?: boolean
     message?: string
+    field?: 'accept'
   } | null>(null)
 
   const handleCheckboxChange = () => {
-    setIsChecked(prevState => !prevState)
-    setFormData(prev => ({ ...prev, accept: isChecked ? 'false' : 'true' }))
+    const nextChecked = !isChecked
+    setIsChecked(nextChecked)
+    setFormData(prev => ({ ...prev, accept: nextChecked ? 'true' : 'false' }))
+    if (nextChecked && submitStatus?.field === 'accept') {
+      setSubmitStatus(null)
+    }
+  }
+
+  const handleAcceptInvalid = (e: React.InvalidEvent<HTMLInputElement>) => {
+    e.preventDefault()
+    setSubmitStatus({
+      success: false,
+      field: 'accept',
+      message: ACCEPT_ERROR_MESSAGE,
+    })
   }
 
   const handleInputChange = (
@@ -56,7 +91,8 @@ const CfpAsyncContainer: FunctionComponent = () => {
     if (!isChecked) {
       setSubmitStatus({
         success: false,
-        message: 'Необходимо согласиться с правилами поведения MoscowJS',
+        field: 'accept',
+        message: ACCEPT_ERROR_MESSAGE,
       })
       return
     }
@@ -111,46 +147,58 @@ const CfpAsyncContainer: FunctionComponent = () => {
     }
   }
 
+  const isAcceptInvalid = submitStatus?.field === 'accept' && !isChecked
+
   return (
     <>
       <h2>Call for Papers</h2>
       <form role="form" onSubmit={handleSubmit}>
         <p>
+          <small>
+            Поля, отмеченные <YellowStar aria-hidden="true">*</YellowStar>,
+            обязательны для заполнения.
+          </small>
+        </p>
+
+        <FormGroup>
           <label htmlFor="cfp-name">
-            Как к тебе обращаться? <YellowStar>*</YellowStar>
+            Как к тебе обращаться? <YellowStar aria-hidden="true">*</YellowStar>
           </label>
           <FullWidthInput
             required={true}
             name="name"
             id="cfp-name"
+            autoComplete="name"
             placeholder="My Name Is"
             value={formData.name}
             onChange={handleInputChange}
           />
-        </p>
+        </FormGroup>
 
-        <p>
+        <FormGroup>
           <label htmlFor="cfp-contacts">
-            Как с тобой лучше связаться? <YellowStar>*</YellowStar>
+            Как с тобой лучше связаться?{' '}
+            <YellowStar aria-hidden="true">*</YellowStar>
           </label>
-          <p>
-            <small>
+          <FieldHint>
+            <small id="cfp-contacts-hint">
               Укажите удобный для тебя вид связи. Например, @my-telegram-id
             </small>
-          </p>
+          </FieldHint>
           <FullWidthInput
             required={true}
             name="contacts"
             id="cfp-contacts"
+            aria-describedby="cfp-contacts-hint"
             placeholder="@my-telegram-id"
             value={formData.contacts}
             onChange={handleInputChange}
           />
-        </p>
+        </FormGroup>
 
-        <p>
+        <FormGroup>
           <label htmlFor="cfp-title">
-            Название доклада <YellowStar>*</YellowStar>
+            Название доклада <YellowStar aria-hidden="true">*</YellowStar>
           </label>
           <FullWidthInput
             required={true}
@@ -160,19 +208,22 @@ const CfpAsyncContainer: FunctionComponent = () => {
             value={formData.title}
             onChange={handleInputChange}
           />
-        </p>
+        </FormGroup>
 
-        <p>
+        <FormGroup>
           <label htmlFor="cfp-theses">
-            О чем будешь рассказывать? <YellowStar>*</YellowStar>
+            О чем будешь рассказывать?{' '}
+            <YellowStar aria-hidden="true">*</YellowStar>
           </label>
-          <p>
-            <small>
+          <FieldHint>
+            <small id="cfp-theses-hint">
               Напиши основные тезисы или идею твоего доклада. Всего пара-тройка
               предложений, но организаторам будет намного понятней.
             </small>
-          </p>
+          </FieldHint>
           <FullWidthTextarea
+            id="cfp-theses"
+            aria-describedby="cfp-theses-hint"
             required={true}
             rows={3}
             name="theses"
@@ -180,61 +231,66 @@ const CfpAsyncContainer: FunctionComponent = () => {
             value={formData.theses}
             onChange={handleTextareaChange}
           />
-        </p>
+        </FormGroup>
 
-        <p>
+        <FormGroup>
           <label htmlFor="cfp-message">Дополнительная информация</label>
-          <p>
-            <small>
+          <FieldHint>
+            <small id="cfp-message-hint">
               Любая информация, которой ты хотел бы поделиться с организаторами.
             </small>
-          </p>
+          </FieldHint>
           <FullWidthTextarea
+            id="cfp-message"
+            aria-describedby="cfp-message-hint"
             rows={3}
             name="message"
             placeholder="Extra information ..."
             value={formData.message}
             onChange={handleTextareaChange}
           />
-        </p>
+        </FormGroup>
 
-        <p>
+        <FormGroup>
           <label htmlFor="cfp-accept">
             Отправляя эту заявку я соглашаюсь с Правилами поведения MoscowJS
-            <YellowStar> *</YellowStar>
+            <YellowStar aria-hidden="true"> *</YellowStar>
           </label>
           <br />
           <CheckboxToggle
             checked={isChecked}
             onChange={handleCheckboxChange}
+            onInvalid={handleAcceptInvalid}
             required={true}
             name="accept"
             id="cfp-accept"
+            aria-invalid={isAcceptInvalid ? 'true' : undefined}
+            aria-describedby={isAcceptInvalid ? 'cfp-accept-error' : undefined}
           />
-        </p>
+        </FormGroup>
 
-        <p>
+        <FormGroup>
           <Button type="submit" disabled={isSubmitting}>
             {isSubmitting ? 'Отправляется...' : 'Отправить'}
           </Button>
-        </p>
+        </FormGroup>
 
-        {submitStatus && (
-          <div
-            style={{
-              marginTop: '16px',
-              padding: '12px',
-              borderRadius: '4px',
-              backgroundColor: submitStatus.success ? '#d4edda' : '#f8d7da',
-              color: submitStatus.success ? '#155724' : '#721c24',
-              border: `1px solid ${
-                submitStatus.success ? '#c3e6cb' : '#f5c6cb'
-              }`,
-            }}
-          >
-            {submitStatus.message}
-          </div>
-        )}
+        <div
+          id={isAcceptInvalid ? 'cfp-accept-error' : undefined}
+          role="alert"
+          aria-live="assertive"
+          aria-atomic="true"
+        >
+          {submitStatus && !submitStatus.success && (
+            <StatusBanner $success={false}>{submitStatus.message}</StatusBanner>
+          )}
+        </div>
+
+        <div role="status" aria-live="polite" aria-atomic="true">
+          {submitStatus && submitStatus.success && (
+            <StatusBanner $success={true}>{submitStatus.message}</StatusBanner>
+          )}
+        </div>
       </form>
     </>
   )
