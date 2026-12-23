@@ -32,10 +32,16 @@ npm install
 cp .env.example .env
 ```
 
-2. Run develop script
+2. Run dev server
 
 ```
-node --require dotenv/config node_modules/.bin/gatsby build -- --verbose
+npm run dev
+```
+
+Or build the static site into `dist/`:
+
+```
+npm run build
 ```
 
 ## Features

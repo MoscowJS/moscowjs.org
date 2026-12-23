@@ -4,67 +4,72 @@ This file provides guidance to AI coding agents (Claude Code, Codex, Cursor, etc
 
 ## Project overview
 
-Gatsby (v4, React 17, TypeScript) site for moscowjs.org undergoing incremental page-by-page migration to Astro (v5, TypeScript) on the `astro` branch. Content (pages, speakers, talks, meetups, partners, config) is sourced at build time from a headless Directus CMS via GraphQL (`@directus/gatsby-source-directus`). A small set of interactive features (Q&A during talks, login) run client-side against Firebase (Auth + Realtime Database).
+Astro (v5, TypeScript) static site for moscowjs.org with React (v17) client islands for interactive features. Content (pages, speakers, talks, meetups, partners, config) is sourced at build time from a headless Directus CMS via its REST API (`src/directus/`). A small set of interactive features (Q&A during talks, login, CFP form) run client-side against Firebase (Auth + Realtime Database) or the CFP BFF API.
 
-### Astro migration workflow
+### Astro architecture
 
-- **Target branch:** All Astro migration commits and pull requests must target branch `astro`. Pull request checks run for `astro` and `main`. Only `main` publishes to `gh-pages`: merge `astro` into `main` to release migrated pages.
-- **Directories:** Astro source files live in `src-astro/` (`tsconfig.astro.json`), static assets live in `astro-public/`, Astro builds to `dist/`, Gatsby builds to `public/`, and the combined deployable site is assembled in `build-combined/`.
-- **Route override rules:** `npm run build:combined` runs `gatsby build`, then `astro build`, and finally `scripts/combine-builds.mjs`. The combine script copies Gatsby `public/` first and then copies Astro `dist/` on top of it. It also deletes the Gatsby `page-data.json` of each migrated route. Without that file, a Gatsby `<Link>` does a full page load and opens the Astro page. With it, the visitor sees the old Gatsby page.
-- **Migrated routes:** `/`, `/login/`, `/qna/talk/:index/`, `/events/:slug/`, `/speakers/:slug/`, and the Directus pages with the template `cfp`, `qna`, `events`, `speakers`, `page`, or `contacts` (`src-astro/pages/[...slug].astro`). `npm run develop` does not serve these routes. Use `npm run astro:dev`.
-- **When you migrate a route:** delete its Gatsby template and its `createPage` call in the same pull request. Read data with `src/directus`. Let the build fail if Directus is not available.
-- **React in Astro:** static React components render at build time without a `client:*` directive. Use `client:only="react"` only for the Firebase and form islands. Do not import the `src/components/layout` barrel, because it imports `gatsby`: import the component directory. Do not use the styled-components `css` prop, because Astro has no Babel plugin for it: use `styled(Component)`.
-- **GitHub Pages files:** Astro copies `astro-public/CNAME` (custom domain) and `astro-public/.nojekyll` (lets GitHub Pages serve the `_astro/` directory) into `dist/`. The combine script fails if `CNAME` is missing.
+- **Directories:** Astro source files live in `src-astro/` (`tsconfig.astro.json`), static assets live in `astro-public/`, and Astro builds the static site into `dist/`.
+- **Routes:** `/`, `/login/`, `/qna/talk/:index/`, `/events/:slug/`, `/speakers/:slug/`, `/talks/:slug/`, and the Directus pages with the template `cfp`, `qna`, `events`, `speakers`, `page`, or `contacts` (`src-astro/pages/[...slug].astro`).
+- **Directus data layer:** Read Directus data only through `src/directus/`. If Directus is not available, the build must fail without fallback content.
+- **React in Astro:** Static React components render at build time without a `client:*` directive. Use `client:only="react"` only for the Firebase and form islands. Do not use the styled-components `css` prop, because Astro has no Babel plugin for it: use `styled(Component)`.
+- **GitHub Pages files:** Astro copies `astro-public/CNAME` (custom domain), `astro-public/.nojekyll` (lets GitHub Pages serve the `_astro/` directory), `astro-public/favicon-32x32.png`, `astro-public/icon-192x192.png`, and `astro-public/manifest.webmanifest` into `dist/`.
 
 ## Commands
 
 ```
-npm run develop        # gatsby develop with dotenv loaded — local Gatsby dev server
-npm run build          # gatsby build (outputs to public/)
-npm run astro:dev      # astro dev with dotenv loaded — local Astro dev server
-npm run astro:build    # astro build (outputs to dist/)
+npm run dev            # astro dev with dotenv loaded — local Astro dev server
+npm run develop        # alias for npm run dev
+npm run build          # astro build with dotenv loaded (outputs to dist/)
+npm run astro:dev      # alias for npm run dev
+npm run astro:build    # alias for npm run build
 npm run astro:check    # astro check --tsconfig tsconfig.astro.json (Astro typecheck)
-npm run build:combined # gatsby build + astro build + overlay into build-combined/
-npm test               # unit tests for scripts/ and src/directus/ (no site build necessary)
-npm run serve          # serve the Gatsby production build locally
-npm run clean          # gatsby clean (clear .cache/public, fixes stale graphql/type errors)
-npm run lint:tsc       # tsc --noEmit (Gatsby TypeScript check, excludes src-astro/)
+npm test               # unit and build tests for scripts/, src/directus/, and src/features/qna/
+npm run serve          # astro preview — serve the production build locally
+npm run lint:tsc       # tsc --noEmit (TypeScript check for src/, excludes src-astro/)
 npm run lint:prettier  # prettier . --check
-npm run deploy         # build:combined && gh-pages -d build-combined
+npm run deploy         # build && gh-pages --dotfiles -d dist
 ```
 
 Node version is pinned via `.nvmrc` (20.16.0) — use `n auto` or `nvm use`.
 
-Pre-commit (husky + lint-staged) runs `tsc --noEmit` and `prettier --write` on staged `*.{js,ts,json,md,y*ml}` files. Don't bypass this with `--no-verify`.
+Pre-commit (husky + lint-staged) runs `prettier --write` on staged `*.{js,ts,json,md,y*ml}` files. Don't bypass this with `--no-verify`.
 
 ### Local setup
 
-Requires a `.env` (copy from `.env.example`). Required vars, validated at import-time by `config.ts` (throws if missing): `GATSBY_SRC_ROOT`, `SITE_URL`, `DIRECTUS_URL`, `DIRECTUS_TOKEN`, `GATSBY_BFF_API_URL`. `DIRECTUS_TOKEN` is a personal access token from the Directus admin panel. Set `GATSBY_PRINT_CONFIG=true` to log the (secret-obfuscated) resolved config on startup.
+Requires a `.env` (copy from `.env.example`). Required vars: `DIRECTUS_URL`, `DIRECTUS_TOKEN`, `GATSBY_BFF_API_URL` (used by the CFP island at build time), and optionally `SITE_URL`. `DIRECTUS_TOKEN` is a personal access token from the Directus admin panel.
 
 ## Architecture
 
-### Data flow: Directus → GraphQL → pages
+### Data flow: Directus → `src/directus/` → Astro pages
 
-All content lives in Directus, not in the repo. `gatsby-config.ts` registers `@directus/gatsby-source-directus`, which exposes Directus collections under the `directus` GraphQL namespace (queried in page/template components via `graphql` template tags, e.g. `directus { pages_by_id(id: $id) { ... } }`).
+All content lives in Directus, not in the repo. `src/directus/` fetches Directus collections at build time and caches results per build.
 
-`gatsby-node.ts` (`createPages`) is the entry point for static page generation. It paginates through four Directus collections using `fetchGraphqlQuery` (an async generator) and calls `createPage` for each:
+Astro pages under `src-astro/pages/` generate static routes via `getStaticPaths`:
 
-- `persons` → `/speakers/:name/` → `templates/speaker`
-- `talks` → `/talks/:title/` → `templates/talk`
-- `meetups` → `/events/:slug/` → `templates/event`
-- `pages` (filtered by `template in [speakers, page, events, contacts]` and `status = published`) → `/:slug/` → `templates/<template>` (template name comes directly from the Directus `template` field, so the directory under `src/templates/` must match exactly)
+- `src-astro/pages/index.astro` → `/`
+- `src-astro/pages/speakers/[slug].astro` → `/speakers/:name/`
+- `src-astro/pages/talks/[slug].astro` → `/talks/:title/`
+- `src-astro/pages/events/[slug].astro` → `/events/:slug/`
+- `src-astro/pages/[...slug].astro` → Directus `pages` (templates `cfp`, `qna`, `events`, `speakers`, `page`, `contacts`) → `/:slug/`
+- `src-astro/pages/login.astro` → `/login/`
+- `src-astro/pages/qna/talk/[index].astro` → `/qna/talk/:index/`
 
 Page paths are built by `src/utils/paths.ts` (`speakerPath`, `talkPath`, `eventPath`, `pagePath`), which all funnel through a shared `slugify` (uses `src/utils/charMap.ts` to transliterate Cyrillic, lowercases, strips punctuation). Always reuse these helpers instead of building URLs by hand — page creation and any in-app links must produce identical paths.
 
-`FETCH_GRAPHQL_QUERY_LIMIT` and pagination behavior differ between local dev (`config.isBuildMode === false`, single page of 10) and CI/production build (`GITHUB_ACTIONS_PR` unset → `isBuildMode = true`, paginates 100 at a time). The `pages` query always paginates regardless of mode (`buildMode = true` hardcoded in that call).
+Pagination behavior differs between PR checks (`GITHUB_ACTIONS_PR=1`, single page of 10 for persons/talks/meetups) and production builds (`GITHUB_ACTIONS_PR` unset or `0`, paginates 100 at a time). Published `pages` always paginate completely.
 
 ### Directory layout
 
-- `src/templates/*` — one directory per Directus `template` value; each is a page-level component with its own `graphql` query, resolved dynamically by name from `gatsby-node.ts`.
-- `src/features/*` — self-contained feature modules (qna, login, firebase, events, talks, speakers, partners, cfp), each typically with its own `hooks/` and barrel `index.ts`/`index.tsx`.
+- `src-astro/pages/*` — Astro route entry points.
+- `src-astro/components/*` — Astro presentation components (events, speakers, talks, partners, media, Header, ContactsContent).
+- `src-astro/layouts/BaseLayout.astro` — shared HTML shell, head metadata, header, hero, and footer.
+- `src-astro/styles/global.css` — global CSS variables and base styles.
+- `src-astro/islands/*` — React `client:only="react"` island wrappers for Q&A.
+- `src/directus/*` — Directus REST client, queries, loaders, asset helpers, and unit tests.
+- `src/features/*` — interactive client-side feature modules (`qna`, `login`, `firebase`, `cfp`).
 - `src/components/layout`, `src/components/elements`, `src/components/forms`, `src/components/icons` — shared, presentational UI building blocks (styled-components), independent of Directus/Firebase.
-- `src/models/*.h.ts` — hand-written TypeScript types mirroring Directus collection shapes (not generated); `models/index.ts` re-exports them plus `WrappedWithDirectus<T>`, the generic wrapper for `{ directus: T }` GraphQL responses used throughout templates and `gatsby-node.ts`.
-- `src/utils` — `paths.ts` (slugging/routing), `seo.tsx`, `transformConfig.ts` (flattens Directus `config` key/value rows into an object), `typography.ts` (react-typography config), `charMap.ts`.
+- `src/models/*.h.ts` — hand-written TypeScript types mirroring Directus collection shapes.
+- `src/utils` — `paths.ts` (slugging/routing), `events.ts`, `speakers.ts`, `transformConfig.ts` (flattens Directus `config` key/value rows into an object), `typography.ts` (typography config), `charMap.ts`.
 
 ### Firebase-backed Q&A feature (`src/features/qna`)
 

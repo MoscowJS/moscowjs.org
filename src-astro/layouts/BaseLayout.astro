@@ -1,7 +1,7 @@
 ---
 import { Twitter, Youtube } from 'react-feather'
 
-import '../../src/components/layout/globalLayout/styles.css'
+import '../styles/global.css'
 import { Telegram } from '../../src/components/icons/telegram'
 import {
   getFooterNavigation,
@@ -51,7 +51,7 @@ const hasHero = Astro.slots.has('hero')
     <meta name="twitter:description" content={site.description} />
     <meta name="theme-color" content="#F7DF1F" />
     {noindex && <meta name="robots" content="noindex, nofollow" />}
-    {/* gatsby-plugin-manifest makes these two files. */}
+    {/* Static assets served from astro-public/. */}
     <link rel="icon" href="/favicon-32x32.png" type="image/png" />
     <link rel="manifest" href="/manifest.webmanifest" crossorigin="anonymous" />
     <link

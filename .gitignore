@@ -55,14 +55,10 @@ typings/
 .env*
 !.env.example
 
-# gatsby files
+# build and cache files
 .cache/
-public
-
-# astro and combined build files
 .astro/
 dist/
-build-combined/
 
 # Mac files
 .DS_Store
