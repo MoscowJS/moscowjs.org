@@ -68,6 +68,7 @@ const transformList = (
           talk,
         } = snapshot.val()
         const id = snapshot.key
+        const userHasVoted = userVotes[id] === id
 
         return {
           id,
@@ -79,11 +80,9 @@ const transformList = (
           talk,
           answered,
           published,
+          userHasVoted,
           userCanVote:
-            published &&
-            !answered &&
-            userVotes[id] !== id &&
-            user.uid !== authorId,
+            published && !answered && !userHasVoted && user.uid !== authorId,
         }
       })
       .sort(sorter)

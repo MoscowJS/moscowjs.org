@@ -38,16 +38,16 @@ export const QuestionsList: FunctionComponent<{
   // TODO: выделить вопрос в отдельный компонент
   // тогда можно будет убрать userCanVote, и всю логику с голосами вынести в хук useUpvote
   return (
-    <>
+    <Flipper flipKey={questions.map(({ id }) => id).join(', ')}>
       <QuestionsListContainer>
-        <Flipper flipKey={questions.map(({ id }) => id).join(', ')}>
-          {questions.map(question => (
-            <Flipped key={question.id} flipId={question.id}>
-              <QuestionListItem {...question} />
-            </Flipped>
-          ))}
-        </Flipper>
+        {questions.map(question => (
+          <Flipped key={question.id} flipId={question.id}>
+            {flippedProps => (
+              <QuestionListItem {...question} flippedProps={flippedProps} />
+            )}
+          </Flipped>
+        ))}
       </QuestionsListContainer>
-    </>
+    </Flipper>
   )
 }

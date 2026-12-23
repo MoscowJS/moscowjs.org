@@ -1,4 +1,5 @@
 import React, { type FunctionComponent, type ReactNode } from 'react'
+import { X } from 'react-feather'
 import { Dialog, DialogStateReturn, DialogBackdrop } from 'reakit/Dialog'
 import styled from 'styled-components'
 
@@ -9,6 +10,7 @@ const BackdropStyled = styled(DialogBackdrop)`
   bottom: 0;
   left: 0;
   right: 0;
+  z-index: 100;
   opacity: 0;
   transition: opacity 250ms ease-in-out;
 
@@ -40,6 +42,7 @@ const DialogContainer = styled.div`
 const DialogStyled = styled(Dialog)`
   width: calc(100vw - 2.4rem);
   max-width: 20rem;
+  max-height: calc(100vh - 2.4rem);
   display: inline-block;
   text-align: left;
   vertical-align: middle;
@@ -56,15 +59,63 @@ const DialogStyled = styled(Dialog)`
   }
 `
 
-export const Modal: FunctionComponent<{
+const CloseButton = styled.button`
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  background: transparent;
+  color: var(--color-text);
+  border: 1px solid transparent;
+  border-radius: 4px;
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(125, 125, 125, 0.25);
+    border-color: var(--color-text);
+  }
+
+  &:focus {
+    box-shadow: var(--color-outline);
+  }
+`
+
+type ModalAccessibleNameProps =
+  | { 'aria-label': string; 'aria-labelledby'?: string }
+  | { 'aria-label'?: string; 'aria-labelledby': string }
+
+export type ModalProps = ModalAccessibleNameProps & {
   dialog: DialogStateReturn
   children: ReactNode
-}> = ({ dialog, ...props }) => {
+  closeLabel?: string
+}
+
+export const Modal: FunctionComponent<ModalProps> = ({
+  dialog,
+  children,
+  closeLabel = 'Закрыть',
+  ...props
+}) => {
   return (
     <>
       <BackdropStyled {...dialog}>
         <DialogContainer>
-          <DialogStyled {...dialog} {...props} />
+          <DialogStyled {...dialog} {...props}>
+            <CloseButton
+              type="button"
+              aria-label={closeLabel}
+              title={closeLabel}
+              onClick={() => dialog.hide()}
+            >
+              <X size={18} aria-hidden="true" focusable="false" />
+            </CloseButton>
+            {children}
+          </DialogStyled>
         </DialogContainer>
       </BackdropStyled>
     </>

@@ -13,4 +13,5 @@ export type QuestionData = Partial<{
 
   // generated
   userCanVote: boolean
+  userHasVoted: boolean
 }>

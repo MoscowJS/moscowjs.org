@@ -29,6 +29,8 @@ const TextareaInner = styled.textarea`
 `
 
 export const Textarea: FunctionComponent<{
+  id?: string
+  'aria-describedby'?: string
   onChange?: (event: SyntheticEvent<HTMLTextAreaElement>) => void
   onClick?: (event: SyntheticEvent<HTMLTextAreaElement>) => void
   rows?: number

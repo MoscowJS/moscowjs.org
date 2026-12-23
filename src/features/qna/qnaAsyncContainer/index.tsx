@@ -29,13 +29,22 @@ const QnaTab = styled(Tab)`
   }
 `
 
+const FilterLabel = styled.label`
+  display: block;
+  margin-bottom: ${rhythm(0.25)};
+`
+
+const StatusMessage = styled.p`
+  margin-bottom: ${rhythm(0.75)};
+`
+
 const QnaAsyncContainerContent: FunctionComponent = () => {
   const [list, allTalks, loading] = useQnaList()
   const tab = useTabState()
   const isAdmin = useIsAdmin()
   const sessionId = useContext(SessionContext)
   const [selectedTalk, selectTalk] = useState('Все вопросы')
-  const handleTalkChange = (event: any) => {
+  const handleTalkChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
     selectTalk(event.target.value)
   }
 
@@ -52,21 +61,35 @@ const QnaAsyncContainerContent: FunctionComponent = () => {
     )
   }
 
+  const statusText = loading
+    ? 'Загрузка...'
+    : list.answered.length
+    ? `Найдено вопросов: ${list.published.length}, отвеченных: ${list.answered.length}`
+    : `Найдено вопросов: ${list.published.length}`
+
   return (
     <>
       <QuestionForm />
-      {loading ? (
-        <p>Загрузка...</p>
-      ) : (
+      <StatusMessage role="status" aria-live="polite" aria-atomic="true">
+        {statusText}
+      </StatusMessage>
+      {!loading && (
         <>
           <p>
+            <FilterLabel htmlFor="qna-talk-filter">
+              Фильтр по докладу
+            </FilterLabel>
             <Select
-              aria-placeholder={'Фильтр вопросов'}
+              id="qna-talk-filter"
+              value={selectedTalk}
               onChange={handleTalkChange}
             >
-              <option>Все вопросы</option>
+              <option value="Все вопросы">Все вопросы</option>
               {allTalks.map(talk => (
-                <option key={talk.title} id={talk.title}>
+                <option
+                  key={talk.title}
+                  value={`${talk.title}, ${talk.speaker}`}
+                >
                   {talk.title}, {talk.speaker}
                 </option>
               ))}

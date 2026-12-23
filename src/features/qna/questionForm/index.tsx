@@ -12,12 +12,13 @@ import { useDialogState, DialogDisclosure } from 'reakit/Dialog'
 import { useAdd } from '../../../features/qna'
 import { allTalks } from '../talks'
 
-const FakeTextarea = styled.div`
-  cursor: text;
+const TriggerButton = styled.button`
+  cursor: pointer;
   background: none;
   border: none;
+  padding: ${rhythm(0.25)} 0;
 
-  color: rgb(117, 117, 117);
+  color: var(--color-text);
   border-bottom: 1px solid var(--color-primary);
   width: 100%;
   margin-bottom: ${rhythm(1)};
@@ -25,6 +26,28 @@ const FakeTextarea = styled.div`
 
   &:focus {
     box-shadow: var(--color-outline);
+  }
+`
+
+const DialogTitle = styled.h2`
+  font-size: ${rhythm(0.9)};
+  margin-top: 0;
+  margin-bottom: ${rhythm(0.75)};
+  padding-right: 2.25rem;
+`
+
+const FieldLabel = styled.label`
+  display: block;
+  margin-bottom: ${rhythm(0.25)};
+`
+
+const ErrorAlert = styled.div`
+  color: #b00020;
+  margin-bottom: ${rhythm(0.75)};
+  font-weight: 600;
+
+  body:not(.light-mode) & {
+    color: #ff8a80;
   }
 `
 
@@ -43,26 +66,40 @@ export type QuestionFormData = {
 }
 export const QuestionForm: FunctionComponent = () => {
   const [disabled, setDisabled] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const add = useAdd()
-  const form = useRef(null)
+  const form = useRef<HTMLFormElement>(null)
   const dialog = useDialogState({ animated: 250 })
   const talks = allTalks.filter(talk => talk.timeEnd > +new Date())
 
   const handleSubmit: FormEventHandler<HTMLFormElement> = event => {
     event.preventDefault()
-    setDisabled(true)
+    if (!add) {
+      return
+    }
 
-    const formData = new FormData(event.currentTarget)
+    const formElement = event.currentTarget
+    setDisabled(true)
+    setError(null)
+
+    const formData = new FormData(formElement)
     const result: any = {}
 
     formData.forEach((value, name) => (result[name] = value || ''))
-    event.currentTarget.reset()
 
-    add &&
-      add(result).then(() => {
+    Promise.resolve(add(result))
+      .then(() => {
+        if (form.current) {
+          formElement.reset()
+          setDisabled(false)
+          setError(null)
+          dialog.hide()
+        }
+      })
+      .catch(() => {
         if (form.current) {
           setDisabled(false)
-          dialog.hide()
+          setError('Не удалось отправить вопрос. Попробуйте ещё раз.')
         }
       })
   }
@@ -73,14 +110,19 @@ export const QuestionForm: FunctionComponent = () => {
 
   return (
     <>
-      <DialogDisclosure {...dialog} as={FakeTextarea}>
+      <DialogDisclosure {...dialog} as={TriggerButton} type="button">
         Добавь свой вопрос
       </DialogDisclosure>
 
-      <Modal dialog={dialog}>
-        <form role="form" ref={form} action="/" onSubmit={handleSubmit}>
+      <Modal dialog={dialog} aria-labelledby="question-form-title">
+        <DialogTitle id="question-form-title">Задать вопрос</DialogTitle>
+        <form ref={form} action="/" onSubmit={handleSubmit}>
           <p>
+            <FieldLabel htmlFor="question-form-question">
+              Твой вопрос
+            </FieldLabel>
             <FullWidthTextarea
+              id="question-form-question"
               rows={3}
               required={true}
               placeholder="Твой вопрос"
@@ -90,10 +132,18 @@ export const QuestionForm: FunctionComponent = () => {
           </p>
 
           <p>
-            <label htmlFor="talk">Выбери доклад:</label>
-            <Select id="talk" aria-placeholder={'Доклад'} name="talk" required>
+            <FieldLabel htmlFor="question-form-talk">Выбери доклад:</FieldLabel>
+            <Select
+              id="question-form-talk"
+              name="talk"
+              required
+              disabled={disabled}
+            >
               {talks.map(talk => (
-                <option key={talk.title} id={talk.title}>
+                <option
+                  key={talk.title}
+                  value={`${talk.title}, ${talk.speaker}`}
+                >
                   {talk.title}, {talk.speaker}
                 </option>
               ))}
@@ -101,27 +151,39 @@ export const QuestionForm: FunctionComponent = () => {
           </p>
 
           <p>
+            <FieldLabel htmlFor="question-form-author">
+              Имя (необязательно)
+            </FieldLabel>
             <FullWidthInput
+              id="question-form-author"
               name="author"
+              autoComplete="name"
               placeholder="Имя (необязательно)"
               disabled={disabled}
             />
           </p>
 
           <p>
+            <FieldLabel htmlFor="question-form-contacts">
+              Контакты (необязательно)
+            </FieldLabel>
             <FullWidthInput
+              id="question-form-contacts"
               name="contacts"
+              aria-describedby="question-form-contacts-hint"
               placeholder="Контакты (необязательно)"
               disabled={disabled}
             />
           </p>
 
           <p>
-            <small>
+            <small id="question-form-contacts-hint">
               Контактные данные не публикуются и используются для связи с
               авторами лучших вопросов
             </small>
           </p>
+
+          <ErrorAlert role="alert">{error}</ErrorAlert>
 
           <p>
             <Button type="submit" disabled={disabled}>
