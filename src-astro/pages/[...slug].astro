@@ -6,11 +6,13 @@ import {
   getPublishedMeetups,
   getPublishedPages,
   getQnaSessionConfig,
+  getSpeakersList,
 } from '../../src/directus'
 import CfpForm from '../../src/features/cfp'
 import { pagePath } from '../../src/utils/paths'
 import ContactsContent from '../components/ContactsContent.astro'
 import EventsFeed from '../components/events/EventsFeed.astro'
+import SpeakersGrid from '../components/speakers/SpeakersGrid.astro'
 import QnaIsland from '../islands/QnaIsland'
 import BaseLayout from '../layouts/BaseLayout.astro'
 
@@ -23,6 +25,7 @@ export async function getStaticPaths() {
         template === 'cfp' ||
         template === 'qna' ||
         template === 'events' ||
+        template === 'speakers' ||
         template === 'page' ||
         template === 'contacts'
     )
@@ -44,6 +47,10 @@ const meetups =
 const persons =
   page.template === 'contacts'
     ? await getOrganizersAndVolunteers(createDirectusClient())
+    : []
+const speakers =
+  page.template === 'speakers'
+    ? await getSpeakersList(createDirectusClient())
     : []
 ---
 
@@ -76,6 +83,7 @@ const persons =
   <Markdown markdown={page.content} />
   {page.template === 'contacts' && <ContactsContent persons={persons} />}
   {page.template === 'events' && <EventsFeed events={meetups} />}
+  {page.template === 'speakers' && <SpeakersGrid speakers={speakers} />}
   {
     page.template === 'qna' && (
       <QnaIsland sessionId={session} client:only="react">

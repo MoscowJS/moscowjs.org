@@ -1,0 +1,25 @@
+---
+import {
+  createDirectusClient,
+  getPersonRoutes,
+  getSpeakerById,
+} from '../../../src/directus'
+import { speakerSlugParam } from '../../../src/utils/speakers'
+import SpeakerDetail from '../../components/speakers/SpeakerDetail.astro'
+import BaseLayout from '../../layouts/BaseLayout.astro'
+
+export async function getStaticPaths() {
+  const routes = await getPersonRoutes(createDirectusClient())
+  return routes.map(route => ({
+    params: { slug: speakerSlugParam(route.name) },
+    props: { id: route.id },
+  }))
+}
+
+const { id } = Astro.props
+const speaker = await getSpeakerById(createDirectusClient(), id)
+---
+
+<BaseLayout title={speaker.name}>
+  <SpeakerDetail speaker={speaker} />
+</BaseLayout>
