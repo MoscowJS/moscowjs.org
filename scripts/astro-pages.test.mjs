@@ -240,6 +240,20 @@ const items = {
             },
           ],
         },
+        {
+          id: 't3',
+          company: '',
+          scene: 'Главный зал',
+          start_time: '20:30:00',
+          slides_url: '',
+          record: '',
+          paper: {
+            id: 'paper-3',
+            title: 'Доклад без спикеров',
+            theses: 'Описание доклада без спикеров',
+          },
+          speakers: [],
+        },
       ],
     }),
     meetup(69),
@@ -324,7 +338,7 @@ const items = {
       paper: {
         id: 'paper-3',
         title: 'Доклад без спикеров',
-        theses: 'Не должен рендериться',
+        theses: 'Описание доклада без спикеров',
       },
       speakers: [],
       meetup_id: {
@@ -476,8 +490,9 @@ test('Astro builds the migrated routes including home page and events from Direc
   const home = read('index.html')
   assert.match(home, /<title>MoscowJS — Главная<\/title>/)
   assert.match(home, /class="hero-background"/)
-  assert.match(home, /<h1[^>]*>MoscowJS<\/h1>/)
+  assert.match(home, /<h1[^>]*class="logo-text"[^>]*>MoscowJS<\/h1>/)
   assert.match(home, /<h2[^>]*>.*MoscowJS 73.*<\/h2>/s)
+  assert.doesNotMatch(home, /<h5\b/)
   assert.match(home, /Для докладчиков/)
   assert.match(home, /href="\/cfp\/"/)
   assert.match(home, /Предыдущие мероприятия/)
@@ -510,7 +525,8 @@ test('Astro builds the migrated routes including home page and events from Direc
 
   const cfp = read('cfp/index.html')
   assert.match(cfp, /<title>MoscowJS — Title cfp<\/title>/)
-  assert.match(cfp, /<h2[^>]*>MoscowJS<\/h2>/)
+  assert.match(cfp, /<span[^>]*class="logo-text"[^>]*>MoscowJS<\/span>/)
+  assert.doesNotMatch(cfp, /<h2[^>]*>MoscowJS<\/h2>/)
   assert.ok(!cfp.includes('class="hero-background"'))
   assert.match(cfp, /<a href="\/cfp\/" aria-current="page"[^>]*>\s*Nav item/)
   assert.match(
@@ -530,16 +546,59 @@ test('Astro builds the migrated routes including home page and events from Direc
 
   const eventDetail = read('events/moscowjs-70/index.html')
   assert.match(eventDetail, /<title>MoscowJS — MoscowJS 70<\/title>/)
+  assert.match(eventDetail, /<span[^>]*class="logo-text"[^>]*>MoscowJS<\/span>/)
+  assert.match(eventDetail, /<h1[^>]*class="event-title"[^>]*>/)
+  assert.doesNotMatch(eventDetail, /<h5\b/)
+  assert.doesNotMatch(eventDetail, /<h4\b/)
+  assert.match(eventDetail, /<p[^>]*class="meta-header"[^>]*>Когда<\/p>/)
+  assert.match(
+    eventDetail,
+    /<h2[^>]*class="timetable-heading"[^>]*>Расписание<\/h2>/
+  )
+  assert.match(
+    eventDetail,
+    /<div class="timetable-container" tabindex="0" role="region" aria-label="Расписание мероприятия"/
+  )
+  assert.match(
+    eventDetail,
+    /<caption class="sr-only"[^>]*>Расписание мероприятия<\/caption>/
+  )
+  assert.match(eventDetail, /<th scope="col"[^>]*>Время<\/th>/)
+  assert.match(eventDetail, /<th scope="col"[^>]*>Главный зал<\/th>/)
+  assert.match(eventDetail, /<th scope="row"[^>]*>19:00<\/th>/)
+  assert.match(eventDetail, /<th scope="row"[^>]*>19:30<\/th>/)
+  assert.match(eventDetail, /<th scope="row"[^>]*>22:00<\/th>/)
+  assert.match(
+    eventDetail,
+    /<p class="timetable-speakers"[^>]*>Иван Петров<\/p>/
+  )
+  assert.doesNotMatch(
+    eventDetail,
+    /<p class="timetable-speakers"[^>]*>\s*<\/p>/
+  )
   assert.match(eventDetail, /ул\. Льва Толстого, 16/)
   assert.match(eventDetail, /Трансляция/)
   assert.match(eventDetail, /youtube\.com\/live\/mjs70/)
   assert.match(eventDetail, /Регистрация, кофе, открытие/)
   assert.match(eventDetail, /Афтепати/)
-  assert.match(eventDetail, /О чём будем говорить/)
+  assert.match(
+    eventDetail,
+    /<h2[^>]*class="section-heading"[^>]*>\s*О чём будем говорить\s*<\/h2>/
+  )
+  assert.match(
+    eventDetail,
+    /<h3[^>]*class="talk-header"[^>]*>\s*<a href="\/talks\/pereezd-na-astro\/"/
+  )
   assert.match(eventDetail, /href="\/talks\/pereezd-na-astro\/"/)
   assert.match(eventDetail, /href="\/speakers\/ivan-petrov\/"/)
-  assert.match(eventDetail, /Партнеры мероприятия/)
-  assert.match(eventDetail, /JS Channel/)
+  assert.match(
+    eventDetail,
+    /<h2[^>]*class="section-heading"[^>]*>Партнеры мероприятия<\/h2>/
+  )
+  assert.match(
+    eventDetail,
+    /<h3[^>]*class="partner-header"[^>]*>\s*<a href="https:\/\/t\.me\/moscowjs"[^>]*>JS Channel<\/a>/
+  )
   assert.match(
     eventDetail,
     /<div class="partner-icon-container"[^>]*>\s*<svg[^>]*aria-hidden="true"[^>]*focusable="false"[^>]*>/
@@ -633,8 +692,12 @@ test('Astro builds the migrated routes including home page and events from Direc
     talkZeroSpeakers,
     /<title>MoscowJS — Доклад без спикеров<\/title>/
   )
-  assert.match(talkZeroSpeakers, /<main[^>]*>\s*<\/main>/)
-  assert.doesNotMatch(talkZeroSpeakers, /Не должен рендериться/)
+  assert.match(
+    talkZeroSpeakers,
+    /<h1[^>]*class="talk-header"[^>]*>.*Доклад без спикеров.*<\/h1>/s
+  )
+  assert.match(talkZeroSpeakers, /Описание доклада без спикеров/)
+  assert.doesNotMatch(talkZeroSpeakers, /class="talk-image-container"/)
   assert.doesNotMatch(talkZeroSpeakers, /<astro-island/)
   assert.doesNotMatch(talkZeroSpeakers, /<script[^>]+src=/)
 

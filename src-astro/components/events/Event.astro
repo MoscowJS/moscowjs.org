@@ -58,7 +58,7 @@ const companiesText = event.companies?.length
         <Calendar size={iconSize} />
       </div>
       <div class="meta-content">
-        <h5 class="meta-title">Когда</h5>
+        <p class="meta-title">Когда</p>
         <p>
           <time datetime={formattedDate}>{formattedDate}</time>
         </p>
@@ -72,7 +72,7 @@ const companiesText = event.companies?.length
             <MapPin size={iconSize} />
           </div>
           <div class="meta-content">
-            <h5 class="meta-title">Где</h5>
+            <p class="meta-title">Где</p>
             <p>
               {event.address}
               {companiesText && (
@@ -92,7 +92,7 @@ const companiesText = event.companies?.length
         <Video size={iconSize} />
       </div>
       <div class="meta-content">
-        <h5 class="meta-title">{videoTitle}</h5>
+        <p class="meta-title">{videoTitle}</p>
         <p>
           {
             videoLink ? (
@@ -112,7 +112,7 @@ const companiesText = event.companies?.length
             <PenTool size={iconSize} />
           </div>
           <div class="meta-content">
-            <h5 class="meta-title">Регистрация</h5>
+            <p class="meta-title">Регистрация</p>
             {event.registration_link ? (
               <Markdown markdown={event.registration_link} />
             ) : (
@@ -173,8 +173,10 @@ const companiesText = event.companies?.length
   }
 
   .meta-title {
+    font-family: 'Source Sans Pro', sans-serif;
     font-size: 1.125rem;
     font-weight: 600;
+    line-height: 1.1;
     margin-bottom: 0;
   }
 

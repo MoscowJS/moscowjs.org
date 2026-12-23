@@ -82,7 +82,7 @@ const speakers =
   }
   <Markdown markdown={page.content} />
   {page.template === 'contacts' && <ContactsContent persons={persons} />}
-  {page.template === 'events' && <EventsFeed events={meetups} />}
+  {page.template === 'events' && <EventsFeed events={meetups} headingLevel={2} />}
   {page.template === 'speakers' && <SpeakersGrid speakers={speakers} />}
   {
     page.template === 'qna' && (

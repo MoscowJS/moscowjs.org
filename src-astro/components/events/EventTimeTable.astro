@@ -12,34 +12,47 @@ interface Props {
     MeetupDetail,
     'timetable' | 'date_start' | 'date_end' | 'type' | 'talks'
   >
+  headingLevel?: 2 | 3
 }
 
-const { event } = Astro.props
+const { event, headingLevel = 2 } = Astro.props
+const HeadingTag = headingLevel === 3 ? 'h3' : 'h2'
 
 const shouldRender = Boolean(event.timetable && event.talks)
 const { scenes, times, tableRows } = shouldRender
   ? buildEventTimeTable<MeetupDetailTalk>(event.talks)
   : { scenes: [], times: [], tableRows: {} }
 const colSpan = scenes.length || 1
+const formatSpeakerNames = (talk: MeetupDetailTalk) =>
+  (talk.speakers || [])
+    .map(({ persons_id: speaker }) => speaker?.name?.trim())
+    .filter(Boolean)
+    .join(', ')
 ---
 
 {
   shouldRender && (
     <>
-      <h3>Расписание</h3>
-      <div class="timetable-container">
+      <HeadingTag class="timetable-heading">Расписание</HeadingTag>
+      <div
+        class="timetable-container"
+        tabindex="0"
+        role="region"
+        aria-label="Расписание мероприятия"
+      >
         <table>
+          <caption class="sr-only">Расписание мероприятия</caption>
           <thead>
             <tr>
-              <th />
+              <th scope="col">Время</th>
               {scenes.map(scene => (
-                <th>{scene}</th>
+                <th scope="col">{scene}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td>{formatHoursMins(event.date_start)}</td>
+              <th scope="row">{formatHoursMins(event.date_start)}</th>
               <td colspan={colSpan}>
                 {event.type === 'offline'
                   ? 'Регистрация, кофе, открытие'
@@ -56,20 +69,19 @@ const colSpan = scenes.length || 1
 
               if (row.keynote) {
                 const { talk } = row
+                const speakerNames = formatSpeakerNames(talk)
                 return (
                   <tr>
-                    <td>{timeHhMm}</td>
+                    <th scope="row">{timeHhMm}</th>
                     <td colspan={colSpan}>
-                      <h5>
-                        {talk.speakers
-                          .map(({ persons_id: speaker }) => speaker.name)
-                          .join(', ')}
-                      </h5>
-                      <h4>
+                      {speakerNames && (
+                        <p class="timetable-speakers">{speakerNames}</p>
+                      )}
+                      <p class="timetable-talk">
                         <a href={talkPath(talk.paper.title)}>
                           {talk.paper.title}
                         </a>
-                      </h4>
+                      </p>
                     </td>
                   </tr>
                 )
@@ -77,7 +89,7 @@ const colSpan = scenes.length || 1
 
               return (
                 <tr>
-                  <td>{timeHhMm}</td>
+                  <th scope="row">{timeHhMm}</th>
                   {scenes.map(scene => {
                     const talk = row.talks[scene]
 
@@ -85,18 +97,18 @@ const colSpan = scenes.length || 1
                       return <td />
                     }
 
+                    const speakerNames = formatSpeakerNames(talk)
+
                     return (
                       <td>
-                        <h5>
-                          {talk.speakers
-                            .map(({ persons_id: speaker }) => speaker.name)
-                            .join(', ')}
-                        </h5>
-                        <h4>
+                        {speakerNames && (
+                          <p class="timetable-speakers">{speakerNames}</p>
+                        )}
+                        <p class="timetable-talk">
                           <a href={talkPath(talk.paper.title)}>
                             {talk.paper.title}
                           </a>
-                        </h4>
+                        </p>
                       </td>
                     )
                   })}
@@ -105,7 +117,7 @@ const colSpan = scenes.length || 1
             })}
             {event.type === 'offline' && (
               <tr>
-                <td>{formatHoursMins(event.date_end)}</td>
+                <th scope="row">{formatHoursMins(event.date_end)}</th>
                 <td colspan={colSpan}>Афтепати</td>
               </tr>
             )}
@@ -117,8 +129,30 @@ const colSpan = scenes.length || 1
 }
 
 <style>
+  .timetable-heading {
+    font-size: 1.31951rem;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
   .timetable-container {
     overflow-x: scroll;
+  }
+
+  .timetable-container:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+    box-shadow: var(--color-outline);
   }
 
   .timetable-container th,
@@ -140,8 +174,25 @@ const colSpan = scenes.length || 1
     min-width: 350px;
   }
 
-  .timetable-container td:first-child {
+  .timetable-container th[scope='row'] {
     min-width: 0;
     vertical-align: middle;
+    font-weight: 300;
+  }
+
+  .timetable-speakers {
+    font-family: 'Source Sans Pro', sans-serif;
+    font-size: 0.87055rem;
+    font-weight: 600;
+    line-height: 1.1;
+    margin: 0 0 0.75rem;
+  }
+
+  .timetable-talk {
+    font-family: 'Source Sans Pro', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.1;
+    margin: 0 0 0.75rem;
   }
 </style>
