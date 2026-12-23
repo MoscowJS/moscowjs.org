@@ -1,13 +1,4 @@
-import path from 'node:path'
-import assert from 'node:assert/strict'
-import type { CreatePagesArgs, GatsbyNode } from 'gatsby'
-
-import { config } from './config'
-import { pagePath } from './src/utils/paths'
-import type { Page } from './src/models'
-import type { WrappedWithDirectus } from './src/gatsby/types'
-
-const FETCH_GRAPHQL_QUERY_LIMIT = config.isBuildMode ? 100 : 10
+import type { GatsbyNode } from 'gatsby'
 
 export const onCreateWebpackConfig: GatsbyNode['onCreateWebpackConfig'] = ({
   actions,
@@ -17,97 +8,6 @@ export const onCreateWebpackConfig: GatsbyNode['onCreateWebpackConfig'] = ({
   if (stage === 'build-javascript' || stage === 'develop') {
     actions.setWebpackConfig({
       plugins: [plugins.provide({ process: 'process/browser' })],
-    })
-  }
-}
-
-type GraphqlDirectusPages = {
-  pages: Array<Pick<Page, 'id' | 'slug' | 'template'>>
-}
-
-type GraphqlDirectusData = {
-  [key: string]: Array<unknown>
-}
-
-async function* fetchGraphqlQuery<TQueryResult extends GraphqlDirectusData>(
-  graphql: CreatePagesArgs['graphql'],
-  buildQueryFunction: Function,
-  arrayField: keyof TQueryResult,
-  buildMode = config.isBuildMode
-): AsyncGenerator<TQueryResult[keyof TQueryResult]> {
-  let hasNextPage = true
-  let currentPage = 0
-
-  while (hasNextPage) {
-    const query = buildQueryFunction(FETCH_GRAPHQL_QUERY_LIMIT, currentPage)
-    const result = await graphql<WrappedWithDirectus<TQueryResult>>(query)
-
-    assert(result.data, 'GraphqlDataError')
-    const arrayFieldData = result.data.directus[arrayField]
-    assert(Array.isArray(arrayFieldData), 'GraphqlDataArrayFieldError')
-
-    yield arrayFieldData
-
-    console.log(`fetched ${arrayFieldData.length} ${String(arrayField)}`)
-
-    if (!buildMode) {
-      hasNextPage = false
-      continue
-    }
-
-    if (arrayFieldData.length < FETCH_GRAPHQL_QUERY_LIMIT) {
-      hasNextPage = false
-      continue
-    } else {
-      currentPage += arrayFieldData.length
-    }
-  }
-}
-
-export const createPages: GatsbyNode['createPages'] = async ({
-  graphql,
-  actions,
-}) => {
-  const { createPage } = actions
-
-  function pagesQuery(limit: number, offset: number): string {
-    const query = `
-      query {
-        directus {
-          pages(
-            filter: {
-              _and: [
-                { template: { _in: ["page", "contacts"] } }
-                { status: { _eq: "published" } }
-              ]
-            }
-            limit: ${limit}, offset: ${offset}
-          ) {
-            id
-            slug
-            template
-          }
-        }
-      }
-    `
-    return query
-  }
-
-  for await (const pages of fetchGraphqlQuery<GraphqlDirectusPages>(
-    graphql,
-    pagesQuery,
-    'pages',
-    true
-  )) {
-    pages.forEach(page => {
-      createPage({
-        path: pagePath(page.slug),
-        component: path.resolve(
-          config.gatsby.src,
-          `templates/${page.template}/index.tsx`
-        ),
-        context: { id: page.id },
-      })
     })
   }
 }

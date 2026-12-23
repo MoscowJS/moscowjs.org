@@ -2,6 +2,7 @@
 import { Markdown } from '../../src/components/layout/markdown'
 import {
   createDirectusClient,
+  getOrganizersAndVolunteers,
   getPublishedMeetups,
   getPublishedPages,
   getQnaSessionConfig,
@@ -9,6 +10,7 @@ import {
 } from '../../src/directus'
 import CfpForm from '../../src/features/cfp'
 import { pagePath } from '../../src/utils/paths'
+import ContactsContent from '../components/ContactsContent.astro'
 import EventsFeed from '../components/events/EventsFeed.astro'
 import SpeakersGrid from '../components/speakers/SpeakersGrid.astro'
 import QnaIsland from '../islands/QnaIsland'
@@ -23,7 +25,9 @@ export async function getStaticPaths() {
         template === 'cfp' ||
         template === 'qna' ||
         template === 'events' ||
-        template === 'speakers'
+        template === 'speakers' ||
+        template === 'page' ||
+        template === 'contacts'
     )
     .map(page => ({
       params: { slug: pagePath(page.slug).slice(1, -1) },
@@ -39,6 +43,10 @@ const { session, cfpform } =
 const meetups =
   page.template === 'events'
     ? await getPublishedMeetups(createDirectusClient())
+    : []
+const persons =
+  page.template === 'contacts'
+    ? await getOrganizersAndVolunteers(createDirectusClient())
     : []
 const speakers =
   page.template === 'speakers'
@@ -73,6 +81,7 @@ const speakers =
     )
   }
   <Markdown markdown={page.content} />
+  {page.template === 'contacts' && <ContactsContent persons={persons} />}
   {page.template === 'events' && <EventsFeed events={meetups} />}
   {page.template === 'speakers' && <SpeakersGrid speakers={speakers} />}
   {
