@@ -625,3 +625,43 @@ test('upvote buttons distinguish userHasVoted vs userCanVote, hide icons, and bl
   })
   container.remove()
 })
+
+test('Meta defaults imageAlt to empty string and supports custom imageAlt', async () => {
+  const { Meta } = require(path.resolve(
+    repoRoot,
+    'src/components/layout/meta/index.tsx'
+  ))
+
+  const container = document.createElement('div')
+  document.body.appendChild(container)
+
+  await act(async () => {
+    ReactDOM.render(
+      React.createElement(
+        React.Fragment,
+        null,
+        React.createElement(
+          Meta,
+          { title: 'Decorative', image: '/logo.png' },
+          'Content'
+        ),
+        React.createElement(
+          Meta,
+          { title: 'Named', image: '/logo2.png', imageAlt: 'Acme logo' },
+          'Content'
+        )
+      ),
+      container
+    )
+  })
+
+  const imgs = Array.from(container.querySelectorAll('img'))
+  assert.equal(imgs.length, 2)
+  assert.equal(imgs[0].getAttribute('alt'), '')
+  assert.equal(imgs[1].getAttribute('alt'), 'Acme logo')
+
+  await act(async () => {
+    ReactDOM.unmountComponentAtNode(container)
+  })
+  container.remove()
+})

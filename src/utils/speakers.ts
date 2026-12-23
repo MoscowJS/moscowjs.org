@@ -12,6 +12,19 @@ export function speakerSlugParam(name: string): string {
     .replace(/\/$/, '')
 }
 
+function formatPersonalLinkLabel(link: string): string {
+  try {
+    const hostname = new URL(link).hostname.replace(/^www\./i, '')
+    if (hostname) {
+      return `Личный сайт (${hostname})`
+    }
+  } catch {
+    // Fall back to generic readable label for non-standard URLs.
+  }
+
+  return 'Личный сайт'
+}
+
 export function transformSpeakerContacts(speaker: {
   telegram?: string | null
   email?: string | null
@@ -20,39 +33,40 @@ export function transformSpeakerContacts(speaker: {
 }): SpeakerContact[] {
   const result: SpeakerContact[] = []
 
-  if (
-    typeof speaker.telegram === 'string' &&
-    speaker.telegram.length > 0 &&
-    !speaker.telegram.startsWith('no-tg_')
-  ) {
+  const telegram =
+    typeof speaker.telegram === 'string' ? speaker.telegram.trim() : ''
+  if (telegram.length > 0 && !telegram.startsWith('no-tg_')) {
     result.push({
       title: 'telegram',
-      href: `https://t.me/${speaker.telegram}`,
-      text: `t.me/${speaker.telegram}`,
+      href: `https://t.me/${telegram}`,
+      text: `t.me/${telegram}`,
     })
   }
 
-  if (speaker.email) {
+  const email = typeof speaker.email === 'string' ? speaker.email.trim() : ''
+  if (email.length > 0) {
     result.push({
       title: 'email',
-      href: `mailto:${speaker.email}`,
-      text: speaker.email,
+      href: `mailto:${email}`,
+      text: email,
     })
   }
 
-  if (speaker.github) {
+  const github = typeof speaker.github === 'string' ? speaker.github.trim() : ''
+  if (github.length > 0) {
     result.push({
       title: 'github',
-      href: `https://github.com/${speaker.github}`,
-      text: `@${speaker.github}`,
+      href: `https://github.com/${github}`,
+      text: `@${github}`,
     })
   }
 
-  if (speaker.link) {
+  const link = typeof speaker.link === 'string' ? speaker.link.trim() : ''
+  if (link.length > 0) {
     result.push({
       title: 'personal',
-      href: speaker.link,
-      text: speaker.link,
+      href: link,
+      text: formatPersonalLinkLabel(link),
     })
   }
 

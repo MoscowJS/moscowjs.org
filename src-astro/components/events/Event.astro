@@ -5,8 +5,9 @@ import ru from 'date-fns/esm/locale/ru/index.js'
 
 import { Markdown } from '../../../src/components/layout/markdown'
 import type { MeetupSummary } from '../../../src/directus'
-import { eventPath } from '../../../src/utils/paths'
+import { getEventVideoMeta } from '../../../src/utils/events'
 import { getSize } from '../../../src/utils/typography'
+import EventLink from './EventLink.astro'
 
 interface Props {
   event: MeetupSummary
@@ -17,13 +18,11 @@ interface Props {
 const { event, short = false, isIndexPage = false } = Astro.props
 
 const TitleTag = isIndexPage ? 'h2' : 'h1'
-const href = eventPath(event.slug)
 const formattedDate = format(new Date(event.date_start), 'd MMMM y, HH:mm', {
   locale: ru,
 })
 const iconSize = getSize('xxs')
-const videoLink = event.stream_link || event.video_link
-const videoTitle = event.status === 'завершен' ? 'Запись' : 'Трансляция'
+const videoMeta = getEventVideoMeta(event)
 const showRegistration =
   event.status !== 'завершен' && event.type !== 'online'
 const companiesText = event.companies?.length
@@ -33,15 +32,7 @@ const companiesText = event.companies?.length
 
 <article>
   <TitleTag class="event-title">
-    <a href={href}>
-      {
-        event.title_formatted ? (
-          <Markdown markdown={event.title_formatted} />
-        ) : (
-          event.title
-        )
-      }
-    </a>
+    <EventLink event={event} />
   </TitleTag>
 
   {
@@ -55,7 +46,7 @@ const companiesText = event.companies?.length
   <section class="event-section">
     <div class="meta-item">
       <div class="meta-icon" style={`--icon-size: ${iconSize};`}>
-        <Calendar size={iconSize} />
+        <Calendar size={iconSize} aria-hidden="true" focusable="false" />
       </div>
       <div class="meta-content">
         <p class="meta-title">Когда</p>
@@ -69,7 +60,7 @@ const companiesText = event.companies?.length
       event.address && (
         <div class="meta-item">
           <div class="meta-icon" style={`--icon-size: ${iconSize};`}>
-            <MapPin size={iconSize} />
+            <MapPin size={iconSize} aria-hidden="true" focusable="false" />
           </div>
           <div class="meta-content">
             <p class="meta-title">Где</p>
@@ -89,16 +80,16 @@ const companiesText = event.companies?.length
 
     <div class="meta-item">
       <div class="meta-icon" style={`--icon-size: ${iconSize};`}>
-        <Video size={iconSize} />
+        <Video size={iconSize} aria-hidden="true" focusable="false" />
       </div>
       <div class="meta-content">
-        <p class="meta-title">{videoTitle}</p>
+        <p class="meta-title">{videoMeta.title}</p>
         <p>
           {
-            videoLink ? (
-              <a href={videoLink}>{videoLink.replace('https://', '')}</a>
+            videoMeta.href ? (
+              <a href={videoMeta.href}>{videoMeta.label}</a>
             ) : (
-              'Скоро будет'
+              videoMeta.label
             )
           }
         </p>
@@ -109,7 +100,7 @@ const companiesText = event.companies?.length
       showRegistration && (
         <div class="meta-item">
           <div class="meta-icon" style={`--icon-size: ${iconSize};`}>
-            <PenTool size={iconSize} />
+            <PenTool size={iconSize} aria-hidden="true" focusable="false" />
           </div>
           <div class="meta-content">
             <p class="meta-title">Регистрация</p>

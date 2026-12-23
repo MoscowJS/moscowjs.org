@@ -49,7 +49,7 @@ const hasPartners = Boolean(event.partners && event.partners.length > 0)
   <section class="event-section">
     <div class="meta-item">
       <div class="meta-icon">
-        <Calendar size="2.25rem" />
+        <Calendar size="2.25rem" aria-hidden="true" focusable="false" />
       </div>
       <div class="meta-content">
         <p class="meta-header">Когда</p>
@@ -63,7 +63,7 @@ const hasPartners = Boolean(event.partners && event.partners.length > 0)
       event.address && (
         <div class="meta-item">
           <div class="meta-icon">
-            <MapPin size="2.25rem" />
+            <MapPin size="2.25rem" aria-hidden="true" focusable="false" />
           </div>
           <div class="meta-content">
             <p class="meta-header">Где</p>
@@ -83,7 +83,7 @@ const hasPartners = Boolean(event.partners && event.partners.length > 0)
 
     <div class="meta-item">
       <div class="meta-icon">
-        <Video size="2.25rem" />
+        <Video size="2.25rem" aria-hidden="true" focusable="false" />
       </div>
       <div class="meta-content">
         <p class="meta-header">{videoMeta.title}</p>
@@ -103,7 +103,7 @@ const hasPartners = Boolean(event.partners && event.partners.length > 0)
       showRegistration && (
         <div class="meta-item">
           <div class="meta-icon">
-            <PenTool size="2.25rem" />
+            <PenTool size="2.25rem" aria-hidden="true" focusable="false" />
           </div>
           <div class="meta-content">
             <p class="meta-header">Регистрация</p>

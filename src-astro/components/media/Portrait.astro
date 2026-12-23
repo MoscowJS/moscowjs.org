@@ -25,8 +25,8 @@ const { photo, alt } = Astro.props
       class="portrait-image"
     />
   ) : (
-    <div class="portrait-fallback">
-      <UserX size="100%" />
+    <div class="portrait-fallback" aria-hidden="true">
+      <UserX size="100%" aria-hidden="true" focusable="false" />
     </div>
   )
 }

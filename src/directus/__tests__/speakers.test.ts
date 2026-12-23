@@ -255,7 +255,20 @@ describe('Speaker contact, company, and talk helpers', () => {
         {
           title: 'personal',
           href: 'https://ivan.dev',
-          text: 'https://ivan.dev',
+          text: 'Личный сайт (ivan.dev)',
+        },
+      ]
+    )
+
+    assert.deepEqual(
+      transformSpeakerContacts({
+        link: 'https://www.example.org/profile',
+      }),
+      [
+        {
+          title: 'personal',
+          href: 'https://www.example.org/profile',
+          text: 'Личный сайт (example.org)',
         },
       ]
     )
@@ -263,7 +276,7 @@ describe('Speaker contact, company, and talk helpers', () => {
     assert.deepEqual(
       transformSpeakerContacts({
         telegram: 'no-tg_12345',
-        email: '',
+        email: '   ',
         github: null,
         link: undefined,
       }),

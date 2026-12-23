@@ -14,7 +14,7 @@ const path = eventPath(event.slug)
 {
   event.title_formatted ? (
     <a href={path}>
-      <Markdown markdown={event.title_formatted} />
+      <Markdown markdown={event.title_formatted} inline={true} />
     </a>
   ) : (
     <a href={path}>{event.title}</a>
