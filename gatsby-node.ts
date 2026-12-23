@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import type { CreatePagesArgs, GatsbyNode } from 'gatsby'
 
 import { config } from './config'
-import { speakerPath, talkPath, pagePath } from './src/utils/paths'
-import type { Page, Paper, Speaker, Talk } from './src/models'
+import { talkPath, pagePath } from './src/utils/paths'
+import type { Page, Paper, Talk } from './src/models'
 import type { WrappedWithDirectus } from './src/gatsby/types'
 
 const FETCH_GRAPHQL_QUERY_LIMIT = config.isBuildMode ? 100 : 10
@@ -21,9 +21,6 @@ export const onCreateWebpackConfig: GatsbyNode['onCreateWebpackConfig'] = ({
   }
 }
 
-type GraphqlDirectusPersons = {
-  persons: Array<Pick<Speaker, 'id' | 'name'>>
-}
 type GraphqlDirectusTalks = {
   talks: Array<Pick<Talk<never, never, Pick<Paper, 'title'>>, 'id' | 'paper'>>
 }
@@ -76,20 +73,6 @@ export const createPages: GatsbyNode['createPages'] = async ({
 }) => {
   const { createPage } = actions
 
-  function personsQuery(limit: number, offset: number): string {
-    const query = `
-      query {
-        directus {
-          persons(limit: ${limit}, offset: ${offset}) {
-            id
-            name
-          }
-        }
-      }
-    `
-    return query
-  }
-
   function talksQuery(limit: number, offset: number): string {
     const query = `
       query {
@@ -113,7 +96,7 @@ export const createPages: GatsbyNode['createPages'] = async ({
           pages(
             filter: {
               _and: [
-                { template: { _in: ["speakers", "page", "contacts"] } }
+                { template: { _in: ["page", "contacts"] } }
                 { status: { _eq: "published" } }
               ]
             }
@@ -127,23 +110,6 @@ export const createPages: GatsbyNode['createPages'] = async ({
       }
     `
     return query
-  }
-
-  for await (const persons of fetchGraphqlQuery<GraphqlDirectusPersons>(
-    graphql,
-    personsQuery,
-    'persons'
-  )) {
-    persons.forEach(person => {
-      createPage({
-        path: speakerPath(person.name),
-        component: path.resolve(
-          config.gatsby.src,
-          'templates/speaker/index.tsx'
-        ),
-        context: { id: person.id },
-      })
-    })
   }
 
   for await (const talks of fetchGraphqlQuery<GraphqlDirectusTalks>(

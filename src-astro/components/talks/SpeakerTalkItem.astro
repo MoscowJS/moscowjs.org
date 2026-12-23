@@ -1,0 +1,111 @@
+---
+import { Markdown } from '../../../src/components/layout/markdown'
+import type { Meetup, Paper } from '../../../src/models'
+import { eventPath, talkPath } from '../../../src/utils/paths'
+import EventLogo from '../media/EventLogo.astro'
+
+interface Props {
+  event: Pick<Meetup, 'id' | 'slug' | 'title' | 'date_start'>
+  talk: {
+    paper?: Pick<Paper, 'id' | 'title' | 'theses'> | null
+    slides_url?: string
+    record?: string
+  }
+  level?: 1 | 2 | 3
+}
+
+const { event, talk, level = 2 } = Astro.props
+const HeadingTag = (['h1', 'h2', 'h3'] as const)[level - 1]
+const formattedDate = new Date(event.date_start).toLocaleDateString()
+---
+
+{
+  talk.paper?.title && (
+    <div class="speaker-talk-item">
+      <div class="speaker-talk-image-container">
+        <EventLogo size="xs" title={event.title ?? ''} />
+      </div>
+      <div class="speaker-talk-content">
+        <div class="talk-meta">
+          <a href={eventPath(event.slug)}>{event.title}</a>,{' '}
+          <time datetime={event.date_start}>{formattedDate}</time>
+        </div>
+        <HeadingTag class="talk-header">
+          <a href={talkPath(talk.paper.title)}>{talk.paper.title}</a>
+        </HeadingTag>
+        <Markdown markdown={talk.paper.theses} />
+        {(talk.slides_url || talk.record) && (
+          <p>
+            {talk.slides_url && (
+              <a class="talk-link" href={talk.slides_url}>
+                Слайды
+              </a>
+            )}
+            {talk.record && (
+              <a class="talk-link" href={talk.record}>
+                Запись
+              </a>
+            )}
+          </p>
+        )}
+      </div>
+    </div>
+  )
+}
+
+<style>
+  .speaker-talk-item {
+    margin-bottom: 1.5rem;
+  }
+
+  .speaker-talk-item::after {
+    content: '';
+    display: table;
+    clear: both;
+  }
+
+  .speaker-talk-image-container {
+    width: 3rem;
+    max-width: 100%;
+    flex: 0 0 auto;
+    order: 0;
+    line-height: 1;
+    align-self: auto;
+    margin-right: 0.75rem;
+    float: left;
+  }
+
+  @media screen and (min-width: 600px) {
+    .speaker-talk-item {
+      display: flex;
+    }
+
+    .speaker-talk-image-container {
+      float: none;
+    }
+  }
+
+  .speaker-talk-content {
+    flex: 1 1 auto;
+    align-self: center;
+  }
+
+  .speaker-talk-content > :global(*:last-child) {
+    margin: 0;
+  }
+
+  .talk-meta {
+    font-size: 0.75rem;
+  }
+
+  .talk-header {
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+  }
+
+  .talk-link {
+    display: inline-block;
+    margin-right: 0.75rem;
+  }
+</style>
