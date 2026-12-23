@@ -1,0 +1,71 @@
+---
+import { Telegram } from '../../../src/components/icons/telegram'
+import { Markdown } from '../../../src/components/layout/markdown'
+import type { Partner } from '../../../src/models'
+
+interface Props {
+  partner: Pick<Partner, 'id' | 'name' | 'link' | 'description'>
+}
+
+const { partner } = Astro.props
+---
+
+<div class="partner-item">
+  <div class="partner-icon-container">
+    {partner.link !== 'logo' && <Telegram size="3rem" />}
+  </div>
+  <div class="partner-content">
+    <h5 class="partner-header">
+      <a href={partner.link}>{partner.name}</a>
+    </h5>
+    <Markdown markdown={partner.description} />
+  </div>
+</div>
+
+<style>
+  .partner-item {
+    margin-bottom: 1.5rem;
+  }
+
+  .partner-item::after {
+    content: '';
+    display: table;
+    clear: both;
+  }
+
+  .partner-icon-container {
+    width: 3rem;
+    max-width: 100%;
+    flex: 0 0 auto;
+    order: 0;
+    line-height: 1;
+    align-self: center;
+    margin-right: 0.75rem;
+    float: left;
+  }
+
+  @media screen and (min-width: 600px) {
+    .partner-item {
+      display: flex;
+    }
+
+    .partner-icon-container {
+      float: none;
+    }
+  }
+
+  .partner-content {
+    flex: 1 1 auto;
+    align-self: center;
+  }
+
+  .partner-content > :global(*:last-child) {
+    margin: 0;
+  }
+
+  .partner-header {
+    font-size: 1.125rem;
+    font-weight: 600;
+    margin-bottom: 0;
+  }
+</style>

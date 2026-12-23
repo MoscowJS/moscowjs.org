@@ -2,11 +2,13 @@
 import { Markdown } from '../../src/components/layout/markdown'
 import {
   createDirectusClient,
+  getPublishedMeetups,
   getPublishedPages,
   getQnaSessionConfig,
 } from '../../src/directus'
 import CfpForm from '../../src/features/cfp'
 import { pagePath } from '../../src/utils/paths'
+import EventsFeed from '../components/events/EventsFeed.astro'
 import QnaIsland from '../islands/QnaIsland'
 import BaseLayout from '../layouts/BaseLayout.astro'
 
@@ -14,7 +16,10 @@ import BaseLayout from '../layouts/BaseLayout.astro'
 export async function getStaticPaths() {
   const pages = await getPublishedPages(createDirectusClient())
   return pages
-    .filter(({ template }) => template === 'cfp' || template === 'qna')
+    .filter(
+      ({ template }) =>
+        template === 'cfp' || template === 'qna' || template === 'events'
+    )
     .map(page => ({
       params: { slug: pagePath(page.slug).slice(1, -1) },
       props: { page },
@@ -22,7 +27,14 @@ export async function getStaticPaths() {
 }
 
 const { page } = Astro.props
-const { session, cfpform } = await getQnaSessionConfig()
+const { session, cfpform } =
+  page.template === 'cfp' || page.template === 'qna'
+    ? await getQnaSessionConfig()
+    : { session: '', cfpform: '' }
+const meetups =
+  page.template === 'events'
+    ? await getPublishedMeetups(createDirectusClient())
+    : []
 ---
 
 <BaseLayout title={page.title}>
@@ -52,6 +64,7 @@ const { session, cfpform } = await getQnaSessionConfig()
     )
   }
   <Markdown markdown={page.content} />
+  {page.template === 'events' && <EventsFeed events={meetups} />}
   {
     page.template === 'qna' && (
       <QnaIsland sessionId={session} client:only="react">

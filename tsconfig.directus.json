@@ -13,6 +13,7 @@
     "src/directus/**/*.ts",
     "src/models/**/*.ts",
     "src/utils/paths.ts",
+    "src/utils/events.ts",
     "src/utils/charMap.ts",
     "src/utils/transformConfig.ts"
   ]
