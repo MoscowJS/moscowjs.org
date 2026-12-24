@@ -26,7 +26,15 @@ const talks = getSpeakerTalks(speaker.talks)
 
 <div class="speaker-header">
   <div class="speaker-photo">
-    <Portrait photo={speaker.photo} alt="" />
+    <Portrait
+      photo={speaker.photo}
+      alt=""
+      size={300}
+      widths={[300, 600]}
+      sizes="(max-width: 300px) 100vw, 300px"
+      loading="eager"
+      fetchpriority="high"
+    />
   </div>
   <div class="speaker-content">
     <h1>{speaker.name}</h1>

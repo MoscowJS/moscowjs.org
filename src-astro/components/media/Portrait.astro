@@ -7,9 +7,22 @@ import type { DirectusAsset } from '../../../src/models'
 interface Props {
   photo: DirectusAsset | null
   alt: string
+  size?: number
+  widths?: number[]
+  sizes?: string
+  loading?: 'eager' | 'lazy'
+  fetchpriority?: 'high' | 'low' | 'auto'
 }
 
-const { photo, alt } = Astro.props
+const {
+  photo,
+  alt,
+  size = 150,
+  widths,
+  sizes,
+  loading = 'lazy',
+  fetchpriority,
+} = Astro.props
 ---
 
 {
@@ -17,11 +30,15 @@ const { photo, alt } = Astro.props
     <Image
       src={photo.url}
       alt={alt}
-      width={150}
-      height={150}
+      width={size}
+      height={size}
+      widths={widths}
+      sizes={sizes}
       fit="cover"
       format="webp"
       quality={80}
+      loading={loading}
+      fetchpriority={fetchpriority}
       class="portrait-image"
     />
   ) : (
