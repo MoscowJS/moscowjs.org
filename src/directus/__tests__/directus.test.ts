@@ -3,6 +3,7 @@ import { describe, it } from 'node:test'
 
 import { ALLOWED_PAGE_TEMPLATES } from '../../models'
 import { eventPath, pagePath, speakerPath, talkPath } from '../../utils/paths'
+import { getSpeakerCompanies } from '../../utils/speakers'
 import {
   DIRECTUS_ASSET_PRESETS,
   DirectusError,
@@ -15,6 +16,7 @@ import {
   createDirectusCache,
   createDirectusClient,
   createDirectusLoaders,
+  directusPhotoFields,
   getAllConfig,
   getAllMeetupDetails,
   getAllSpeakerDetails,
@@ -376,19 +378,11 @@ describe('Data parity across all 14 Gatsby queries, assets, and site chrome', ()
                       persons_id: {
                         id: 'person-1',
                         name: 'Иван Иванов',
-                        photo: {
-                          id: 'photo-1',
-                          filename_download: 'ivan.jpg',
-                          type: 'image/jpeg',
-                          width: 400,
-                          height: 400,
-                        },
+                        photo: 'photo-1',
                         talks: [
                           {
                             talks_id: {
-                              id: 'talk-1',
                               company: 'Acme',
-                              paper: { title: 'Astro Migration' },
                             },
                           },
                         ],
@@ -397,7 +391,6 @@ describe('Data parity across all 14 Gatsby queries, assets, and site chrome', ()
                   ],
                 },
               ],
-              venue: { id: 'v-1', name: 'Office', slug: 'office' },
               companies: [],
               partners: [],
             },
@@ -1168,14 +1161,13 @@ describe('Bulk detail collection queries', () => {
               persons_id: {
                 id: `sp-${i + 1}`,
                 name: `Speaker ${i + 1}`,
-                photo: { id: `m-photo-${i + 1}`, width: 200, height: 200 },
-                talks: [],
+                photo: `m-photo-${i + 1}`,
+                talks: [{ talks_id: { company: 'Acme' } }],
               },
             },
           ],
         },
       ],
-      venue: null,
       companies: [],
       partners: [],
     }))
@@ -1307,6 +1299,128 @@ describe('Bulk detail collection queries', () => {
     assert.equal(prMeetups.length, 10)
     assert.equal(prSpeakers.length, 10)
     assert.equal(prTalks.length, 10)
+  })
+
+  it('prunes unused cyclic, venue, and file metadata fields from MEETUP_DETAIL_FIELDS while preserving raw photo IDs and speaker companies', async () => {
+    const fields: readonly string[] = MEETUP_DETAIL_FIELDS
+    const prunedFields = [
+      'talks.speakers.persons_id.talks.talks_id.id',
+      'talks.speakers.persons_id.talks.talks_id.paper.title',
+      'venue.id',
+      'venue.name',
+      'venue.slug',
+      ...directusPhotoFields('talks.speakers.persons_id.photo'),
+    ]
+
+    for (const field of prunedFields) {
+      assert.ok(
+        !fields.includes(field),
+        `Expected MEETUP_DETAIL_FIELDS to omit unused field "${field}"`
+      )
+    }
+
+    assert.ok(
+      fields.includes('talks.speakers.persons_id.talks.talks_id.company')
+    )
+    assert.ok(fields.includes('talks.speakers.persons_id.photo'))
+
+    const { mockFetch } = createMockFetch(url => {
+      if (url.pathname === '/items/meetups/meetup-multi') {
+        return {
+          body: {
+            data: {
+              id: 'meetup-multi',
+              title: 'MoscowJS Multi',
+              type: 'offline',
+              address: 'Москва',
+              status: 'завершен',
+              date_start: '2026-08-15T19:00:00',
+              date_end: '2026-08-15T22:00:00',
+              timetable: false,
+              slug: 'moscowjs-multi',
+              announcement_short: 'Short',
+              announcement_long: 'Long',
+              talks: [
+                {
+                  id: 'talk-multi',
+                  company: 'Ignored',
+                  scene: 'main',
+                  start_time: '19:30',
+                  slides_url: '',
+                  record: '',
+                  paper: {
+                    id: 'paper-multi',
+                    title: 'Парный доклад',
+                    theses: 'Тезисы',
+                  },
+                  speakers: [
+                    {
+                      persons_id: {
+                        id: 'sp-1',
+                        name: 'Иван Петров',
+                        photo: 'uuid-photo-1',
+                        talks: [
+                          { talks_id: { company: 'Яндекс' } },
+                          { talks_id: { company: ' Яндекс ' } },
+                          { talks_id: null },
+                        ],
+                      },
+                    },
+                    {
+                      persons_id: {
+                        id: 'sp-2',
+                        name: 'Мария Сидорова',
+                        photo: null,
+                        talks: [
+                          { talks_id: { company: '' } },
+                          { talks_id: { company: 'Авито' } },
+                        ],
+                      },
+                    },
+                    {
+                      persons_id: {
+                        id: 'sp-3',
+                        name: 'Алексей Смирнов',
+                        photo: '',
+                        talks: [],
+                      },
+                    },
+                  ],
+                },
+              ],
+              companies: [],
+              partners: [],
+            },
+          },
+        }
+      }
+      return { status: 404, body: { errors: [{ message: 'Not found' }] } }
+    })
+
+    const client = createDirectusClient({
+      url: BASE_URL,
+      token: TOKEN,
+      isBuildMode: true,
+      fetch: mockFetch,
+    })
+
+    const meetup = await getMeetupById(
+      client,
+      'meetup-multi',
+      createDirectusCache()
+    )
+    const [sp1, sp2, sp3] = meetup.talks[0].speakers.map(s => s.persons_id)
+
+    assert.deepEqual(sp1.photo, {
+      id: 'uuid-photo-1',
+      url: `${BASE_URL}/assets/uuid-photo-1`,
+    })
+    assert.equal(sp2.photo, null)
+    assert.equal(sp3.photo, null)
+
+    assert.deepEqual(getSpeakerCompanies(sp1.talks), ['Яндекс'])
+    assert.deepEqual(getSpeakerCompanies(sp2.talks), ['Авито'])
+    assert.deepEqual(getSpeakerCompanies(sp3.talks), [])
   })
 })
 
