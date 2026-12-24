@@ -16,7 +16,7 @@ const { session } = await getQnaSessionConfig()
 ---
 
 <BaseLayout title={`Вопросы: ${talk.title}`} noindex>
-  <h2>{talk.title}</h2>
+  <h1 class="talk-title">{talk.title}</h1>
   <p><em>{talk.speaker}</em></p>
   {
     session ? (
@@ -32,3 +32,9 @@ const { session } = await getQnaSessionConfig()
     )
   }
 </BaseLayout>
+
+<style>
+  .talk-title {
+    font-size: 1.51572rem;
+  }
+</style>

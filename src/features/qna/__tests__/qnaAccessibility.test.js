@@ -1040,3 +1040,55 @@ test('shared dark-mode primitives and Astro island fallbacks meet contrast and s
   assert.equal(talkFallbacks.length, 1)
   assert.match(talkFallbacks[0], /role="status"/)
 })
+
+test('QnaAsyncContainer renders moderation heading as h2 instead of h4 when unpublished questions exist', async () => {
+  activeMock = createMockFirebase({
+    initialUser: { uid: 'viewer-1' },
+    initialQuestions: {
+      'q-mod': {
+        question: 'Pending moderation question',
+        author: 'Me',
+        authorId: 'viewer-1',
+        created: 1700000000000,
+        votes: 0,
+        published: false,
+        answered: false,
+        talk: 'Практические приёмы documentation as code, Иван Большаков',
+      },
+    },
+  })
+
+  const container = document.createElement('div')
+  document.body.appendChild(container)
+
+  await act(async () => {
+    ReactDOM.render(
+      React.createElement(
+        SessionContext.Provider,
+        { value: 'mjs_test' },
+        React.createElement(QnaAsyncContainer)
+      ),
+      container
+    )
+    await flushMicrotasks()
+  })
+
+  const h2Headings = Array.from(container.querySelectorAll('h2'))
+  const moderationHeading = h2Headings.find(
+    heading => heading.textContent.trim() === 'На модерации'
+  )
+  assert.ok(
+    moderationHeading,
+    'expected "На модерации" to render as an h2 heading'
+  )
+  assert.equal(
+    container.querySelectorAll('h4').length,
+    0,
+    'expected no h4 headings in QnaAsyncContainer'
+  )
+
+  await act(async () => {
+    ReactDOM.unmountComponentAtNode(container)
+  })
+  container.remove()
+})

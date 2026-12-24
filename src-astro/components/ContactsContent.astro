@@ -30,7 +30,7 @@ const orgs = persons.reduce(
 )
 ---
 
-<h3>Организаторы</h3>
+<h2 class="section-heading">Организаторы</h2>
 {
   orgs.organizer.map(person => {
     const contacts = transformSpeakerContacts({
@@ -63,7 +63,7 @@ const orgs = persons.reduce(
   })
 }
 
-<h3>Бывшие организаторы</h3>
+<h2 class="section-heading">Бывшие организаторы</h2>
 <ul class="alumni-grid">
   {
     orgs.alumni.map(person => (
@@ -77,7 +77,7 @@ const orgs = persons.reduce(
   }
 </ul>
 
-<h3>Волонтеры</h3>
+<h2 class="section-heading">Волонтеры</h2>
 <ul>
   {orgs.volunteer.map(person => <li>{person.name}</li>)}
 </ul>
@@ -157,5 +157,9 @@ const orgs = persons.reduce(
   .alumni-name {
     text-align: center;
     font-size: 0.6rem;
+  }
+
+  .section-heading {
+    font-size: 1.31951rem;
   }
 </style>

@@ -566,7 +566,10 @@ test('Astro builds the migrated routes including home page and events from Direc
   )
   assert.doesNotMatch(homeEventTitle, /<p\b/)
   assert.doesNotMatch(home, /<h5\b/)
-  assert.match(home, /Для докладчиков/)
+  assert.match(
+    home,
+    /<h2[^>]*class="section-heading"[^>]*>Для докладчиков<\/h2>/
+  )
   assert.match(
     home,
     /<a href="\/cfp\/"[^>]*>\s*Подать заявку и ознакомиться с информацией для спикеров\s*<\/a>/
@@ -576,9 +579,17 @@ test('Astro builds the migrated routes including home page and events from Direc
     home,
     /<a href="https:\/\/youtube\.com\/watch\?v=test"[^>]*>Смотреть трансляцию на YouTube<\/a>/
   )
-  assert.match(home, /Предыдущие мероприятия/)
+  assert.match(
+    home,
+    /<h2[^>]*class="section-heading"[^>]*>Предыдущие мероприятия<\/h2>/
+  )
   for (const num of [72, 71, 70, 69, 68]) {
-    assert.match(home, new RegExp(`href="/events/moscowjs-${num}/"`))
+    assert.match(
+      home,
+      new RegExp(
+        `<h3[^>]*class="event-header"[^>]*>[\\s\\S]*?href="/events/moscowjs-${num}/"`
+      )
+    )
   }
   assert.match(home, /href="\/events\/"[^>]*>Все мероприятия \(73\)<\/a>/)
   assert.match(
@@ -728,23 +739,35 @@ test('Astro builds the migrated routes including home page and events from Direc
   const contacts = read('contacts/index.html')
   assert.match(contacts, /<title>MoscowJS — Title contacts<\/title>/)
   assert.match(contacts, /<h1[^>]*>Контакты<\/h1>/)
-  assert.match(contacts, /<h3[^>]*>Организаторы<\/h3>/)
-  assert.match(contacts, /<h3[^>]*>Анна Организатор<\/h3>/)
+  assert.match(
+    contacts,
+    /<h2[^>]*class="section-heading"[^>]*>Организаторы<\/h2>/
+  )
+  assert.match(
+    contacts,
+    /<h3[^>]*class="contact-header"[^>]*>Анна Организатор<\/h3>/
+  )
   assert.match(contacts, /<strong>митапы<\/strong>/)
   assert.match(contacts, /href="https:\/\/t\.me\/anna_js"/)
   assert.match(contacts, /href="mailto:anna@moscowjs\.org"/)
   assert.doesNotMatch(contacts, /mailto:null|t\.me\/null|no-tg_/)
   assert.match(contacts, /<img[^>]+alt(?:="")?(?=[\s>])/)
   assert.doesNotMatch(contacts, /<img[^>]+alt="Анна Организатор"/)
-  assert.match(contacts, /<h3[^>]*>Борис Безфото<\/h3>/)
+  assert.match(
+    contacts,
+    /<h3[^>]*class="contact-header"[^>]*>Борис Безфото<\/h3>/
+  )
   assert.match(
     contacts,
     /class="portrait-fallback[^"]*"[^>]*aria-hidden="true"/
   )
-  assert.match(contacts, /<h3[^>]*>Бывшие организаторы<\/h3>/)
+  assert.match(
+    contacts,
+    /<h2[^>]*class="section-heading"[^>]*>Бывшие организаторы<\/h2>/
+  )
   assert.doesNotMatch(contacts, /<img[^>]+alt="Виктор Бывший"/)
   assert.match(contacts, /Галина Бывшая/)
-  assert.match(contacts, /<h3[^>]*>Волонтеры<\/h3>/)
+  assert.match(contacts, /<h2[^>]*class="section-heading"[^>]*>Волонтеры<\/h2>/)
   assert.match(contacts, /<li[^>]*>Дмитрий Волонтер<\/li>/)
   assert.doesNotMatch(contacts, /<astro-island/)
 
@@ -778,7 +801,17 @@ test('Astro builds the migrated routes including home page and events from Direc
     speakerDetail,
     /class="event-logo-background"[^>]*aria-hidden="true"/
   )
-  assert.match(speakerDetail, /Доклады/)
+  assert.match(speakerDetail, /<h1[^>]*>Иван Петров<\/h1>/)
+  assert.match(speakerDetail, /<h2[^>]*>Доклады<\/h2>/)
+  assert.match(
+    speakerDetail,
+    /<h3[^>]*class="talk-header"[^>]*>\s*<a href="\/talks\/pereezd-na-astro\/"[^>]*>Переезд на Astro<\/a>\s*<\/h3>/
+  )
+  assert.match(
+    speakerDetail,
+    /<h3[^>]*class="talk-header"[^>]*>\s*<a href="\/talks\/rannij-doklad\/"[^>]*>Ранний доклад<\/a>\s*<\/h3>/
+  )
+  assert.doesNotMatch(speakerDetail, /<h2[^>]*class="talk-header"/)
   assert.match(speakerDetail, /href="\/events\/moscowjs-70\/"/)
   assert.match(speakerDetail, /href="\/talks\/pereezd-na-astro\/"/)
   assert.ok(
@@ -837,7 +870,11 @@ test('Astro builds the migrated routes including home page and events from Direc
   assert.doesNotMatch(talkZeroSpeakers, /<script[^>]+src=/)
 
   assert.match(read('qna/index.html'), /mjs-test/)
-  assert.match(read('qna/talk/0/index.html'), /content="noindex, nofollow"/)
+  const qnaTalk = read('qna/talk/0/index.html')
+  assert.match(qnaTalk, /content="noindex, nofollow"/)
+  assert.match(qnaTalk, /<h1[^>]*class="talk-title"[^>]*>[^<]+<\/h1>/)
+  assert.equal((qnaTalk.match(/<h1\b/g) ?? []).length, 1)
+  assert.doesNotMatch(qnaTalk, /<h2\b/)
 
   const login = read('login/index.html')
   assert.match(login, /<title>MoscowJS — Авторизация<\/title>/)
