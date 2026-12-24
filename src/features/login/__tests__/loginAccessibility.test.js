@@ -60,8 +60,13 @@ function registerMockModule(modulePath, exportsObj) {
   require.cache[modulePath] = mod
 }
 
-registerMockModule(path.resolve(repoRoot, 'src/features/firebase/index.ts'), {
+registerMockModule(path.resolve(repoRoot, 'src/features/firebase/compat.ts'), {
   auth: () => mockAuthInstance,
+  firebase: {
+    auth: {
+      EmailAuthProvider: { PROVIDER_ID: 'password' },
+    },
+  },
 })
 
 registerMockModule(require.resolve('react-firebase-hooks/auth'), {
@@ -85,15 +90,6 @@ registerMockModule(require.resolve('firebaseui'), {
   auth: {
     AuthUI: MockAuthUI,
     AnonymousAuthProvider: { PROVIDER_ID: 'anonymous' },
-  },
-})
-
-registerMockModule(require.resolve('firebase/compat/app'), {
-  __esModule: true,
-  default: {
-    auth: {
-      EmailAuthProvider: { PROVIDER_ID: 'password' },
-    },
   },
 })
 

@@ -1,15 +1,15 @@
 import { useContext } from 'react'
+import { push, ref, set, update } from 'firebase/database'
 
 import type { QuestionData } from '../../../models'
-import { database } from '../../firebase'
+import { database } from '../../firebase/database'
 import { QuestionFormData } from '../questionForm'
 import { SessionContext } from '../sessionContext'
 import { QnaContext } from '../qnaContext'
 
 export const useAdd = () => {
   const sessionId = useContext(SessionContext)
-  const ref = 'questions/' + sessionId
-  const questions = database().ref(ref)
+  const sessionPath = 'questions/' + sessionId
 
   const { user } = useContext(QnaContext)
 
@@ -18,6 +18,7 @@ export const useAdd = () => {
       return
     }
 
+    const db = database()
     const data: QuestionData = {
       question: question.question,
       author: question.author,
@@ -30,8 +31,8 @@ export const useAdd = () => {
     }
 
     return Promise.all([
-      questions.push().set(data),
-      database().ref(`users/${user.uid}`).update({
+      set(push(ref(db, sessionPath)), data),
+      update(ref(db, `users/${user.uid}`), {
         name: question.author,
         contacts: question.contacts,
       }),

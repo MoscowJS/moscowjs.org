@@ -1,11 +1,11 @@
 import { QuestionData } from '../../../models'
-import { database } from '../../firebase'
-import { useList } from 'react-firebase-hooks/database'
 import { useContext } from 'react'
-import type firebase from 'firebase/compat/app'
+import type { User } from 'firebase/auth'
+import type { DataSnapshot } from 'firebase/database'
 import { SessionContext } from '../sessionContext'
 import { QnaContext } from '../qnaContext'
 import { allTalks } from '../talks'
+import { useDatabaseList } from './useDatabaseList'
 
 const sorter = (questionA: QuestionData, questionB: QuestionData) => {
   const n = (questionB.votes || 0) - (questionA.votes || 0)
@@ -46,8 +46,8 @@ const splitter = (questions: QuestionData[]) => {
 // TODO: неплохо бы всё-таки заменить эту лапшу на рамду
 const transformList = (
   isAdmin: boolean,
-  user?: firebase.User | null,
-  snapshots?: any[],
+  user?: User | null,
+  snapshots?: DataSnapshot[],
   userVotes?: Record<string, string>
 ): ReturnType<typeof splitter> => {
   if (!user || !snapshots || !userVotes) {
@@ -67,7 +67,7 @@ const transformList = (
           answered,
           talk,
         } = snapshot.val()
-        const id = snapshot.key
+        const id = snapshot.key || ''
         const userHasVoted = userVotes[id] === id
 
         return {
@@ -105,11 +105,10 @@ type QnaData = [
 
 export const useQnaList = (): QnaData => {
   const sessionId = useContext(SessionContext)
-  const sessionRef = 'questions/' + sessionId
-  const questions = database().ref(sessionRef)
+  const sessionPath = sessionId ? `questions/${sessionId}` : null
 
   const { user, userLoading, isAdmin, userVotes } = useContext(QnaContext)
-  const [snapshots, snapshotsLoading] = useList(questions)
+  const [snapshots, snapshotsLoading] = useDatabaseList(sessionPath)
 
   const isLoading = snapshotsLoading || userLoading
 

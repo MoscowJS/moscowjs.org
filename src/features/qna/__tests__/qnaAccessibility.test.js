@@ -58,21 +58,44 @@ for (const ext of ['.ts', '.tsx']) {
 }
 
 const repoRoot = path.resolve(__dirname, '../../../..')
-const firebaseModulePath = path.resolve(
-  repoRoot,
-  'src/features/firebase/index.ts'
-)
 
 let activeMock = null
 
-const firebaseModule = new Module(firebaseModulePath)
-firebaseModule.filename = firebaseModulePath
-firebaseModule.loaded = true
-firebaseModule.exports = {
-  auth: () => activeMock.auth(),
-  database: () => activeMock.database(),
+function registerMockModule(modulePath, exportsObj) {
+  const mod = new Module(modulePath)
+  mod.filename = modulePath
+  mod.loaded = true
+  mod.exports = exportsObj
+  require.cache[modulePath] = mod
 }
-require.cache[firebaseModulePath] = firebaseModule
+
+registerMockModule(path.resolve(repoRoot, 'src/features/firebase/auth.ts'), {
+  auth: () => activeMock.auth(),
+})
+
+registerMockModule(
+  path.resolve(repoRoot, 'src/features/firebase/database.ts'),
+  {
+    database: () => activeMock.database(),
+  }
+)
+
+registerMockModule(require.resolve('firebase/auth'), {
+  onAuthStateChanged: (authInst, cb, onErr) =>
+    activeMock.onAuthStateChanged(authInst, cb, onErr),
+  signInAnonymously: authInst => activeMock.signInAnonymously(authInst),
+})
+
+registerMockModule(require.resolve('firebase/database'), {
+  ref: (db, refPath) => activeMock.ref(db, refPath),
+  get: dbRef => activeMock.get(dbRef),
+  onValue: (dbRef, cb, onErr) => activeMock.onValue(dbRef, cb, onErr),
+  push: dbRef => activeMock.push(dbRef),
+  set: (dbRef, payload) => activeMock.set(dbRef, payload),
+  update: (dbRef, payload) => activeMock.update(dbRef, payload),
+  remove: dbRef => activeMock.remove(dbRef),
+  runTransaction: (dbRef, updater) => activeMock.runTransaction(dbRef, updater),
+})
 
 const React = require('react')
 const ReactDOM = require('react-dom')
@@ -159,6 +182,14 @@ function createMockFirebase({
       key,
       val: () => val,
       exists: () => val !== null && val !== undefined,
+      forEach(cb) {
+        if (val && typeof val === 'object') {
+          for (const [k, v] of Object.entries(val)) {
+            if (cb(makeSnapshot(k, v)) === true) return true
+          }
+        }
+        return false
+      },
     }
   }
 
@@ -166,7 +197,14 @@ function createMockFirebase({
     get currentUser() {
       return currentUser
     },
-    onAuthStateChanged(cb) {
+  }
+
+  const databaseInstance = {}
+
+  return {
+    auth: () => authInstance,
+    database: () => databaseInstance,
+    onAuthStateChanged(_authInst, cb) {
       authListeners.add(cb)
       Promise.resolve().then(() => {
         if (authListeners.has(cb)) {
@@ -185,123 +223,79 @@ function createMockFirebase({
       }
       return Promise.resolve({ user: currentUser })
     },
-  }
-
-  const databaseInstance = {
-    ref(refPath) {
+    ref(_db, refPath) {
       const normalized = refPath.replace(/^\/+|\/+$/g, '')
-      return {
-        _path: normalized,
-        isEqual(other) {
-          return Boolean(other && other._path === normalized)
-        },
-        once(event, cb) {
-          if (deferValueListeners) {
-            return new Promise(() => {})
-          }
-          const val = getByPath(normalized)
-          const key = normalized.split('/').pop() || null
-          const snap = makeSnapshot(key, val)
-          if (typeof cb === 'function') {
-            cb(snap)
-            return Promise.resolve(snap)
-          }
-          return Promise.resolve(snap)
-        },
-        on(event, cb) {
-          if (event === 'value') {
-            if (!valueListeners.has(normalized)) {
-              valueListeners.set(normalized, new Set())
-            }
-            valueListeners.get(normalized).add(cb)
-            if (!deferValueListeners) {
-              const val = getByPath(normalized)
-              const key = normalized.split('/').pop() || null
-              cb(makeSnapshot(key, val))
-            }
-            return cb
-          }
-          if (!childListeners.has(normalized)) {
-            childListeners.set(normalized, {
-              child_added: new Set(),
-              child_changed: new Set(),
-              child_moved: new Set(),
-              child_removed: new Set(),
-            })
-          }
-          childListeners.get(normalized)[event].add(cb)
-          if (event === 'child_added') {
-            const val = getByPath(normalized)
-            if (val && typeof val === 'object') {
-              let prevKey = null
-              for (const [k, v] of Object.entries(val)) {
-                cb(makeSnapshot(k, v), prevKey)
-                prevKey = k
-              }
-            }
-          }
-          return cb
-        },
-        off(event, cb) {
-          if (event === 'value') {
-            const set = valueListeners.get(normalized)
-            if (set) set.delete(cb)
-            return
-          }
-          const group = childListeners.get(normalized)
-          if (group && group[event]) group[event].delete(cb)
-        },
-        update(patch) {
-          if (pushError) {
-            return Promise.reject(pushError)
-          }
-          if (patch && typeof patch === 'object') {
-            const current = getByPath(normalized)
-            const next = {
-              ...(current && typeof current === 'object' ? current : {}),
-              ...patch,
-            }
-            setByPath(normalized, next)
-            notifyValue(normalized)
-          }
-          return Promise.resolve()
-        },
-        set() {
-          return Promise.resolve()
-        },
-        remove() {
-          return Promise.resolve()
-        },
-        push() {
-          return {
-            set() {
-              return pushError ? Promise.reject(pushError) : Promise.resolve()
-            },
-          }
-        },
-        transaction(updater) {
-          transactionCount += 1
-          const current = getByPath(normalized)
-          const next = updater(current)
-          setByPath(normalized, next)
-          const parts = normalized.split('/')
-          if (parts.length >= 4 && parts[0] === 'questions') {
-            const parentPath = parts.slice(0, 2).join('/')
-            const questionId = parts[2]
-            notifyChildChanged(parentPath, questionId)
-          }
-          return Promise.resolve({
-            committed: true,
-            snapshot: makeSnapshot('votes', next),
-          })
-        },
+      return { _path: normalized }
+    },
+    get(dbRef) {
+      if (deferValueListeners) {
+        return new Promise(() => {})
+      }
+      const normalized = dbRef._path
+      const val = getByPath(normalized)
+      const key = normalized.split('/').pop() || null
+      return Promise.resolve(makeSnapshot(key, val))
+    },
+    onValue(dbRef, cb) {
+      const normalized = dbRef._path
+      if (!valueListeners.has(normalized)) {
+        valueListeners.set(normalized, new Set())
+      }
+      valueListeners.get(normalized).add(cb)
+      if (!deferValueListeners) {
+        const val = getByPath(normalized)
+        const key = normalized.split('/').pop() || null
+        cb(makeSnapshot(key, val))
+      }
+      return () => {
+        const set = valueListeners.get(normalized)
+        if (set) set.delete(cb)
       }
     },
-  }
-
-  return {
-    auth: () => authInstance,
-    database: () => databaseInstance,
+    push(dbRef) {
+      return { _path: `${dbRef._path}/pushed-id`, _isPush: true }
+    },
+    set(dbRef) {
+      if (dbRef._isPush && pushError) {
+        return Promise.reject(pushError)
+      }
+      return Promise.resolve()
+    },
+    update(dbRef, patch) {
+      if (pushError) {
+        return Promise.reject(pushError)
+      }
+      const normalized = dbRef._path
+      if (patch && typeof patch === 'object') {
+        const current = getByPath(normalized)
+        const next = {
+          ...(current && typeof current === 'object' ? current : {}),
+          ...patch,
+        }
+        setByPath(normalized, next)
+        notifyValue(normalized)
+      }
+      return Promise.resolve()
+    },
+    remove() {
+      return Promise.resolve()
+    },
+    runTransaction(dbRef, updater) {
+      transactionCount += 1
+      const normalized = dbRef._path
+      const current = getByPath(normalized)
+      const next = updater(current)
+      setByPath(normalized, next)
+      const parts = normalized.split('/')
+      if (parts.length >= 4 && parts[0] === 'questions') {
+        const parentPath = parts.slice(0, 2).join('/')
+        notifyValue(parentPath)
+      }
+      return Promise.resolve({
+        committed: true,
+        snapshot: makeSnapshot('votes', next),
+      })
+    },
     setPushError(err) {
       pushError = err
     },

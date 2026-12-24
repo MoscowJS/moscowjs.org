@@ -1,12 +1,13 @@
 import { useContext } from 'react'
+import { ref, remove as removeRef, set } from 'firebase/database'
 
 import { SessionContext } from '../sessionContext'
 import { QnaContext } from '../qnaContext'
-import { database } from '../../firebase'
+import { database } from '../../firebase/database'
 
 export const useAdminActions = (questionId: string) => {
   const sessionId = useContext(SessionContext)
-  const sessionRef = 'questions/' + sessionId
+  const sessionPath = 'questions/' + sessionId
 
   const { user, isAdmin } = useContext(QnaContext)
 
@@ -15,7 +16,7 @@ export const useAdminActions = (questionId: string) => {
       return Promise.resolve()
     }
 
-    return database().ref(`${sessionRef}/${questionId}/published`).set(true)
+    return set(ref(database(), `${sessionPath}/${questionId}/published`), true)
   }
 
   const remove = async () => {
@@ -23,7 +24,7 @@ export const useAdminActions = (questionId: string) => {
       return Promise.resolve()
     }
 
-    return database().ref(`${sessionRef}/${questionId}`).remove()
+    return removeRef(ref(database(), `${sessionPath}/${questionId}`))
   }
 
   const setAnswered = async () => {
@@ -31,7 +32,7 @@ export const useAdminActions = (questionId: string) => {
       return Promise.resolve()
     }
 
-    return database().ref(`${sessionRef}/${questionId}/answered`).set(true)
+    return set(ref(database(), `${sessionPath}/${questionId}/answered`), true)
   }
 
   return { publish, remove, setAnswered }
