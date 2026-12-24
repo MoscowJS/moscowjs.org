@@ -81,7 +81,7 @@ const LoginContainer = () => {
   }
 
   if (!user || user.isAnonymous) {
-    return <div ref={authRef} id="firebase-auth" />
+    return <div ref={authRef} id="firebase-auth" lang="en" />
   }
 
   if (user) {

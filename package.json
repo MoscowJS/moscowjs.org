@@ -63,7 +63,7 @@
     "start": "npm run dev",
     "serve": "astro preview",
     "deploy": "npm run build && gh-pages --dotfiles -d dist",
-    "test": "tsc -p tsconfig.directus.json && node --test --test-force-exit src/features/qna/__tests__/*.test.js src/features/cfp/__tests__/*.test.js scripts/*.test.mjs .cache/directus-build/directus/__tests__/*.test.js",
+    "test": "tsc -p tsconfig.directus.json && node --test --test-force-exit src/features/qna/__tests__/*.test.js src/features/cfp/__tests__/*.test.js src/features/login/__tests__/*.test.js scripts/*.test.mjs .cache/directus-build/directus/__tests__/*.test.js",
     "prepare": "npx husky"
   },
   "repository": {

@@ -32,3 +32,35 @@
 #firebase-auth .firebaseui-idp-button:focus {
   box-shadow: var(--color-outline);
 }
+
+/* Override firebaseui@6.1.0 link contrast and underline to meet WCAG 2.2 SC 1.4.1 & SC 1.4.3. */
+#firebase-auth .firebaseui-link {
+  color: #1a56db;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+#firebase-auth .firebaseui-link:hover,
+#firebase-auth .firebaseui-link:focus-visible {
+  color: #1246ab;
+}
+
+#firebase-auth .firebaseui-link:focus-visible {
+  outline: 2px solid #1246ab;
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* Override firebaseui@6.1.0 input bottom borders to meet WCAG 2.2 SC 1.4.11 while preserving invalid and disabled states. */
+#firebase-auth
+  .firebaseui-textfield.mdl-textfield:not(.firebaseui-textfield-invalid):not(
+    .is-invalid
+  ):not(.is-disabled)
+  .firebaseui-input,
+#firebase-auth
+  .mdl-textfield:not(.firebaseui-textfield-invalid):not(.is-invalid):not(
+    .is-disabled
+  )
+  .mdl-textfield__input {
+  border-bottom-color: #767676;
+}
