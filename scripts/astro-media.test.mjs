@@ -47,6 +47,15 @@ import Portrait from '../../../../src-astro/components/media/Portrait.astro'
 ---
 <Hero>Hero content</Hero>
 <Portrait photo={{ id: 'p', url: '${directusUrl}/assets/p' }} alt="With photo" />
+<Portrait
+  photo={{ id: 'p-eager', url: '${directusUrl}/assets/p-eager' }}
+  alt="Eager portrait"
+  size={300}
+  widths={[300, 600]}
+  sizes="(max-width: 300px) 100vw, 300px"
+  loading="eager"
+  fetchpriority="high"
+/>
 <Portrait photo={null} alt="Without photo" />
 <EventLogo title="MoscowJS 73" />`
   )
@@ -64,6 +73,7 @@ import Portrait from '../../../../src-astro/components/media/Portrait.astro'
   assert.ok(!html.includes(directusUrl))
   assert.match(html, /Hero content/)
   assert.match(html, /alt="With photo"/)
+  assert.match(html, /alt="Eager portrait"/)
   assert.match(
     html,
     /class="portrait-fallback"[^>]*aria-hidden="true"[^>]*>\s*<svg[^>]*aria-hidden="true"[^>]*focusable="false"/
@@ -97,6 +107,55 @@ import Portrait from '../../../../src-astro/components/media/Portrait.astro'
     )
   }
 
+  const defaultPortraitMatch = html.match(/<img\b[^>]*alt="With photo"[^>]*>/)
+  assert.ok(
+    defaultPortraitMatch,
+    'Expected built HTML to include default Portrait element'
+  )
+  const defaultPortrait = defaultPortraitMatch[0]
+  assert.match(defaultPortrait, /\bloading="lazy"/)
+  assert.doesNotMatch(defaultPortrait, /\bfetchpriority=/)
+  assert.doesNotMatch(defaultPortrait, /\bsizes=/)
+  assert.doesNotMatch(defaultPortrait, /\bsrcset=/)
+
+  const eagerPortraitMatch = html.match(/<img\b[^>]*alt="Eager portrait"[^>]*>/)
+  assert.ok(
+    eagerPortraitMatch,
+    'Expected built HTML to include eager Portrait element'
+  )
+  const eagerPortrait = eagerPortraitMatch[0]
+  assert.match(eagerPortrait, /\bloading="eager"/)
+  assert.match(eagerPortrait, /\bfetchpriority="high"/)
+  assert.match(eagerPortrait, /\bsizes="\(max-width: 300px\) 100vw, 300px"/)
+
+  const portraitSrcsetMatch = eagerPortrait.match(/\bsrcset="([^"]+)"/)
+  assert.ok(
+    portraitSrcsetMatch,
+    'Expected eager Portrait to include srcset attribute'
+  )
+  const portraitSrcsetEntries = portraitSrcsetMatch[1].split(',').map(entry => {
+    const [src, descriptor] = entry.trim().split(/\s+/)
+    return { src, descriptor }
+  })
+  assert.deepEqual(
+    portraitSrcsetEntries.map(({ descriptor }) => descriptor),
+    ['300w', '600w']
+  )
+  const portraitSrcsetDimensions = await Promise.all(
+    portraitSrcsetEntries.map(async ({ src }) => {
+      assert.match(src, /^\/_astro\/[^"]+\.webp$/)
+      const filePath = path.join(outDir, src)
+      assert.ok(
+        fs.existsSync(filePath),
+        `Expected portrait srcset asset to exist in outDir: ${src}`
+      )
+      const { format, width, height } = await sharp(filePath).metadata()
+      assert.equal(format, 'webp')
+      return `${width}x${height}`
+    })
+  )
+  assert.deepEqual(portraitSrcsetDimensions, ['300x300', '400x300'])
+
   const sizes = await Promise.all(
     [...html.matchAll(/src="(\/_astro\/[^"]+\.webp)"/g)].map(
       async ([, src]) => {
@@ -105,6 +164,7 @@ import Portrait from '../../../../src-astro/components/media/Portrait.astro'
       }
     )
   )
-  assert.equal(sizes.length, 2)
+  assert.equal(sizes.length, 3)
   assert.equal(sizes[1], '150x150')
+  assert.equal(sizes[2], '300x300')
 })
