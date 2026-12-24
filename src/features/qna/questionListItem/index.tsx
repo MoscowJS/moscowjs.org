@@ -1,7 +1,5 @@
 import React, { FunctionComponent, useEffect, useRef, useState } from 'react'
 import { User, ThumbsUp } from 'react-feather'
-import { format } from 'date-fns'
-import { ru } from 'date-fns/locale'
 import styled from 'styled-components'
 
 import { BadgeButton } from '../../../components/elements'
@@ -9,6 +7,7 @@ import { Panel } from '../../../components/layout/panel'
 import { Meta } from '../../../components/layout/meta'
 import { QuestionData } from '../../../models'
 import { rhythm } from '../../../utils/typography'
+import { formatQuestionTimestamp } from '../formatQuestionTimestamp'
 import { useIsAdmin } from '../hooks/useIsAdmin'
 import { useUpvote } from '../hooks/useUpvote'
 import { QuestionAdmin } from '../questionAdmin'
@@ -152,9 +151,7 @@ export const QuestionListItem: FunctionComponent<
           <QuestionHeader>
             <Meta title={author || 'Анонимно'} Icon={User}>
               <p>
-                {format(new Date(created || 0), 'd MMMM y, HH:mm', {
-                  locale: ru,
-                })}
+                {formatQuestionTimestamp(created)}
                 <br />
                 <small>
                   <em>Доклад: {talk}</em>

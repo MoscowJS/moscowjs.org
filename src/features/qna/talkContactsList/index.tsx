@@ -1,12 +1,11 @@
 import React, { FunctionComponent } from 'react'
 import styled from 'styled-components'
 import { User, ThumbsUp } from 'react-feather'
-import { format } from 'date-fns'
-import { ru } from 'date-fns/locale'
 
 import { Panel } from '../../../components/layout/panel'
 import { Meta } from '../../../components/layout/meta'
 import { rhythm } from '../../../utils/typography'
+import { formatQuestionTimestamp } from '../formatQuestionTimestamp'
 import { useTalkContactQuestions } from '../hooks/useTalkContactQuestions'
 
 const ListContainer = styled.ul`
@@ -68,11 +67,7 @@ const TalkContactsList: FunctionComponent<{ talkKey: string }> = ({
           <Panel>
             <Header>
               <Meta title={q.author || 'Анонимно'} Icon={User}>
-                <p>
-                  {format(new Date(q.created || 0), 'd MMMM y, HH:mm', {
-                    locale: ru,
-                  })}
-                </p>
+                <p>{formatQuestionTimestamp(q.created)}</p>
               </Meta>
               <Votes>
                 <SrOnly>Голосов: </SrOnly>
