@@ -1,0 +1,46 @@
+---
+import type { Meetup } from '../../../src/models'
+import { eventPath } from '../../../src/utils/paths'
+
+interface Props {
+  event?: {
+    slug: Meetup['slug']
+    title: Meetup['title']
+    date_start?: Meetup['date_start'] | null
+  } | null
+}
+
+const { event } = Astro.props
+const formattedDate = event?.date_start
+  ? new Date(event.date_start).toLocaleDateString()
+  : null
+---
+
+{
+  event && (
+    <div class="talk-meta">
+      <a href={eventPath(event.slug)}>{event.title}</a>{
+        formattedDate && (
+          <>
+            {', '}
+            <time datetime={event.date_start ?? undefined}>{formattedDate}</time>
+          </>
+        )
+      }
+    </div>
+  )
+}
+
+<style>
+  .talk-meta {
+    font-size: 0.75rem;
+    margin-bottom: 0.375rem;
+  }
+
+  .talk-meta a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    min-width: 24px;
+  }
+</style>

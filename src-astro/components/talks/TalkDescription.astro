@@ -1,8 +1,9 @@
 ---
 import { Markdown } from '../../../src/components/layout/markdown'
 import type { Meetup, Paper } from '../../../src/models'
-import { eventPath, talkPath } from '../../../src/utils/paths'
+import { talkPath } from '../../../src/utils/paths'
 import { sanitizeHref } from '../../../src/utils/urls'
+import TalkMeta from './TalkMeta.astro'
 
 interface Props {
   event?: Pick<Meetup, 'id' | 'title' | 'slug' | 'date_start'> | null
@@ -16,9 +17,6 @@ interface Props {
 
 const { event, talk, level = 2 } = Astro.props
 const HeadingTag = (['h1', 'h2', 'h3', 'h4'] as const)[level - 1]
-const formattedDate = event?.date_start
-  ? new Date(event.date_start).toLocaleDateString()
-  : null
 const slidesHref = sanitizeHref(talk.slides_url, {
   context: 'TalkDescription.slides_url',
 })
@@ -27,19 +25,7 @@ const recordHref = sanitizeHref(talk.record, {
 })
 ---
 
-{
-  event && (
-    <div class="talk-meta">
-      <a href={eventPath(event.slug)}>{event.title}</a>
-      {formattedDate && (
-        <>
-          {', '}
-          <time datetime={event.date_start}>{formattedDate}</time>
-        </>
-      )}
-    </div>
-  )
-}
+<TalkMeta event={event} />
 <HeadingTag class="talk-header">
   <a href={talkPath(talk.paper.title)}>{talk.paper.title}</a>
 </HeadingTag>
@@ -70,10 +56,6 @@ const recordHref = sanitizeHref(talk.record, {
 }
 
 <style>
-  .talk-meta {
-    font-size: 0.75rem;
-  }
-
   .talk-header {
     font-size: 1.5rem;
     font-weight: 600;
