@@ -19,9 +19,12 @@ const url = imageUrl ?? (await getHeroAsset()).url
       alt=""
       width={2560}
       height={800}
+      widths={[640, 1024, 1536, 2560]}
+      sizes="100vw"
       fit="cover"
       format="webp"
       loading="eager"
+      fetchpriority="high"
       class="hero-img"
     />
   </div>

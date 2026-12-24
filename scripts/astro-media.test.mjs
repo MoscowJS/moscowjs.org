@@ -73,6 +73,30 @@ import Portrait from '../../../../src-astro/components/media/Portrait.astro'
     /class="event-logo-background"[^>]*aria-hidden="true"[^>]*>[\s\S]*?>\s*73\s*<\/span>/
   )
 
+  const heroImgMatch = html.match(/<img\b[^>]*class="hero-img"[^>]*>/)
+  assert.ok(heroImgMatch, 'Expected built HTML to include hero-img element')
+  const heroImg = heroImgMatch[0]
+  assert.match(heroImg, /\bsizes="100vw"/)
+  assert.match(heroImg, /\bfetchpriority="high"/)
+
+  const srcsetMatch = heroImg.match(/\bsrcset="([^"]+)"/)
+  assert.ok(srcsetMatch, 'Expected hero-img to include srcset attribute')
+  const srcsetEntries = srcsetMatch[1].split(',').map(entry => {
+    const [src, descriptor] = entry.trim().split(/\s+/)
+    return { src, descriptor }
+  })
+  assert.deepEqual(
+    srcsetEntries.map(({ descriptor }) => descriptor),
+    ['640w', '1024w', '1536w', '2560w']
+  )
+  for (const { src } of srcsetEntries) {
+    assert.match(src, /^\/_astro\/[^"]+\.webp$/)
+    assert.ok(
+      fs.existsSync(path.join(outDir, src)),
+      `Expected hero srcset asset to exist in outDir: ${src}`
+    )
+  }
+
   const sizes = await Promise.all(
     [...html.matchAll(/src="(\/_astro\/[^"]+\.webp)"/g)].map(
       async ([, src]) => {
