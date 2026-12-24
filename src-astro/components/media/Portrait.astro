@@ -4,7 +4,7 @@ import { UserX } from 'react-feather'
 
 import {
   DIRECTUS_ASSET_PRESETS,
-  withDirectusAssetPreset,
+  resolveDirectusAssetPresetUrl,
 } from '../../../src/directus/assets'
 import type { DirectusAsset } from '../../../src/models'
 
@@ -29,7 +29,10 @@ const {
 } = Astro.props
 
 const portraitSrc = photo
-  ? withDirectusAssetPreset(photo.url, DIRECTUS_ASSET_PRESETS.portrait)
+  ? await resolveDirectusAssetPresetUrl(
+      photo.url,
+      DIRECTUS_ASSET_PRESETS.portrait
+    )
   : null
 ---
 

@@ -41,6 +41,7 @@ import {
   getSpeakersList,
   getTalkById,
   getTalkRoutes,
+  resolveDirectusAssetPresetUrl,
   resolveDirectusConfig,
   withDirectusAssetPreset,
   type ContentLayerDataStore,
@@ -1378,5 +1379,102 @@ describe('Directus asset URL presets', () => {
       ),
       'https://example.com/images/avatar.png'
     )
+  })
+
+  it('probes once per origin+preset and uses preset URL when Directus returns 200', async () => {
+    const cache = new Map<string, Promise<boolean | null>>()
+    const calls: Array<{ url: string; method: string | undefined }> = []
+    const mockFetch: typeof fetch = async (input, init) => {
+      calls.push({ url: String(input), method: init?.method })
+      return new Response(null, { status: 200 })
+    }
+
+    const [first, second] = await Promise.all([
+      resolveDirectusAssetPresetUrl(
+        `${BASE_URL}/assets/photo-1`,
+        DIRECTUS_ASSET_PRESETS.portrait,
+        { fetch: mockFetch, cache }
+      ),
+      resolveDirectusAssetPresetUrl(
+        `${BASE_URL}/assets/photo-2`,
+        DIRECTUS_ASSET_PRESETS.portrait,
+        { fetch: mockFetch, cache }
+      ),
+    ])
+
+    assert.equal(first, `${BASE_URL}/assets/photo-1?key=portrait`)
+    assert.equal(second, `${BASE_URL}/assets/photo-2?key=portrait`)
+    assert.equal(calls.length, 1)
+    assert.equal(calls[0].method, 'HEAD')
+  })
+
+  it('falls back to raw asset URL and caches result when Directus returns 400 or 403', async () => {
+    const cache = new Map<string, Promise<boolean | null>>()
+    let probeCount = 0
+    const mockFetch: typeof fetch = async () => {
+      probeCount += 1
+      return new Response(
+        JSON.stringify({
+          errors: [
+            { message: 'Invalid query. Key "portrait" isn\'t configured.' },
+          ],
+        }),
+        { status: 400 }
+      )
+    }
+
+    const first = await resolveDirectusAssetPresetUrl(
+      `${BASE_URL}/assets/photo-1`,
+      DIRECTUS_ASSET_PRESETS.portrait,
+      { fetch: mockFetch, cache }
+    )
+    const second = await resolveDirectusAssetPresetUrl(
+      `${BASE_URL}/assets/photo-2`,
+      DIRECTUS_ASSET_PRESETS.portrait,
+      { fetch: mockFetch, cache }
+    )
+
+    assert.equal(first, `${BASE_URL}/assets/photo-1`)
+    assert.equal(second, `${BASE_URL}/assets/photo-2`)
+    assert.equal(probeCount, 1)
+  })
+
+  it('retries with GET on 405 and does not cache transient 500 or network errors', async () => {
+    const cache405 = new Map<string, Promise<boolean | null>>()
+    const methods: Array<string | undefined> = []
+    const fetch405: typeof fetch = async (_input, init) => {
+      methods.push(init?.method)
+      return new Response(null, { status: init?.method === 'HEAD' ? 405 : 200 })
+    }
+
+    const resolved405 = await resolveDirectusAssetPresetUrl(
+      `${BASE_URL}/assets/photo-1`,
+      DIRECTUS_ASSET_PRESETS.portrait,
+      { fetch: fetch405, cache: cache405 }
+    )
+    assert.equal(resolved405, `${BASE_URL}/assets/photo-1?key=portrait`)
+    assert.deepEqual(methods, ['HEAD', 'GET'])
+
+    const cache500 = new Map<string, Promise<boolean | null>>()
+    let attempt = 0
+    const fetchFlaky: typeof fetch = async () => {
+      attempt += 1
+      return new Response(null, { status: attempt === 1 ? 500 : 200 })
+    }
+
+    const firstAttempt = await resolveDirectusAssetPresetUrl(
+      `${BASE_URL}/assets/photo-1`,
+      DIRECTUS_ASSET_PRESETS.portrait,
+      { fetch: fetchFlaky, cache: cache500 }
+    )
+    const secondAttempt = await resolveDirectusAssetPresetUrl(
+      `${BASE_URL}/assets/photo-1`,
+      DIRECTUS_ASSET_PRESETS.portrait,
+      { fetch: fetchFlaky, cache: cache500 }
+    )
+
+    assert.equal(firstAttempt, `${BASE_URL}/assets/photo-1`)
+    assert.equal(secondAttempt, `${BASE_URL}/assets/photo-1?key=portrait`)
+    assert.equal(attempt, 2)
   })
 })

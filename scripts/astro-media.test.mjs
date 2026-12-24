@@ -192,3 +192,105 @@ import Portrait from '../../../../src-astro/components/media/Portrait.astro'
   assert.equal(sizes[1], '150x150')
   assert.equal(sizes[2], '300x300')
 })
+
+test('Portrait falls back to raw Directus asset URL when portrait preset is not configured', async t => {
+  const image = await sharp({
+    create: { width: 400, height: 300, channels: 3, background: 'blue' },
+  })
+    .png()
+    .toBuffer()
+
+  const requests = []
+  const server = http.createServer((req, res) => {
+    const parsedUrl = new URL(req.url, 'http://mock')
+    const [, type, id] = parsedUrl.pathname.split('/')
+    if (type === 'assets') {
+      requests.push({
+        method: req.method,
+        url: `${parsedUrl.pathname}${parsedUrl.search}`,
+      })
+      if (parsedUrl.searchParams.get('key') === 'portrait') {
+        res.writeHead(400, { 'Content-Type': 'application/json' })
+        res.end(
+          JSON.stringify({
+            errors: [
+              {
+                message: 'Invalid query. Key "portrait" isn\'t configured.',
+                extensions: {
+                  reason: 'Key "portrait" isn\'t configured',
+                  code: 'INVALID_QUERY',
+                },
+              },
+            ],
+          })
+        )
+        return
+      }
+      res.writeHead(200, { 'Content-Type': 'image/png' })
+      res.end(image)
+    } else {
+      res.writeHead(200, { 'Content-Type': 'application/json' })
+      res.end(JSON.stringify({ data: { id } }))
+    }
+  })
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+  const directusUrl = `http://127.0.0.1:${server.address().port}`
+  process.env.DIRECTUS_URL = directusUrl
+  process.env.DIRECTUS_TOKEN = 'token'
+
+  fs.mkdirSync(path.join(repo, '.cache'), { recursive: true })
+  const root = fs.mkdtempSync(
+    path.join(repo, '.cache', 'astro-media-fallback-')
+  )
+  t.after(() => {
+    server.close()
+    fs.rmSync(root, { recursive: true })
+  })
+  fs.mkdirSync(path.join(root, 'src/pages'), { recursive: true })
+  fs.writeFileSync(
+    path.join(root, 'src/pages/index.astro'),
+    `---
+import Portrait from '../../../../src-astro/components/media/Portrait.astro'
+---
+<Portrait photo={{ id: 'p1', url: '${directusUrl}/assets/p1' }} alt="First portrait" />
+<Portrait photo={{ id: 'p2', url: '${directusUrl}/assets/p2' }} alt="Second portrait" />`
+  )
+
+  const outDir = path.join(root, 'dist')
+  await build({
+    root: repo,
+    srcDir: path.join(root, 'src'),
+    outDir,
+    cacheDir: path.join(root, 'cache'),
+    logLevel: 'error',
+  })
+
+  const html = fs.readFileSync(path.join(outDir, 'index.html'), 'utf8')
+  assert.ok(!html.includes(directusUrl))
+  assert.match(html, /alt="First portrait"/)
+  assert.match(html, /alt="Second portrait"/)
+
+  const presetProbes = requests.filter(r => r.url.includes('key=portrait'))
+  assert.equal(
+    presetProbes.length,
+    1,
+    `Expected exactly 1 cached preset probe, got: ${JSON.stringify(presetProbes)}`
+  )
+  assert.equal(presetProbes[0].method, 'HEAD')
+
+  const rawGets = requests.filter(
+    r => r.method === 'GET' && !r.url.includes('key=portrait')
+  )
+  assert.ok(
+    rawGets.some(r => r.url === '/assets/p1') &&
+      rawGets.some(r => r.url === '/assets/p2'),
+    `Expected fallback GET requests for raw assets, got: ${JSON.stringify(rawGets)}`
+  )
+
+  const portraitSrcs = [...html.matchAll(/src="(\/_astro\/[^"]+\.webp)"/g)]
+  assert.equal(portraitSrcs.length, 2)
+  for (const [, src] of portraitSrcs) {
+    const { width, height } = await sharp(path.join(outDir, src)).metadata()
+    assert.equal(`${width}x${height}`, '150x150')
+  }
+})

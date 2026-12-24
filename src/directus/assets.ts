@@ -59,6 +59,78 @@ export function withDirectusAssetPreset(
   }
 }
 
+export type DirectusAssetPresetCache = Map<string, Promise<boolean | null>>
+
+export type ResolveDirectusAssetPresetOptions = {
+  fetch?: typeof fetch
+  cache?: DirectusAssetPresetCache
+}
+
+const presetAvailabilityCache: DirectusAssetPresetCache = new Map()
+
+export function clearDirectusAssetPresetCache(): void {
+  presetAvailabilityCache.clear()
+}
+
+async function probeDirectusAssetPreset(
+  presetUrl: string,
+  fetchImpl: typeof fetch
+): Promise<boolean | null> {
+  try {
+    let response = await fetchImpl(presetUrl, { method: 'HEAD' })
+    if (response.status === 405) {
+      response = await fetchImpl(presetUrl, { method: 'GET' })
+      void response.body?.cancel?.()
+    }
+    if (response.ok) {
+      return true
+    }
+    if (response.status === 400 || response.status === 403) {
+      return false
+    }
+    return null
+  } catch {
+    return null
+  }
+}
+
+export async function resolveDirectusAssetPresetUrl(
+  assetUrl: string,
+  preset?: DirectusAssetPreset,
+  options?: ResolveDirectusAssetPresetOptions
+): Promise<string> {
+  const presetUrl = withDirectusAssetPreset(assetUrl, preset)
+  if (presetUrl === assetUrl) {
+    return assetUrl
+  }
+
+  const normalizedPreset = preset?.trim()
+  if (!normalizedPreset) {
+    return assetUrl
+  }
+
+  const fetchImpl = options?.fetch ?? globalThis.fetch
+  if (typeof fetchImpl !== 'function') {
+    return presetUrl
+  }
+
+  const cache = options?.cache ?? presetAvailabilityCache
+  const cacheKey = `${new URL(presetUrl).origin}::${normalizedPreset}`
+
+  let pending = cache.get(cacheKey)
+  if (!pending) {
+    pending = probeDirectusAssetPreset(presetUrl, fetchImpl)
+    cache.set(cacheKey, pending)
+  }
+
+  const supported = await pending
+  if (supported === null && cache.get(cacheKey) === pending) {
+    cache.delete(cacheKey)
+  }
+
+  return supported ? presetUrl : assetUrl
+}
+
 export type RawDirectusAsset =
   DirectusFileRecord | DirectusAsset | string | null | undefined
 
