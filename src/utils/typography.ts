@@ -1,30 +1,8 @@
-import Typography from 'typography'
+export const BASE_LINE_HEIGHT = 1.5
 
-const typography = new Typography({
-  baseFontSize: '20px',
-  baseLineHeight: 1.5,
-  scaleRatio: 2,
-  googleFonts: [
-    {
-      name: 'Source Sans Pro',
-      styles: ['600'],
-    },
-    {
-      name: 'Ubuntu',
-      styles: ['300', '700'],
-    },
-  ],
-  headerFontFamily: ['Source Sans Pro', 'sans-serif'],
-  headerWeight: 600,
-  bodyFontFamily: ['Ubuntu', 'sans-serif'],
-  bodyWeight: 300,
-  boldWeight: 700,
-  includeNormalize: true,
-  blockMarginBottom: 0.5,
-})
+export const rhythm = (value: number = 1): string =>
+  `${parseFloat((value * BASE_LINE_HEIGHT).toFixed(5))}rem`
 
-// Export helper functions
-export const { scale, rhythm, options } = typography
 export const sizes: { [K: string]: string } = {
   xxxs: rhythm(1.2),
   xxs: rhythm(1.5),
@@ -37,4 +15,3 @@ export const sizes: { [K: string]: string } = {
 }
 
 export const getSize = (size: string = 'xs') => sizes[size] || size
-export default typography
