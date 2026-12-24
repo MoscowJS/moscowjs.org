@@ -1,12 +1,11 @@
 import React, { useEffect, useRef } from 'react'
 import { useAuthState } from 'react-firebase-hooks/auth'
 import * as fbui from 'firebaseui'
-import firebase from 'firebase/compat/app'
 
 import 'firebaseui/dist/firebaseui.css'
 import './loginContainer.css'
 
-import { auth } from '../firebase'
+import { auth, firebase } from '../firebase/compat'
 
 auth().languageCode = 'ru'
 

@@ -1,9 +1,8 @@
 import { useContext } from 'react'
-import { useList } from 'react-firebase-hooks/database'
 
 import { QuestionData } from '../../../models'
-import { database } from '../../firebase'
 import { SessionContext } from '../sessionContext'
+import { useDatabaseList } from './useDatabaseList'
 
 const sorter = (a: QuestionData, b: QuestionData) => {
   const byVotes = (b.votes || 0) - (a.votes || 0)
@@ -15,8 +14,9 @@ export const useTalkContactQuestions = (
   talkKey: string
 ): [QuestionData[], boolean] => {
   const sessionId = useContext(SessionContext)
-  const ref = database().ref('questions/' + (sessionId || '__none__'))
-  const [snapshots, loading] = useList(ref)
+  const [snapshots, loading] = useDatabaseList(
+    sessionId ? `questions/${sessionId}` : null
+  )
 
   if (!sessionId) {
     return [[], false]

@@ -6,13 +6,14 @@ import React, {
   useMemo,
   useState,
 } from 'react'
-import { useAuthState } from 'react-firebase-hooks/auth'
-import type firebase from 'firebase/compat/app'
+import { onAuthStateChanged, signInAnonymously, User } from 'firebase/auth'
+import { get, onValue, ref } from 'firebase/database'
 
-import { auth, database } from '../../firebase'
+import { auth } from '../../firebase/auth'
+import { database } from '../../firebase/database'
 
 export type QnaContextValue = {
-  user: firebase.User | null | undefined
+  user: User | null | undefined
   userLoading: boolean
   isAdmin: boolean
   userVotes: Record<string, string> | undefined
@@ -28,17 +29,31 @@ export const QnaContext = createContext<QnaContextValue>({
 export const QnaProvider: FunctionComponent<{ children?: ReactNode }> = ({
   children,
 }) => {
-  const [user, userLoading] = useAuthState(auth())
+  const [user, setUser] = useState<User | null>(null)
+  const [userLoading, setUserLoading] = useState(true)
   const [isAdmin, setIsAdmin] = useState(false)
   const [userVotes, setVotes] = useState<Record<string, string>>()
 
   useEffect(() => {
+    const unsubscribe = onAuthStateChanged(
+      auth(),
+      nextUser => {
+        setUser(nextUser)
+        setUserLoading(false)
+      },
+      () => {
+        setUserLoading(false)
+      }
+    )
+
+    return unsubscribe
+  }, [])
+
+  useEffect(() => {
     if (userLoading || user) return
-    auth()
-      .signInAnonymously()
-      .catch(err => {
-        console.error('[qna] anonymous sign-in failed', err)
-      })
+    signInAnonymously(auth()).catch(err => {
+      console.error('[qna] anonymous sign-in failed', err)
+    })
   }, [user, userLoading])
 
   useEffect(() => {
@@ -48,9 +63,7 @@ export const QnaProvider: FunctionComponent<{ children?: ReactNode }> = ({
     }
 
     let active = true
-    database()
-      .ref(`admins/${user.uid}`)
-      .once('value')
+    get(ref(database(), `admins/${user.uid}`))
       .then(snapshot => {
         if (active && snapshot.val()) {
           setIsAdmin(true)
@@ -69,15 +82,12 @@ export const QnaProvider: FunctionComponent<{ children?: ReactNode }> = ({
       return
     }
 
-    const votesRef = database().ref(`users/${user.uid}/votes`)
-    const onUpdate = (result: any) => {
-      setVotes(result.val() || {})
-    }
-    votesRef.on('value', onUpdate)
+    const votesRef = ref(database(), `users/${user.uid}/votes`)
+    const unsubscribe = onValue(votesRef, snapshot => {
+      setVotes(snapshot.val() || {})
+    })
 
-    return () => {
-      votesRef.off('value', onUpdate)
-    }
+    return unsubscribe
   }, [user])
 
   const value = useMemo(

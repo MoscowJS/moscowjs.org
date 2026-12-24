@@ -49,21 +49,44 @@ for (const ext of ['.ts', '.tsx']) {
 }
 
 const repoRoot = path.resolve(__dirname, '../../../..')
-const firebaseModulePath = path.resolve(
-  repoRoot,
-  'src/features/firebase/index.ts'
-)
 
 let activeMock = null
 
-const firebaseModule = new Module(firebaseModulePath)
-firebaseModule.filename = firebaseModulePath
-firebaseModule.loaded = true
-firebaseModule.exports = {
-  auth: () => activeMock.auth(),
-  database: () => activeMock.database(),
+function registerMockModule(modulePath, exportsObj) {
+  const mod = new Module(modulePath)
+  mod.filename = modulePath
+  mod.loaded = true
+  mod.exports = exportsObj
+  require.cache[modulePath] = mod
 }
-require.cache[firebaseModulePath] = firebaseModule
+
+registerMockModule(path.resolve(repoRoot, 'src/features/firebase/auth.ts'), {
+  auth: () => activeMock.auth(),
+})
+
+registerMockModule(
+  path.resolve(repoRoot, 'src/features/firebase/database.ts'),
+  {
+    database: () => activeMock.database(),
+  }
+)
+
+registerMockModule(require.resolve('firebase/auth'), {
+  onAuthStateChanged: (authInst, cb, onErr) =>
+    activeMock.onAuthStateChanged(authInst, cb, onErr),
+  signInAnonymously: authInst => activeMock.signInAnonymously(authInst),
+})
+
+registerMockModule(require.resolve('firebase/database'), {
+  ref: (db, refPath) => activeMock.ref(db, refPath),
+  get: dbRef => activeMock.get(dbRef),
+  onValue: (dbRef, cb, onErr) => activeMock.onValue(dbRef, cb, onErr),
+  push: dbRef => activeMock.push(dbRef),
+  set: (dbRef, payload) => activeMock.set(dbRef, payload),
+  update: (dbRef, payload) => activeMock.update(dbRef, payload),
+  remove: dbRef => activeMock.remove(dbRef),
+  runTransaction: (dbRef, updater) => activeMock.runTransaction(dbRef, updater),
+})
 
 const React = require('react')
 const ReactDOM = require('react-dom')
@@ -130,6 +153,14 @@ function createMockFirebase({
       key,
       val: () => val,
       exists: () => val !== null && val !== undefined,
+      forEach(cb) {
+        if (val && typeof val === 'object') {
+          for (const [k, v] of Object.entries(val)) {
+            if (cb(makeSnapshot(k, v)) === true) return true
+          }
+        }
+        return false
+      },
     }
   }
 
@@ -137,7 +168,14 @@ function createMockFirebase({
     get currentUser() {
       return currentUser
     },
-    onAuthStateChanged(cb) {
+  }
+
+  const databaseInstance = {}
+
+  return {
+    auth: () => authInstance,
+    database: () => databaseInstance,
+    onAuthStateChanged(_authInst, cb) {
       authListeners.add(cb)
       Promise.resolve().then(() => {
         if (authListeners.has(cb)) {
@@ -160,127 +198,75 @@ function createMockFirebase({
       }
       return Promise.resolve({ user: currentUser })
     },
-  }
-
-  const databaseInstance = {
-    ref(refPath) {
+    ref(_db, refPath) {
       const normalized = refPath.replace(/^\/+|\/+$/g, '')
-      return {
-        _path: normalized,
-        isEqual(other) {
-          return Boolean(other && other._path === normalized)
-        },
-        once(event, cb) {
-          if (normalized.startsWith('admins/')) {
-            adminReadCalls++
-          }
-          const val = getByPath(normalized)
-          const key = normalized.split('/').pop() || null
-          const snap = makeSnapshot(key, val)
-          if (typeof cb === 'function') {
-            cb(snap)
-            return Promise.resolve(snap)
-          }
-          return Promise.resolve(snap)
-        },
-        on(event, cb) {
-          if (event === 'value') {
-            if (!valueListeners.has(normalized)) {
-              valueListeners.set(normalized, new Set())
-            }
-            const wrapped = snap => {
-              if (/^users\/[^/]+\/votes$/.test(normalized)) {
-                voteCallbackInvocations++
-              }
-              cb(snap)
-            }
-            wrapped._orig = cb
-            valueListeners.get(normalized).add(wrapped)
-            const val = getByPath(normalized)
-            const key = normalized.split('/').pop() || null
-            wrapped(makeSnapshot(key, val))
-            return cb
-          }
-          if (!childListeners.has(normalized)) {
-            childListeners.set(normalized, {
-              child_added: new Set(),
-              child_changed: new Set(),
-              child_moved: new Set(),
-              child_removed: new Set(),
-            })
-          }
-          childListeners.get(normalized)[event].add(cb)
-          if (event === 'child_added') {
-            const val = getByPath(normalized)
-            if (val && typeof val === 'object') {
-              let prevKey = null
-              for (const [k, v] of Object.entries(val)) {
-                cb(makeSnapshot(k, v), prevKey)
-                prevKey = k
-              }
-            }
-          }
-          return cb
-        },
-        off(event, cb) {
-          if (event === 'value') {
-            const set = valueListeners.get(normalized)
-            if (set) {
-              for (const item of set) {
-                if (item === cb || item._orig === cb) {
-                  set.delete(item)
-                }
-              }
-            }
-            return
-          }
-          const group = childListeners.get(normalized)
-          if (group && group[event]) {
-            group[event].delete(cb)
-          }
-        },
-        update(payload) {
-          writes.push({ op: 'update', path: normalized, payload })
-          return Promise.resolve()
-        },
-        set(payload) {
-          writes.push({ op: 'set', path: normalized, payload })
-          return Promise.resolve()
-        },
-        remove() {
-          writes.push({ op: 'remove', path: normalized })
-          return Promise.resolve()
-        },
-        push() {
-          const pushPath = `${normalized}/pushed-id`
-          return {
-            set(payload) {
-              writes.push({ op: 'push.set', path: pushPath, payload })
-              return Promise.resolve()
-            },
-          }
-        },
-        transaction(updater) {
-          const current = getByPath(normalized)
-          const next = updater(current)
-          writes.push({
-            op: 'transaction',
-            path: normalized,
-            from: current,
-            to: next,
-          })
-          return Promise.resolve({
-            committed: true,
-            snapshot: makeSnapshot('votes', next),
-          })
-        },
+      return { _path: normalized }
+    },
+    get(dbRef) {
+      const normalized = dbRef._path
+      if (normalized.startsWith('admins/')) {
+        adminReadCalls++
+      }
+      const val = getByPath(normalized)
+      const key = normalized.split('/').pop() || null
+      return Promise.resolve(makeSnapshot(key, val))
+    },
+    onValue(dbRef, cb) {
+      const normalized = dbRef._path
+      if (!valueListeners.has(normalized)) {
+        valueListeners.set(normalized, new Set())
+      }
+      const wrapped = snap => {
+        if (/^users\/[^/]+\/votes$/.test(normalized)) {
+          voteCallbackInvocations++
+        }
+        cb(snap)
+      }
+      valueListeners.get(normalized).add(wrapped)
+      const val = getByPath(normalized)
+      const key = normalized.split('/').pop() || null
+      wrapped(makeSnapshot(key, val))
+      return () => {
+        const set = valueListeners.get(normalized)
+        if (set) {
+          set.delete(wrapped)
+        }
       }
     },
-  }
-
-  return {
-    auth: () => authInstance,
-    database: () => databaseInstance,
+    push(dbRef) {
+      return { _path: `${dbRef._path}/pushed-id`, _isPush: true }
+    },
+    set(dbRef, payload) {
+      writes.push({
+        op: dbRef._isPush ? 'push.set' : 'set',
+        path: dbRef._path,
+        payload,
+      })
+      return Promise.resolve()
+    },
+    update(dbRef, payload) {
+      writes.push({ op: 'update', path: dbRef._path, payload })
+      return Promise.resolve()
+    },
+    remove(dbRef) {
+      writes.push({ op: 'remove', path: dbRef._path })
+      return Promise.resolve()
+    },
+    runTransaction(dbRef, updater) {
+      const normalized = dbRef._path
+      const current = getByPath(normalized)
+      const next = updater(current)
+      writes.push({
+        op: 'transaction',
+        path: normalized,
+        from: current,
+        to: next,
+      })
+      return Promise.resolve({
+        committed: true,
+        snapshot: makeSnapshot('votes', next),
+      })
+    },
     getStats() {
       let activeVoteListeners = 0
       for (const [p, set] of valueListeners.entries()) {
@@ -624,4 +610,39 @@ test('preserves exact Firebase writes for upvote, duplicate-vote guard, add, and
     ReactDOM.unmountComponentAtNode(container)
   })
   container.remove()
+})
+
+test('QnA modules avoid firebase/compat and react-firebase-hooks, and QnaTalkIsland avoids firebase/auth', () => {
+  const talkFiles = [
+    'src/features/firebase/database.ts',
+    'src/features/qna/hooks/useDatabaseList.ts',
+    'src/features/qna/hooks/useTalkContactQuestions.ts',
+    'src-astro/islands/QnaTalkIsland.tsx',
+  ]
+  for (const relPath of talkFiles) {
+    const src = fs.readFileSync(path.resolve(repoRoot, relPath), 'utf8')
+    assert.doesNotMatch(
+      src,
+      /firebase\/auth|firebase\/compat|\.\.\/firebase\/auth/,
+      `${relPath} must not import Firebase Auth or compat modules`
+    )
+  }
+
+  const qnaFiles = [
+    'src/features/qna/qnaContext/index.tsx',
+    'src/features/qna/hooks/useDatabaseList.ts',
+    'src/features/qna/hooks/useQnaList.ts',
+    'src/features/qna/hooks/useTalkContactQuestions.ts',
+    'src/features/qna/hooks/useAdd.ts',
+    'src/features/qna/hooks/useUpvote.ts',
+    'src/features/qna/hooks/useAdminActions.ts',
+  ]
+  for (const relPath of qnaFiles) {
+    const src = fs.readFileSync(path.resolve(repoRoot, relPath), 'utf8')
+    assert.doesNotMatch(
+      src,
+      /firebase\/compat|react-firebase-hooks/,
+      `${relPath} must not import firebase/compat or react-firebase-hooks`
+    )
+  }
 })
