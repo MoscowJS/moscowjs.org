@@ -2,6 +2,10 @@
 import { Image } from 'astro:assets'
 import { UserX } from 'react-feather'
 
+import {
+  DIRECTUS_ASSET_PRESETS,
+  resolveDirectusAssetPresetUrl,
+} from '../../../src/directus/assets'
 import type { DirectusAsset } from '../../../src/models'
 
 interface Props {
@@ -23,12 +27,19 @@ const {
   loading = 'lazy',
   fetchpriority,
 } = Astro.props
+
+const portraitSrc = photo
+  ? await resolveDirectusAssetPresetUrl(
+      photo.url,
+      DIRECTUS_ASSET_PRESETS.portrait
+    )
+  : null
 ---
 
 {
-  photo ? (
+  portraitSrc ? (
     <Image
-      src={photo.url}
+      src={portraitSrc}
       alt={alt}
       width={size}
       height={size}

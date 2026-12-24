@@ -1,6 +1,7 @@
 import type { DirectusAsset, DirectusFileRecord } from '../models'
 import {
   DIRECTUS_FILE_FIELDS,
+  type DirectusAssetPreset,
   buildDirectusAssetUrl,
   normalizeDirectusAsset,
 } from './assets'
@@ -113,7 +114,7 @@ export type DirectusClient = {
     params: DirectusQueryParams & { aggregate: DirectusAggregate }
   ) => Promise<T[]>
   getFileById: (id: string) => Promise<DirectusAsset>
-  getAssetUrl: (id: string) => string
+  getAssetUrl: (id: string, preset?: DirectusAssetPreset) => string
   paginateItems: <T>(
     collection: string,
     params?: Omit<DirectusQueryParams, 'limit' | 'offset'>,
@@ -291,8 +292,8 @@ export function createDirectusClient(
     return asset
   }
 
-  function getAssetUrl(id: string): string {
-    return buildDirectusAssetUrl(baseUrl, id)
+  function getAssetUrl(id: string, preset?: DirectusAssetPreset): string {
+    return buildDirectusAssetUrl(baseUrl, id, preset)
   }
 
   async function* paginateItems<T>(
