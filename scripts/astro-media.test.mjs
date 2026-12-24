@@ -16,9 +16,12 @@ test('media components make local WebP files from Directus images', async t => {
     .png()
     .toBuffer()
 
+  const requestedAssets = []
   const server = http.createServer((req, res) => {
-    const [, type, id] = new URL(req.url, 'http://mock').pathname.split('/')
+    const parsedUrl = new URL(req.url, 'http://mock')
+    const [, type, id] = parsedUrl.pathname.split('/')
     if (type === 'assets') {
+      requestedAssets.push(`${parsedUrl.pathname}${parsedUrl.search}`)
       res.writeHead(200, { 'Content-Type': 'image/png' })
       res.end(image)
     } else {
@@ -71,6 +74,27 @@ import Portrait from '../../../../src-astro/components/media/Portrait.astro'
 
   const html = fs.readFileSync(path.join(outDir, 'index.html'), 'utf8')
   assert.ok(!html.includes(directusUrl))
+  assert.ok(
+    requestedAssets.includes('/assets/p?key=portrait'),
+    `Expected default Portrait to request ?key=portrait, got: ${requestedAssets.join(', ')}`
+  )
+  assert.ok(
+    requestedAssets.includes('/assets/p-eager?key=portrait'),
+    `Expected eager Portrait to request ?key=portrait, got: ${requestedAssets.join(', ')}`
+  )
+  assert.ok(
+    !requestedAssets.includes('/assets/p') &&
+      !requestedAssets.includes('/assets/p-eager'),
+    `Expected Portraits not to fetch raw asset URLs, got: ${requestedAssets.join(', ')}`
+  )
+  const nonPortraitRequests = requestedAssets.filter(
+    url => !url.startsWith('/assets/p?') && !url.startsWith('/assets/p-eager?')
+  )
+  assert.ok(
+    nonPortraitRequests.length > 0 &&
+      nonPortraitRequests.every(url => !url.includes('key=portrait')),
+    `Expected non-portrait assets not to use portrait preset, got: ${nonPortraitRequests.join(', ')}`
+  )
   assert.match(html, /Hero content/)
   assert.match(html, /alt="With photo"/)
   assert.match(html, /alt="Eager portrait"/)

@@ -4,12 +4,14 @@ import { describe, it } from 'node:test'
 import { ALLOWED_PAGE_TEMPLATES } from '../../models'
 import { eventPath, pagePath, speakerPath, talkPath } from '../../utils/paths'
 import {
+  DIRECTUS_ASSET_PRESETS,
   DirectusError,
   HERO_ASSET_ID,
   LOGO_ASSET_ID,
   MEETUP_DETAIL_FIELDS,
   SPEAKER_DETAIL_FIELDS,
   TALK_DETAIL_FIELDS,
+  buildDirectusAssetUrl,
   createDirectusCache,
   createDirectusClient,
   createDirectusLoaders,
@@ -40,6 +42,7 @@ import {
   getTalkById,
   getTalkRoutes,
   resolveDirectusConfig,
+  withDirectusAssetPreset,
   type ContentLayerDataStore,
 } from '../index'
 
@@ -1303,5 +1306,77 @@ describe('Bulk detail collection queries', () => {
     assert.equal(prMeetups.length, 10)
     assert.equal(prSpeakers.length, 10)
     assert.equal(prTalks.length, 10)
+  })
+})
+
+describe('Directus asset URL presets', () => {
+  it('supports optional transform presets in buildDirectusAssetUrl and client.getAssetUrl', () => {
+    const client = createDirectusClient({
+      url: `${BASE_URL}/`,
+      token: TOKEN,
+      isBuildMode: true,
+      fetch: createMockFetch(() => ({ body: { data: [] } })).mockFetch,
+    })
+
+    assert.equal(
+      buildDirectusAssetUrl(BASE_URL, 'photo-1'),
+      `${BASE_URL}/assets/photo-1`
+    )
+    assert.equal(
+      buildDirectusAssetUrl(BASE_URL, 'photo-1', '   '),
+      `${BASE_URL}/assets/photo-1`
+    )
+    assert.equal(
+      buildDirectusAssetUrl(
+        BASE_URL,
+        'photo-1',
+        DIRECTUS_ASSET_PRESETS.portrait
+      ),
+      `${BASE_URL}/assets/photo-1?key=portrait`
+    )
+    assert.equal(
+      buildDirectusAssetUrl(
+        BASE_URL,
+        'photo-1',
+        DIRECTUS_ASSET_PRESETS.preview
+      ),
+      `${BASE_URL}/assets/photo-1?key=preview`
+    )
+    assert.equal(
+      buildDirectusAssetUrl(BASE_URL, 'photo/1', 'custom preset'),
+      `${BASE_URL}/assets/photo%2F1?key=custom%20preset`
+    )
+
+    assert.equal(client.getAssetUrl('photo-1'), `${BASE_URL}/assets/photo-1`)
+    assert.equal(
+      client.getAssetUrl('photo-1', DIRECTUS_ASSET_PRESETS.portrait),
+      `${BASE_URL}/assets/photo-1?key=portrait`
+    )
+  })
+
+  it('appends or replaces preset keys idempotently in withDirectusAssetPreset', () => {
+    const rawUrl = `${BASE_URL}/assets/photo-1`
+    const portraitUrl = `${BASE_URL}/assets/photo-1?key=portrait`
+
+    assert.equal(
+      withDirectusAssetPreset(rawUrl, DIRECTUS_ASSET_PRESETS.portrait),
+      portraitUrl
+    )
+    assert.equal(
+      withDirectusAssetPreset(portraitUrl, DIRECTUS_ASSET_PRESETS.portrait),
+      portraitUrl
+    )
+    assert.equal(
+      withDirectusAssetPreset(portraitUrl, DIRECTUS_ASSET_PRESETS.preview),
+      `${BASE_URL}/assets/photo-1?key=preview`
+    )
+    assert.equal(withDirectusAssetPreset(rawUrl, ''), rawUrl)
+    assert.equal(
+      withDirectusAssetPreset(
+        'https://example.com/images/avatar.png',
+        DIRECTUS_ASSET_PRESETS.portrait
+      ),
+      'https://example.com/images/avatar.png'
+    )
   })
 })
