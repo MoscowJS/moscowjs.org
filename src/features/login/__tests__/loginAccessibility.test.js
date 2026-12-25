@@ -203,3 +203,160 @@ test('loginContainer.css defines accessible link contrast, underline, focus ring
   assert.match(inputRuleMatch[1], /border-bottom-color:\s*#767676\b/i)
   assert.doesNotMatch(inputRuleMatch[1], /!important/i)
 })
+
+test('loginContainer.css restores dual-color :focus-visible rings on FirebaseUI buttons and removes --color-outline', () => {
+  const css = fs.readFileSync(
+    path.resolve(repoRoot, 'src/features/login/loginContainer.css'),
+    'utf8'
+  )
+  const normalized = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ')
+
+  assert.doesNotMatch(
+    normalized,
+    /--color-outline/,
+    'expected undefined --color-outline token to be removed'
+  )
+  assert.doesNotMatch(
+    normalized,
+    /#firebase-auth \.firebaseui-idp-button:focus\b/,
+    'expected broken .firebaseui-idp-button:focus rule to be removed'
+  )
+
+  const buttonFocusMatch = normalized.match(
+    /(?:^|\})\s*#firebase-auth \.mdl-button:focus-visible\s*\{([^}]+)\}/
+  )
+  assert.ok(
+    buttonFocusMatch,
+    'expected #firebase-auth .mdl-button:focus-visible rule'
+  )
+  assert.match(
+    buttonFocusMatch[1],
+    /outline:\s*var\(--focus-ring-width\b[^;]*\)\s+solid\s+var\(--focus-ring-outer\b[^;]*\)/i
+  )
+  assert.match(
+    buttonFocusMatch[1],
+    /outline-offset:\s*var\(--focus-ring-offset\b[^;]*\)/i
+  )
+  assert.match(
+    buttonFocusMatch[1],
+    /box-shadow:\s*0 0 0 var\(--focus-ring-offset\b[^;]*\)\s+var\(--focus-ring-inner\b[^;]*\)/i
+  )
+  assert.doesNotMatch(buttonFocusMatch[1], /!important/i)
+
+  const forcedColorsMatch = normalized.match(
+    /@media\s*\(forced-colors:\s*active\)\s*\{\s*#firebase-auth \.mdl-button:focus-visible\s*\{([^}]+)\}\s*\}/i
+  )
+  assert.ok(
+    forcedColorsMatch,
+    'expected @media (forced-colors: active) rule for #firebase-auth .mdl-button:focus-visible'
+  )
+  assert.match(
+    forcedColorsMatch[1],
+    /outline:\s*var\(--focus-ring-width\b[^;]*\)\s+solid\s+Highlight\b/i
+  )
+  assert.match(
+    forcedColorsMatch[1],
+    /outline-offset:\s*var\(--focus-ring-offset\b[^;]*\)/i
+  )
+  assert.match(forcedColorsMatch[1], /box-shadow:\s*none\b/i)
+})
+
+test('LoginContainer exposes accessible role, label, aria-pressed state, Space activation, and cleanup on password toggle', async () => {
+  const container = document.createElement('div')
+  document.body.appendChild(container)
+  startCalls.length = 0
+  resetCount = 0
+
+  const flushMutations = () => new Promise(resolve => setTimeout(resolve, 0))
+
+  try {
+    authStateResult = [null, false, undefined]
+    await act(async () => {
+      ReactDOM.render(React.createElement(LoginContainer), container)
+    })
+
+    const authDiv = container.querySelector('#firebase-auth')
+    assert.ok(authDiv, 'expected #firebase-auth mount container')
+
+    const toggle = document.createElement('a')
+    toggle.setAttribute('href', 'javascript:void(0)')
+    toggle.className =
+      'firebaseui-input-toggle-button firebaseui-id-password-toggle firebaseui-input-toggle-on'
+    authDiv.appendChild(toggle)
+
+    await flushMutations()
+
+    assert.equal(toggle.getAttribute('role'), 'button')
+    assert.equal(toggle.getAttribute('aria-label'), 'Show password')
+    assert.equal(toggle.getAttribute('aria-pressed'), 'false')
+
+    toggle.classList.remove('firebaseui-input-toggle-on')
+    toggle.classList.add('firebaseui-input-toggle-off')
+    await flushMutations()
+
+    assert.equal(toggle.getAttribute('aria-pressed'), 'true')
+
+    toggle.classList.remove('firebaseui-input-toggle-off')
+    toggle.classList.add('firebaseui-input-toggle-on')
+    await flushMutations()
+
+    assert.equal(toggle.getAttribute('aria-pressed'), 'false')
+
+    let clickCount = 0
+    toggle.addEventListener('click', () => {
+      clickCount += 1
+    })
+
+    const spaceEvent = new dom.window.KeyboardEvent('keydown', {
+      key: ' ',
+      bubbles: true,
+      cancelable: true,
+    })
+    toggle.dispatchEvent(spaceEvent)
+    assert.equal(spaceEvent.defaultPrevented, true)
+    assert.equal(clickCount, 1)
+
+    const tabEvent = new dom.window.KeyboardEvent('keydown', {
+      key: 'Tab',
+      bubbles: true,
+      cancelable: true,
+    })
+    toggle.dispatchEvent(tabEvent)
+    assert.equal(tabEvent.defaultPrevented, false)
+    assert.equal(clickCount, 1)
+
+    // Unmount and verify observer and keydown listener are cleaned up.
+    await act(async () => {
+      ReactDOM.unmountComponentAtNode(container)
+    })
+
+    const postUnmountToggle = document.createElement('a')
+    postUnmountToggle.setAttribute('href', 'javascript:void(0)')
+    postUnmountToggle.className =
+      'firebaseui-input-toggle-button firebaseui-id-password-toggle firebaseui-input-toggle-on'
+    authDiv.appendChild(postUnmountToggle)
+    await flushMutations()
+
+    assert.equal(postUnmountToggle.getAttribute('role'), null)
+    assert.equal(postUnmountToggle.getAttribute('aria-label'), null)
+    assert.equal(postUnmountToggle.getAttribute('aria-pressed'), null)
+
+    let postUnmountClicks = 0
+    postUnmountToggle.addEventListener('click', () => {
+      postUnmountClicks += 1
+    })
+    const postUnmountSpace = new dom.window.KeyboardEvent('keydown', {
+      key: ' ',
+      bubbles: true,
+      cancelable: true,
+    })
+    postUnmountToggle.dispatchEvent(postUnmountSpace)
+    assert.equal(postUnmountSpace.defaultPrevented, false)
+    assert.equal(postUnmountClicks, 0)
+  } finally {
+    await act(async () => {
+      ReactDOM.unmountComponentAtNode(container)
+    })
+    container.remove()
+  }
+})

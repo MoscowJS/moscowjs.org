@@ -29,8 +29,20 @@
   filter: brightness(0);
 }
 
-#firebase-auth .firebaseui-idp-button:focus {
-  box-shadow: var(--color-outline);
+/* Restore high-contrast dual-color keyboard focus rings on FirebaseUI buttons (WCAG 2.2 SC 2.4.7 & SC 1.4.11). */
+#firebase-auth .mdl-button:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-outer, #f7df1f);
+  outline-offset: var(--focus-ring-offset, 2px);
+  box-shadow: 0 0 0 var(--focus-ring-offset, 2px)
+    var(--focus-ring-inner, #000000);
+}
+
+@media (forced-colors: active) {
+  #firebase-auth .mdl-button:focus-visible {
+    outline: var(--focus-ring-width, 2px) solid Highlight;
+    outline-offset: var(--focus-ring-offset, 2px);
+    box-shadow: none;
+  }
 }
 
 /* Override firebaseui@6.1.0 link contrast and underline to meet WCAG 2.2 SC 1.4.1 & SC 1.4.3. */
