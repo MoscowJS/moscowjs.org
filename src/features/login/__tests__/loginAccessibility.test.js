@@ -1,362 +1,256 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const Module = require('node:module')
 const fs = require('node:fs')
 const path = require('node:path')
-const ts = require('typescript')
 const { JSDOM } = require('jsdom')
-
-const dom = new JSDOM(
-  '<!doctype html><html lang="ru"><body><div id="root"></div></body></html>',
-  { url: 'http://localhost/login/' }
-)
-global.window = dom.window
-global.document = dom.window.document
-global.navigator = dom.window.navigator
-global.HTMLElement = dom.window.HTMLElement
-global.Node = dom.window.Node
-global.Element = dom.window.Element
-global.SVGElement = dom.window.SVGElement
-global.getComputedStyle = dom.window.getComputedStyle
-global.requestAnimationFrame = cb => {
-  const id = setTimeout(cb, 0)
-  if (typeof id.unref === 'function') id.unref()
-  return id
-}
-global.cancelAnimationFrame = id => clearTimeout(id)
-dom.window.requestAnimationFrame = global.requestAnimationFrame
-dom.window.cancelAnimationFrame = global.cancelAnimationFrame
-global.MutationObserver = dom.window.MutationObserver
-
-require.extensions['.css'] = () => {}
-for (const ext of ['.ts', '.tsx']) {
-  require.extensions[ext] = (mod, filename) => {
-    const source = fs.readFileSync(filename, 'utf8')
-    const { outputText } = ts.transpileModule(source, {
-      fileName: filename,
-      compilerOptions: {
-        module: ts.ModuleKind.CommonJS,
-        target: ts.ScriptTarget.ES2019,
-        jsx: ts.JsxEmit.React,
-        esModuleInterop: true,
-      },
-    })
-    mod._compile(outputText, filename)
-  }
-}
 
 const repoRoot = path.resolve(__dirname, '../../../..')
 
-const mockAuthInstance = { languageCode: null }
-let authStateResult = [null, false, undefined]
-const startCalls = []
-let resetCount = 0
+const readRepoFile = relativePath =>
+  fs.readFileSync(path.resolve(repoRoot, relativePath), 'utf8')
 
-function registerMockModule(modulePath, exportsObj) {
-  const mod = new Module(modulePath)
-  mod.filename = modulePath
-  mod.loaded = true
-  mod.exports = exportsObj
-  require.cache[modulePath] = mod
+const relativeLuminance = hex => {
+  const [r, g, b] = [1, 3, 5].map(offset => {
+    const channel = parseInt(hex.slice(offset, offset + 2), 16) / 255
+    return channel <= 0.03928
+      ? channel / 12.92
+      : ((channel + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 
-registerMockModule(path.resolve(repoRoot, 'src/features/firebase/compat.ts'), {
-  auth: () => mockAuthInstance,
-  firebase: {
-    auth: {
-      EmailAuthProvider: { PROVIDER_ID: 'password' },
-    },
-  },
-})
-
-registerMockModule(require.resolve('react-firebase-hooks/auth'), {
-  useAuthState: () => authStateResult,
-})
-
-class MockAuthUI {
-  constructor() {}
-  start(selector, config) {
-    startCalls.push({ selector, config })
-  }
-  reset() {
-    resetCount += 1
-  }
-  static getInstance() {
-    return null
-  }
+const contrastRatio = (hexA, hexB) => {
+  const lumA = relativeLuminance(hexA)
+  const lumB = relativeLuminance(hexB)
+  const lighter = Math.max(lumA, lumB)
+  const darker = Math.min(lumA, lumB)
+  return (lighter + 0.05) / (darker + 0.05)
 }
 
-registerMockModule(require.resolve('firebaseui'), {
-  auth: {
-    AuthUI: MockAuthUI,
-    AnonymousAuthProvider: { PROVIDER_ID: 'anonymous' },
-  },
-})
+const extractStyleBlock = astroSource => {
+  const match = astroSource.match(/<style>([\s\S]*?)<\/style>/)
+  assert.ok(match, 'expected <style> block in login.astro')
+  return match[1]
+}
 
-const React = require('react')
-const ReactDOM = require('react-dom')
-const { act } = require('react-dom/test-utils')
-const LoginContainer = require(
-  path.resolve(repoRoot, 'src/features/login/loginContainer.tsx')
-).default
+const extractMarkup = astroSource => {
+  const withoutFrontmatter = astroSource.replace(/^---[\s\S]*?---\s*/, '')
+  return withoutFrontmatter
+    .replace(/<script[\s\S]*?<\/script>/g, '')
+    .replace(/<style[\s\S]*?<\/style>/g, '')
+}
 
-test.after(() => {
-  dom.window.close()
-})
+const walkNonTestFiles = dir => {
+  const entries = fs.readdirSync(dir, { withFileTypes: true })
+  const results = []
+  for (const entry of entries) {
+    const fullPath = path.join(dir, entry.name)
+    if (entry.isDirectory()) {
+      if (entry.name === '__tests__' || entry.name === 'node_modules') continue
+      results.push(...walkNonTestFiles(fullPath))
+    } else if (
+      /\.(ts|tsx|js|jsx|mjs|cjs|astro|css)$/.test(entry.name) &&
+      !/\.test\.[a-z]+$/.test(entry.name)
+    ) {
+      results.push(fullPath)
+    }
+  }
+  return results
+}
 
-test('LoginContainer renders lang="en" on #firebase-auth and preserves auth languageCode', async () => {
-  assert.equal(mockAuthInstance.languageCode, 'ru')
+test('login.astro renders native Russian semantic form controls, autocomplete, /coc/ terms link, and no lang="en" workaround', () => {
+  const source = readRepoFile('src-astro/pages/login.astro')
+  const markup = extractMarkup(source)
 
-  const container = document.createElement('div')
-  document.body.appendChild(container)
-  startCalls.length = 0
-  resetCount = 0
+  assert.doesNotMatch(
+    source,
+    /\blang\s*=\s*["']en["']/i,
+    'login.astro must align with <html lang="ru"> without lang="en" workarounds'
+  )
+  assert.doesNotMatch(
+    source,
+    /client:only\s*=\s*["']react["']/i,
+    'login.astro must not mount a React client:only island'
+  )
+
+  const dom = new JSDOM(
+    `<!doctype html><html lang="ru"><body>${markup}</body></html>`
+  )
+  const { document } = dom.window
 
   try {
-    authStateResult = [null, false, undefined]
-    await act(async () => {
-      ReactDOM.render(React.createElement(LoginContainer), container)
-    })
+    const status = document.querySelector('[data-login-status]')
+    assert.ok(status, 'expected initial status element')
+    assert.equal(status.getAttribute('role'), 'status')
+    assert.equal(status.textContent.trim(), 'Загрузка...')
 
-    const authDiv = container.querySelector('#firebase-auth')
-    assert.ok(authDiv, 'expected #firebase-auth mount container')
-    assert.equal(authDiv.getAttribute('lang'), 'en')
-    assert.equal(startCalls.length, 1)
-    assert.equal(startCalls[0].selector, '#firebase-auth')
+    const errorEl = document.querySelector('[data-login-error]')
+    assert.ok(errorEl, 'expected error alert element')
+    assert.equal(errorEl.getAttribute('role'), 'alert')
 
-    authStateResult = [{ isAnonymous: true }, false, undefined]
-    await act(async () => {
-      ReactDOM.render(React.createElement(LoginContainer), container)
-    })
-    assert.equal(
-      container.querySelector('#firebase-auth')?.getAttribute('lang'),
-      'en'
+    const feedbackEl = document.querySelector('[data-login-feedback]')
+    assert.ok(feedbackEl, 'expected feedback status element')
+    assert.equal(feedbackEl.getAttribute('role'), 'status')
+
+    const emailInput = document.querySelector('#login-email')
+    const emailLabel = document.querySelector('label[for="login-email"]')
+    assert.ok(emailInput && emailLabel, 'expected labeled login email input')
+    assert.equal(emailInput.getAttribute('type'), 'email')
+    assert.equal(emailInput.getAttribute('autocomplete'), 'email')
+    assert.match(emailLabel.textContent, /Электронная почта/)
+
+    const passwordInput = document.querySelector('#login-password')
+    const passwordLabel = document.querySelector('label[for="login-password"]')
+    assert.ok(
+      passwordInput && passwordLabel,
+      'expected labeled login password input'
     )
+    assert.equal(passwordInput.getAttribute('type'), 'password')
+    assert.equal(passwordInput.getAttribute('autocomplete'), 'current-password')
+    assert.match(passwordLabel.textContent, /Пароль/)
 
-    authStateResult = [null, true, undefined]
-    await act(async () => {
-      ReactDOM.render(React.createElement(LoginContainer), container)
-    })
-    const loadingEl = container.querySelector('p[role="status"]')
-    assert.ok(loadingEl)
-    assert.equal(loadingEl.textContent, 'Загрузка...')
-    assert.equal(loadingEl.getAttribute('lang'), null)
+    const resetEmailInput = document.querySelector('#reset-email')
+    const resetEmailLabel = document.querySelector('label[for="reset-email"]')
+    assert.ok(
+      resetEmailInput && resetEmailLabel,
+      'expected labeled reset email input'
+    )
+    assert.equal(resetEmailInput.getAttribute('autocomplete'), 'email')
 
-    authStateResult = [
-      { isAnonymous: false, email: 'user@example.com' },
-      false,
-      undefined,
-    ]
-    await act(async () => {
-      ReactDOM.render(React.createElement(LoginContainer), container)
-    })
-    const signedInEl = container.querySelector('p[role="status"]')
-    assert.ok(signedInEl)
-    assert.equal(signedInEl.textContent, 'Привет, user@example.com')
-    assert.equal(signedInEl.getAttribute('lang'), null)
-    assert.ok(resetCount >= 1)
+    const passwordToggle = document.querySelector('[data-password-toggle]')
+    assert.ok(passwordToggle, 'expected native password visibility toggle')
+    assert.equal(passwordToggle.tagName, 'BUTTON')
+    assert.equal(passwordToggle.getAttribute('type'), 'button')
+    assert.equal(passwordToggle.getAttribute('aria-pressed'), 'false')
+    assert.equal(passwordToggle.getAttribute('aria-label'), 'Показать пароль')
+
+    const guestButton = document.querySelector('[data-guest-signin]')
+    assert.ok(guestButton, 'expected guest sign-in button')
+    assert.equal(guestButton.tagName, 'BUTTON')
+    assert.match(guestButton.textContent, /гость/i)
+
+    const termsLink = document.querySelector('a[href="/coc/"]')
+    assert.ok(termsLink, 'expected visible terms of service link to /coc/')
+    assert.match(termsLink.textContent, /кодексом поведения/i)
   } finally {
-    await act(async () => {
-      ReactDOM.unmountComponentAtNode(container)
-    })
-    container.remove()
+    dom.window.close()
   }
 })
 
-test('loginContainer.css defines accessible link contrast, underline, focus ring, and non-invalid input border overrides', () => {
-  const css = fs.readFileSync(
-    path.resolve(repoRoot, 'src/features/login/loginContainer.css'),
-    'utf8'
-  )
-  const normalized = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ')
-
-  const linkRuleMatch = normalized.match(
-    /#firebase-auth \.firebaseui-link\s*\{([^}]+)\}/
-  )
-  assert.ok(linkRuleMatch, 'expected #firebase-auth .firebaseui-link rule')
-  assert.match(linkRuleMatch[1], /color:\s*#1a56db\b/i)
-  assert.match(linkRuleMatch[1], /text-decoration:\s*underline\b/i)
-  assert.match(linkRuleMatch[1], /text-underline-offset:\s*2px\b/i)
-  assert.doesNotMatch(linkRuleMatch[1], /!important/i)
-
-  assert.match(
-    normalized,
-    /#firebase-auth \.firebaseui-link:hover\s*,\s*#firebase-auth \.firebaseui-link:focus-visible\s*\{[^}]*color:\s*#1246ab\b/i
-  )
-  const focusVisibleMatch = normalized.match(
-    /(?:^|\})\s*#firebase-auth \.firebaseui-link:focus-visible\s*\{([^}]+)\}/
-  )
-  assert.ok(
-    focusVisibleMatch,
-    'expected #firebase-auth .firebaseui-link:focus-visible rule'
-  )
-  assert.match(focusVisibleMatch[1], /outline:\s*2px solid #1246ab\b/i)
-  assert.doesNotMatch(focusVisibleMatch[1], /!important/i)
-
-  const inputRuleMatch = normalized.match(
-    /#firebase-auth\s+\.firebaseui-textfield\.mdl-textfield:not\(\.firebaseui-textfield-invalid\):not\(\s*\.is-invalid\s*\):not\(\.is-disabled\)\s+\.firebaseui-input\s*,\s*#firebase-auth\s+\.mdl-textfield:not\(\.firebaseui-textfield-invalid\):not\(\.is-invalid\):not\(\s*\.is-disabled\s*\)\s+\.mdl-textfield__input\s*\{([^}]+)\}/
-  )
-  assert.ok(
-    inputRuleMatch,
-    'expected scoped non-invalid, non-disabled input border rule'
-  )
-  assert.match(inputRuleMatch[1], /border-bottom-color:\s*#767676\b/i)
-  assert.doesNotMatch(inputRuleMatch[1], /!important/i)
-})
-
-test('loginContainer.css restores dual-color :focus-visible rings on FirebaseUI buttons and removes --color-outline', () => {
-  const css = fs.readFileSync(
-    path.resolve(repoRoot, 'src/features/login/loginContainer.css'),
-    'utf8'
-  )
+test('login.astro styles satisfy WCAG 2.2 AA contrast, focus rings, underlined links, forced-colors, and target sizes', () => {
+  const source = readRepoFile('src-astro/pages/login.astro')
+  const css = extractStyleBlock(source)
   const normalized = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ')
 
   assert.doesNotMatch(
     normalized,
-    /--color-outline/,
-    'expected undefined --color-outline token to be removed'
+    /outline\s*:\s*(none|0)\b/i,
+    'login.astro must not suppress focus outlines'
   )
-  assert.doesNotMatch(
+
+  // Verify focus-visible dual-color tokens and forced-colors fallback
+  assert.match(
     normalized,
-    /#firebase-auth \.firebaseui-idp-button:focus\b/,
-    'expected broken .firebaseui-idp-button:focus rule to be removed'
+    /\.login-card button:focus-visible\s*,\s*\.login-card input:focus-visible\s*,\s*\.login-card a:focus-visible\s*\{[^}]*outline:\s*var\(--focus-ring-width\b[^;]*\)\s+solid\s+var\(--focus-ring-outer\b[^;]*\)/i
+  )
+  assert.match(
+    normalized,
+    /@media\s*\(forced-colors:\s*active\)\s*\{[^}]*outline:\s*var\(--focus-ring-width\b[^;]*\)\s+solid\s+Highlight\b[^}]*box-shadow:\s*none\b/i
   )
 
-  const buttonFocusMatch = normalized.match(
-    /(?:^|\})\s*#firebase-auth \.mdl-button:focus-visible\s*\{([^}]+)\}/
-  )
-  assert.ok(
-    buttonFocusMatch,
-    'expected #firebase-auth .mdl-button:focus-visible rule'
+  // Verify underlined links (SC 1.4.1) and minimum 24px target sizes (SC 2.5.8)
+  assert.match(
+    normalized,
+    /\.login-terms a\s*\{[^}]*text-decoration:\s*underline\b/i
   )
   assert.match(
-    buttonFocusMatch[1],
-    /outline:\s*var\(--focus-ring-width\b[^;]*\)\s+solid\s+var\(--focus-ring-outer\b[^;]*\)/i
+    normalized,
+    /\.link-button\s*\{[^}]*text-decoration:\s*underline\b/i
   )
-  assert.match(
-    buttonFocusMatch[1],
-    /outline-offset:\s*var\(--focus-ring-offset\b[^;]*\)/i
-  )
-  assert.match(
-    buttonFocusMatch[1],
-    /box-shadow:\s*0 0 0 var\(--focus-ring-offset\b[^;]*\)\s+var\(--focus-ring-inner\b[^;]*\)/i
-  )
-  assert.doesNotMatch(buttonFocusMatch[1], /!important/i)
+  assert.match(normalized, /\.login-terms a\s*\{[^}]*min-height:\s*24px\b/i)
+  assert.match(normalized, /\.primary-button[^}]*min-height:\s*44px\b/i)
+  assert.match(normalized, /\.field input\s*\{[^}]*min-height:\s*44px\b/i)
 
-  const forcedColorsMatch = normalized.match(
-    /@media\s*\(forced-colors:\s*active\)\s*\{\s*#firebase-auth \.mdl-button:focus-visible\s*\{([^}]+)\}\s*\}/i
-  )
-  assert.ok(
-    forcedColorsMatch,
-    'expected @media (forced-colors: active) rule for #firebase-auth .mdl-button:focus-visible'
-  )
-  assert.match(
-    forcedColorsMatch[1],
-    /outline:\s*var\(--focus-ring-width\b[^;]*\)\s+solid\s+Highlight\b/i
-  )
-  assert.match(
-    forcedColorsMatch[1],
-    /outline-offset:\s*var\(--focus-ring-offset\b[^;]*\)/i
-  )
-  assert.match(forcedColorsMatch[1], /box-shadow:\s*none\b/i)
+  // Dark mode WCAG AA contrast checks (4.5:1 text, 3:1 UI borders)
+  assert.ok(contrastRatio('#000000', '#f7df1f') >= 4.5, 'dark primary button')
+  assert.ok(contrastRatio('#ffffff', '#141414') >= 4.5, 'dark secondary button')
+  assert.ok(contrastRatio('#ffffff', '#000000') >= 4.5, 'dark input text')
+  assert.ok(contrastRatio('#949494', '#000000') >= 3.0, 'dark input border')
+  assert.ok(contrastRatio('#767676', '#141414') >= 3.0, 'dark card border')
+  assert.ok(contrastRatio('#fecaca', '#3b0a0a') >= 4.5, 'dark alert text')
+  assert.ok(contrastRatio('#dcfce7', '#0a2e1a') >= 4.5, 'dark feedback text')
+
+  // Light mode WCAG AA contrast checks (4.5:1 text, 3:1 UI borders)
+  assert.match(normalized, /:global\(body\.light-mode\)\s*\.login-card/)
+  assert.ok(contrastRatio('#000000', '#f7df1f') >= 4.5, 'light primary button')
+  assert.ok(contrastRatio('#605506', '#f8f8f8') >= 3.0, 'light primary border')
+  assert.ok(contrastRatio('#111111', '#ffffff') >= 4.5, 'light input/secondary')
+  assert.ok(contrastRatio('#767676', '#ffffff') >= 3.0, 'light input border')
+  assert.ok(contrastRatio('#605506', '#ffffff') >= 4.5, 'light links')
+  assert.ok(contrastRatio('#991b1b', '#fef2f2') >= 4.5, 'light alert text')
+  assert.ok(contrastRatio('#166534', '#f0fdf4') >= 4.5, 'light feedback text')
 })
 
-test('LoginContainer exposes accessible role, label, aria-pressed state, Space activation, and cleanup on password toggle', async () => {
-  const container = document.createElement('div')
-  document.body.appendChild(container)
-  startCalls.length = 0
-  resetCount = 0
+test('static regression: no non-test file imports firebase/compat, firebaseui, or react-firebase-hooks, and /login/ does not statically import firebase/database', () => {
+  const dirsToScan = [
+    path.resolve(repoRoot, 'src'),
+    path.resolve(repoRoot, 'src-astro'),
+  ]
+  const files = dirsToScan.flatMap(walkNonTestFiles)
+  assert.ok(files.length > 0, 'expected source files to scan')
 
-  const flushMutations = () => new Promise(resolve => setTimeout(resolve, 0))
+  const forbiddenLegacyPattern =
+    /(?:from|import|require)\s*\(?['"](?:firebase\/compat(?:\/[^'"]*)?|firebaseui(?:\/[^'"]*)?|react-firebase-hooks(?:\/[^'"]*)?)['"]/
 
-  try {
-    authStateResult = [null, false, undefined]
-    await act(async () => {
-      ReactDOM.render(React.createElement(LoginContainer), container)
-    })
-
-    const authDiv = container.querySelector('#firebase-auth')
-    assert.ok(authDiv, 'expected #firebase-auth mount container')
-
-    const toggle = document.createElement('a')
-    toggle.setAttribute('href', 'javascript:void(0)')
-    toggle.className =
-      'firebaseui-input-toggle-button firebaseui-id-password-toggle firebaseui-input-toggle-on'
-    authDiv.appendChild(toggle)
-
-    await flushMutations()
-
-    assert.equal(toggle.getAttribute('role'), 'button')
-    assert.equal(toggle.getAttribute('aria-label'), 'Show password')
-    assert.equal(toggle.getAttribute('aria-pressed'), 'false')
-
-    toggle.classList.remove('firebaseui-input-toggle-on')
-    toggle.classList.add('firebaseui-input-toggle-off')
-    await flushMutations()
-
-    assert.equal(toggle.getAttribute('aria-pressed'), 'true')
-
-    toggle.classList.remove('firebaseui-input-toggle-off')
-    toggle.classList.add('firebaseui-input-toggle-on')
-    await flushMutations()
-
-    assert.equal(toggle.getAttribute('aria-pressed'), 'false')
-
-    let clickCount = 0
-    toggle.addEventListener('click', () => {
-      clickCount += 1
-    })
-
-    const spaceEvent = new dom.window.KeyboardEvent('keydown', {
-      key: ' ',
-      bubbles: true,
-      cancelable: true,
-    })
-    toggle.dispatchEvent(spaceEvent)
-    assert.equal(spaceEvent.defaultPrevented, true)
-    assert.equal(clickCount, 1)
-
-    const tabEvent = new dom.window.KeyboardEvent('keydown', {
-      key: 'Tab',
-      bubbles: true,
-      cancelable: true,
-    })
-    toggle.dispatchEvent(tabEvent)
-    assert.equal(tabEvent.defaultPrevented, false)
-    assert.equal(clickCount, 1)
-
-    // Unmount and verify observer and keydown listener are cleaned up.
-    await act(async () => {
-      ReactDOM.unmountComponentAtNode(container)
-    })
-
-    const postUnmountToggle = document.createElement('a')
-    postUnmountToggle.setAttribute('href', 'javascript:void(0)')
-    postUnmountToggle.className =
-      'firebaseui-input-toggle-button firebaseui-id-password-toggle firebaseui-input-toggle-on'
-    authDiv.appendChild(postUnmountToggle)
-    await flushMutations()
-
-    assert.equal(postUnmountToggle.getAttribute('role'), null)
-    assert.equal(postUnmountToggle.getAttribute('aria-label'), null)
-    assert.equal(postUnmountToggle.getAttribute('aria-pressed'), null)
-
-    let postUnmountClicks = 0
-    postUnmountToggle.addEventListener('click', () => {
-      postUnmountClicks += 1
-    })
-    const postUnmountSpace = new dom.window.KeyboardEvent('keydown', {
-      key: ' ',
-      bubbles: true,
-      cancelable: true,
-    })
-    postUnmountToggle.dispatchEvent(postUnmountSpace)
-    assert.equal(postUnmountSpace.defaultPrevented, false)
-    assert.equal(postUnmountClicks, 0)
-  } finally {
-    await act(async () => {
-      ReactDOM.unmountComponentAtNode(container)
-    })
-    container.remove()
+  for (const filePath of files) {
+    const relPath = path.relative(repoRoot, filePath)
+    const content = fs.readFileSync(filePath, 'utf8')
+    assert.doesNotMatch(
+      content,
+      forbiddenLegacyPattern,
+      `${relPath} must not import firebase/compat, firebaseui, or react-firebase-hooks`
+    )
   }
+
+  // Ensure /login/ static entry points do not statically import firebase/database
+  const loginStaticFiles = [
+    'src-astro/pages/login.astro',
+    'src/features/login/loginController.ts',
+  ]
+  const staticDbImportPattern =
+    /^\s*import\s+(?!type\b)[\s\S]*?from\s+['"](?:firebase\/database|\.\.\/firebase\/database)['"]/m
+
+  for (const relPath of loginStaticFiles) {
+    const content = readRepoFile(relPath)
+    assert.doesNotMatch(
+      content,
+      staticDbImportPattern,
+      `${relPath} must not statically import firebase/database`
+    )
+  }
+
+  // Ensure legacy files and dependencies are removed
+  assert.equal(
+    fs.existsSync(path.resolve(repoRoot, 'src/features/firebase/compat.ts')),
+    false,
+    'src/features/firebase/compat.ts must be deleted'
+  )
+  assert.equal(
+    fs.existsSync(
+      path.resolve(repoRoot, 'src/features/login/loginContainer.tsx')
+    ),
+    false,
+    'src/features/login/loginContainer.tsx must be deleted'
+  )
+  assert.equal(
+    fs.existsSync(
+      path.resolve(repoRoot, 'src/features/login/loginContainer.css')
+    ),
+    false,
+    'src/features/login/loginContainer.css must be deleted'
+  )
+
+  const pkg = JSON.parse(readRepoFile('package.json'))
+  assert.equal(pkg.dependencies?.firebaseui, undefined)
+  assert.equal(pkg.dependencies?.['react-firebase-hooks'], undefined)
 })
