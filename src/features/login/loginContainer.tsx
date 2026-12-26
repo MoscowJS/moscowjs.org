@@ -58,19 +58,70 @@ const uiConfig = {
   },
 }
 
+const syncPasswordToggles = (root: Element) => {
+  const toggles = root.querySelectorAll('.firebaseui-id-password-toggle')
+  toggles.forEach(toggle => {
+    if (toggle.getAttribute('role') !== 'button') {
+      toggle.setAttribute('role', 'button')
+    }
+    if (toggle.getAttribute('aria-label') !== 'Show password') {
+      toggle.setAttribute('aria-label', 'Show password')
+    }
+    const pressed = toggle.classList.contains('firebaseui-input-toggle-off')
+      ? 'true'
+      : 'false'
+    if (toggle.getAttribute('aria-pressed') !== pressed) {
+      toggle.setAttribute('aria-pressed', pressed)
+    }
+  })
+}
+
 const LoginContainer = () => {
   const [user, userLoading] = useAuthState(auth())
-  const authRef = useRef(null)
+  const authRef = useRef<HTMLDivElement>(null)
   const uiRef = useRef<fbui.auth.AuthUI>()
 
   useEffect(() => {
-    if (!authRef.current) return
+    const authEl = authRef.current
+    if (!authEl) return
 
     uiRef.current =
       fbui.auth.AuthUI.getInstance() ?? new fbui.auth.AuthUI(auth())
     uiRef.current.start('#firebase-auth', uiConfig)
 
+    syncPasswordToggles(authEl)
+
+    const observer =
+      typeof MutationObserver !== 'undefined'
+        ? new MutationObserver(() => {
+            syncPasswordToggles(authEl)
+          })
+        : null
+
+    observer?.observe(authEl, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['class'],
+    })
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== ' ' && event.key !== 'Spacebar') return
+      const target = event.target
+      if (!(target instanceof Element)) return
+      const toggle = target.closest('.firebaseui-id-password-toggle')
+      if (!toggle || !authEl.contains(toggle)) return
+      event.preventDefault()
+      if (toggle instanceof HTMLElement) {
+        toggle.click()
+      }
+    }
+
+    authEl.addEventListener('keydown', handleKeyDown)
+
     return () => {
+      observer?.disconnect()
+      authEl.removeEventListener('keydown', handleKeyDown)
       uiRef.current?.reset()
     }
   }, [userLoading, user])
