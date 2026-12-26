@@ -1,11 +1,409 @@
 ---
-import LoginContainer from '../../src/features/login/loginContainer'
 import BaseLayout from '../layouts/BaseLayout.astro'
 ---
 
 <BaseLayout title="Авторизация">
   <h1>Авторизация</h1>
-  <LoginContainer client:only="react">
-    <p slot="fallback" role="status">Загрузка...</p>
-  </LoginContainer>
+
+  <p class="login-status" data-login-status role="status">Загрузка...</p>
+
+  <section
+    class="login-card"
+    data-login-panel
+    hidden
+    aria-label="Форма авторизации"
+  >
+    <div
+      class="login-modes"
+      data-mode-switcher
+      role="group"
+      aria-label="Способ авторизации"
+    >
+      <button
+        type="button"
+        class="mode-button"
+        data-mode-btn="signin"
+        aria-pressed="true"
+      >
+        Вход
+      </button>
+      <button
+        type="button"
+        class="mode-button"
+        data-mode-btn="register"
+        aria-pressed="false"
+      >
+        Регистрация
+      </button>
+    </div>
+
+    <p class="login-alert" data-login-error role="alert" hidden></p>
+    <p class="login-feedback" data-login-feedback role="status" hidden></p>
+
+    <form class="login-form" data-login-form novalidate>
+      <div class="field">
+        <label for="login-email">Электронная почта</label>
+        <input
+          id="login-email"
+          name="email"
+          type="email"
+          autocomplete="email"
+          inputmode="email"
+          required
+          data-login-email
+        />
+      </div>
+
+      <div class="field">
+        <label for="login-password">Пароль</label>
+        <div class="password-field">
+          <input
+            id="login-password"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            minlength="6"
+            required
+            data-login-password
+          />
+          <button
+            type="button"
+            class="password-toggle"
+            data-password-toggle
+            aria-label="Показать пароль"
+            aria-pressed="false"
+          >
+            Показать
+          </button>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="primary-button" data-submit-button>
+          Войти
+        </button>
+        <button type="button" class="link-button" data-open-reset>
+          Забыли пароль?
+        </button>
+      </div>
+    </form>
+
+    <form class="login-form" data-reset-form novalidate hidden>
+      <p class="reset-hint">
+        Введите адрес электронной почты, и мы отправим ссылку для сброса пароля.
+      </p>
+
+      <div class="field">
+        <label for="reset-email">Электронная почта</label>
+        <input
+          id="reset-email"
+          name="email"
+          type="email"
+          autocomplete="email"
+          inputmode="email"
+          required
+          data-reset-email
+        />
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="primary-button" data-reset-submit>
+          Отправить письмо
+        </button>
+        <button type="button" class="link-button" data-close-reset>
+          Вернуться ко входу
+        </button>
+      </div>
+    </form>
+
+    <hr class="login-divider" />
+
+    <div class="guest-section">
+      <button type="button" class="secondary-button" data-guest-signin>
+        Продолжить как гость
+      </button>
+    </div>
+
+    <p class="login-terms">
+      Продолжая, вы соглашаетесь с{' '}
+      <a href="/coc/">кодексом поведения (Code of Conduct)</a>.
+    </p>
+  </section>
 </BaseLayout>
+
+<script>
+  import { initLoginPage } from '../../src/features/login/loginController'
+
+  initLoginPage()
+</script>
+
+<style>
+  .login-card {
+    --login-surface: #141414;
+    --login-border: #767676;
+    --login-input-bg: #000000;
+    --login-input-text: #ffffff;
+    --login-input-border: #949494;
+    --login-primary-bg: #f7df1f;
+    --login-primary-bg-hover: #e5ce12;
+    --login-primary-text: #000000;
+    --login-primary-border: #f7df1f;
+    --login-secondary-bg: transparent;
+    --login-secondary-bg-hover: rgba(247, 223, 31, 0.14);
+    --login-secondary-text: #ffffff;
+    --login-secondary-border: #f7df1f;
+    --login-alert-bg: #3b0a0a;
+    --login-alert-border: #f87171;
+    --login-alert-text: #fecaca;
+    --login-feedback-bg: #0a2e1a;
+    --login-feedback-border: #4ade80;
+    --login-feedback-text: #dcfce7;
+
+    max-width: 26rem;
+    padding: 1.5rem;
+    background: var(--login-surface);
+    border: 1px solid var(--login-border);
+    border-radius: 4px;
+  }
+
+  :global(body.light-mode) .login-card {
+    --login-surface: #f8f8f8;
+    --login-border: #767676;
+    --login-input-bg: #ffffff;
+    --login-input-text: #111111;
+    --login-input-border: #767676;
+    --login-primary-bg: #f7df1f;
+    --login-primary-bg-hover: #e5ce12;
+    --login-primary-text: #000000;
+    --login-primary-border: #605506;
+    --login-secondary-bg: #ffffff;
+    --login-secondary-bg-hover: #efefef;
+    --login-secondary-text: #111111;
+    --login-secondary-border: #605506;
+    --login-alert-bg: #fef2f2;
+    --login-alert-border: #b91c1c;
+    --login-alert-text: #991b1b;
+    --login-feedback-bg: #f0fdf4;
+    --login-feedback-border: #15803d;
+    --login-feedback-text: #166534;
+  }
+
+  .login-card[hidden],
+  .login-card [hidden] {
+    display: none;
+  }
+
+  .login-status {
+    margin-bottom: 1.5rem;
+  }
+
+  .login-modes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .mode-button {
+    min-height: 44px;
+    padding: 0.5rem 0.75rem;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--login-secondary-text);
+    background: var(--login-secondary-bg);
+    border: 1px solid var(--login-input-border);
+    border-radius: 4px;
+  }
+
+  .mode-button[aria-pressed='true'] {
+    color: var(--login-primary-text);
+    background: var(--login-primary-bg);
+    border-color: var(--login-primary-border);
+  }
+
+  .login-alert,
+  .login-feedback {
+    margin: 0 0 1rem;
+    padding: 0.75rem 1rem;
+    border-radius: 4px;
+    font-size: 0.95rem;
+    line-height: 1.4;
+  }
+
+  .login-alert {
+    color: var(--login-alert-text);
+    background: var(--login-alert-bg);
+    border: 1px solid var(--login-alert-border);
+  }
+
+  .login-feedback {
+    color: var(--login-feedback-text);
+    background: var(--login-feedback-bg);
+    border: 1px solid var(--login-feedback-border);
+  }
+
+  .login-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .reset-hint {
+    margin: 0;
+    font-size: 0.95rem;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+  }
+
+  .field label {
+    font-weight: 600;
+  }
+
+  .field input {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.5rem 0.75rem;
+    font: inherit;
+    color: var(--login-input-text);
+    background: var(--login-input-bg);
+    border: 1px solid var(--login-input-border);
+    border-radius: 4px;
+  }
+
+  .field input[aria-invalid='true'] {
+    border-color: var(--login-alert-border);
+  }
+
+  .password-field {
+    display: flex;
+    gap: 0.5rem;
+    align-items: stretch;
+  }
+
+  .password-field input {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .password-toggle {
+    flex: 0 0 auto;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0.5rem 0.75rem;
+    font: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+    color: var(--login-secondary-text);
+    background: var(--login-secondary-bg);
+    border: 1px solid var(--login-input-border);
+    border-radius: 4px;
+  }
+
+  .form-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-top: 0.25rem;
+  }
+
+  .primary-button,
+  .secondary-button {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.625rem 1rem;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    border-radius: 4px;
+  }
+
+  .primary-button {
+    color: var(--login-primary-text);
+    background: var(--login-primary-bg);
+    border: 2px solid var(--login-primary-border);
+  }
+
+  .primary-button:hover:not(:disabled) {
+    background: var(--login-primary-bg-hover);
+  }
+
+  .secondary-button {
+    color: var(--login-secondary-text);
+    background: var(--login-secondary-bg);
+    border: 2px solid var(--login-secondary-border);
+  }
+
+  .secondary-button:hover:not(:disabled) {
+    background: var(--login-secondary-bg-hover);
+  }
+
+  .link-button {
+    align-self: flex-start;
+    min-height: 24px;
+    min-width: 24px;
+    padding: 0.25rem 0;
+    font: inherit;
+    color: var(--color-links);
+    background: transparent;
+    border: 0;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+  }
+
+  .login-divider {
+    margin: 1.25rem 0;
+    border: 0;
+    border-top: 1px solid var(--login-border);
+  }
+
+  .guest-section {
+    margin-bottom: 1.25rem;
+  }
+
+  .login-terms {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+
+  .login-terms a {
+    display: inline-block;
+    min-height: 24px;
+    min-width: 24px;
+    color: var(--color-links);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .login-card button:disabled,
+  .login-card input:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+
+  .login-card button:focus-visible,
+  .login-card input:focus-visible,
+  .login-card a:focus-visible {
+    outline: var(--focus-ring-width, 2px) solid
+      var(--focus-ring-outer, #f7df1f);
+    outline-offset: var(--focus-ring-offset, 2px);
+    box-shadow: 0 0 0 var(--focus-ring-offset, 2px)
+      var(--focus-ring-inner, #000000);
+  }
+
+  @media (forced-colors: active) {
+    .login-card button:focus-visible,
+    .login-card input:focus-visible,
+    .login-card a:focus-visible {
+      outline: var(--focus-ring-width, 2px) solid Highlight;
+      outline-offset: var(--focus-ring-offset, 2px);
+      box-shadow: none;
+    }
+  }
+</style>
