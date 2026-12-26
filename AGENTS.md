@@ -11,7 +11,7 @@ Astro (v5, TypeScript) static site for moscowjs.org with React (v17) client isla
 - **Directories:** Astro source files live in `src-astro/` (`tsconfig.astro.json`), static assets live in `astro-public/`, and Astro builds the static site into `dist/`.
 - **Routes:** `/`, `/login/`, `/qna/talk/:index/`, `/events/:slug/`, `/speakers/:slug/`, `/talks/:slug/`, and the Directus pages with the template `cfp`, `qna`, `events`, `speakers`, `page`, or `contacts` (`src-astro/pages/[...slug].astro`).
 - **Directus data layer:** Read Directus data only through `src/directus/`. If Directus is not available, the build must fail without fallback content.
-- **React in Astro:** Static React components render at build time without a `client:*` directive. Use `client:only="react"` only for the Firebase and form islands. Do not use the styled-components `css` prop, because Astro has no Babel plugin for it: use `styled(Component)`.
+- **React in Astro:** Static React components render at build time without a `client:*` directive. Use `client:only="react"` only for the Firebase islands (login and Q&A). Do not use the styled-components `css` prop, because Astro has no Babel plugin for it: use `styled(Component)`.
 - **GitHub Pages files:** Astro copies `astro-public/CNAME` (custom domain), `astro-public/.nojekyll` (lets GitHub Pages serve the `_astro/` directory), `astro-public/favicon-32x32.png`, `astro-public/icon-192x192.png`, and `astro-public/manifest.webmanifest` into `dist/`.
 
 ## Commands
@@ -36,7 +36,7 @@ Pre-commit (husky + lint-staged) runs `prettier --write` on staged `*.{js,ts,jso
 
 ### Local setup
 
-Requires a `.env` (copy from `.env.example`). Required vars: `DIRECTUS_URL`, `DIRECTUS_TOKEN`, `GATSBY_BFF_API_URL` (used by the CFP island at build time), and optionally `SITE_URL`. `DIRECTUS_TOKEN` is a personal access token from the Directus admin panel.
+Requires a `.env` (copy from `.env.example`). Required vars: `DIRECTUS_URL`, `DIRECTUS_TOKEN`, `GATSBY_BFF_API_URL` (used by the CFP form at build time), and optionally `SITE_URL`. `DIRECTUS_TOKEN` is a personal access token from the Directus admin panel.
 
 ## Architecture
 
@@ -61,12 +61,12 @@ Pagination behavior differs between PR checks (`GITHUB_ACTIONS_PR=1`, single pag
 ### Directory layout
 
 - `src-astro/pages/*` — Astro route entry points.
-- `src-astro/components/*` — Astro presentation components (events, speakers, talks, partners, media, Header, ContactsContent).
+- `src-astro/components/*` — Astro presentation components (events, speakers, talks, partners, media, Header, CfpForm, ContactsContent).
 - `src-astro/layouts/BaseLayout.astro` — shared HTML shell, head metadata, header, hero, and footer.
 - `src-astro/styles/global.css` — global CSS variables and base styles.
 - `src-astro/islands/*` — React `client:only="react"` island wrappers for Q&A.
 - `src/directus/*` — Directus REST client, queries, loaders, asset helpers, and unit tests.
-- `src/features/*` — interactive client-side feature modules (`qna`, `login`, `firebase`, `cfp`).
+- `src/features/*` — interactive client-side feature modules (`qna`, `login`, `firebase`).
 - `src/components/layout`, `src/components/elements`, `src/components/forms`, `src/components/icons` — shared, presentational UI building blocks (styled-components), independent of Directus/Firebase.
 - `src/models/*.h.ts` — hand-written TypeScript types mirroring Directus collection shapes.
 - `src/utils` — `paths.ts` (slugging/routing), `events.ts`, `speakers.ts`, `transformConfig.ts` (flattens Directus `config` key/value rows into an object), `typography.ts` (typography config), `charMap.ts`.

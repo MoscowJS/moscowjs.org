@@ -627,7 +627,62 @@ test('Astro builds the migrated routes including home page and events from Direc
   )
   assert.match(cfp, /<ol>\s*<li>first<\/li>/)
   assert.match(cfp, /<b>raw html<\/b>/)
-  assert.match(cfp, /<astro-island/)
+  assert.doesNotMatch(cfp, /<astro-island/)
+  assert.doesNotMatch(cfp, /Загрузка\.\.\./)
+  assert.match(
+    cfp,
+    /<form\b[^>]*role="form"[^>]*data-api-url="https:\/\/bff\.test"/
+  )
+  for (const id of [
+    'cfp-name',
+    'cfp-contacts',
+    'cfp-title',
+    'cfp-theses',
+    'cfp-message',
+    'cfp-accept',
+  ]) {
+    assert.match(cfp, new RegExp(`id="${id}"`))
+    assert.match(cfp, new RegExp(`for="${id}"`))
+  }
+  assert.match(cfp, /role="alert"[^>]*aria-live="assertive"/)
+  assert.match(cfp, /role="status"[^>]*aria-live="polite"/)
+
+  const measurePageJs = html => {
+    let totalBytes = 0
+    for (const match of html.matchAll(
+      /<script\b([^>]*)>([\s\S]*?)<\/script>/g
+    )) {
+      const attrs = match[1]
+      const inlineBody = match[2]
+      const srcMatch = attrs.match(/\bsrc="([^"]+)"/)
+      if (srcMatch) {
+        const assetPath = srcMatch[1].replace(/^\//, '')
+        const content = read(assetPath)
+        totalBytes += Buffer.byteLength(content, 'utf8')
+        assert.doesNotMatch(
+          assetPath,
+          /react|styled-components|reakit|client\./i,
+          `unexpected React/styled-components/reakit script on /cfp/: ${assetPath}`
+        )
+        assert.doesNotMatch(
+          content,
+          /react-dom|styled-components|reakit/i,
+          `unexpected React/styled-components/reakit bundle content in ${assetPath}`
+        )
+      } else {
+        totalBytes += Buffer.byteLength(inlineBody, 'utf8')
+      }
+    }
+    return totalBytes
+  }
+
+  const cfpJsBytes = measurePageJs(cfp)
+  const cocJsBytes = measurePageJs(read('coc/index.html'))
+  const extraCfpJsBytes = cfpJsBytes - cocJsBytes
+  assert.ok(
+    extraCfpJsBytes < 5 * 1024,
+    `expected < 5 KiB extra JS on /cfp/, got ${extraCfpJsBytes} bytes`
+  )
 
   const events = read('events/index.html')
   assert.match(events, /<title>MoscowJS — Title events<\/title>/)

@@ -1,0 +1,326 @@
+---
+const apiUrl = process.env.GATSBY_BFF_API_URL ?? ''
+---
+
+<h2>Call for Papers</h2>
+<form class="cfp-form" role="form" data-cfp-form data-api-url={apiUrl}>
+  <p>
+    <small>
+      Поля, отмеченные <sup class="yellow-star" aria-hidden="true">*</sup>,
+      обязательны для заполнения.
+    </small>
+  </p>
+
+  <div class="form-group">
+    <label for="cfp-name">
+      Как к тебе обращаться? <sup class="yellow-star" aria-hidden="true">*</sup>
+    </label>
+    <input
+      class="cfp-input"
+      required
+      name="name"
+      id="cfp-name"
+      autocomplete="name"
+      placeholder="My Name Is"
+    />
+  </div>
+
+  <div class="form-group">
+    <label for="cfp-contacts">
+      Как с тобой лучше связаться?{' '}
+      <sup class="yellow-star" aria-hidden="true">*</sup>
+    </label>
+    <div class="field-hint">
+      <small id="cfp-contacts-hint">
+        Укажите удобный для тебя вид связи. Например, @my-telegram-id
+      </small>
+    </div>
+    <input
+      class="cfp-input"
+      required
+      name="contacts"
+      id="cfp-contacts"
+      aria-describedby="cfp-contacts-hint"
+      placeholder="@my-telegram-id"
+    />
+  </div>
+
+  <div class="form-group">
+    <label for="cfp-title">
+      Название доклада <sup class="yellow-star" aria-hidden="true">*</sup>
+    </label>
+    <input
+      class="cfp-input"
+      required
+      name="title"
+      id="cfp-title"
+      placeholder="My awesome speech"
+    />
+  </div>
+
+  <div class="form-group">
+    <label for="cfp-theses">
+      О чем будешь рассказывать?{' '}
+      <sup class="yellow-star" aria-hidden="true">*</sup>
+    </label>
+    <div class="field-hint">
+      <small id="cfp-theses-hint">
+        Напиши основные тезисы или идею твоего доклада. Всего пара-тройка
+        предложений, но организаторам будет намного понятней.
+      </small>
+    </div>
+    <textarea
+      class="cfp-textarea"
+      id="cfp-theses"
+      aria-describedby="cfp-theses-hint"
+      required
+      rows="3"
+      name="theses"
+      placeholder="Theses #1 ..."></textarea>
+  </div>
+
+  <div class="form-group">
+    <label for="cfp-message">Дополнительная информация</label>
+    <div class="field-hint">
+      <small id="cfp-message-hint">
+        Любая информация, которой ты хотел бы поделиться с организаторами.
+      </small>
+    </div>
+    <textarea
+      class="cfp-textarea"
+      id="cfp-message"
+      aria-describedby="cfp-message-hint"
+      rows="3"
+      name="message"
+      placeholder="Extra information ..."></textarea>
+  </div>
+
+  <div class="form-group">
+    <label for="cfp-accept">
+      Отправляя эту заявку я соглашаюсь с Правилами поведения MoscowJS<sup
+        class="yellow-star"
+        aria-hidden="true"> *</sup
+      >
+    </label>
+    <br />
+    <span class="checkbox-toggle">
+      <input
+        class="checkbox-toggle-input"
+        type="checkbox"
+        required
+        name="accept"
+        id="cfp-accept"
+      />
+      <span class="checkbox-toggle-faux" aria-hidden="true"></span>
+    </span>
+  </div>
+
+  <div class="form-group">
+    <button class="cfp-button" type="submit">Отправить</button>
+  </div>
+
+  <div role="alert" aria-live="assertive" aria-atomic="true"></div>
+
+  <div role="status" aria-live="polite" aria-atomic="true"></div>
+</form>
+
+<style>
+  /* rhythm(1) from src/utils/typography.ts is 1.5rem. */
+  .yellow-star {
+    color: var(--color-links);
+  }
+
+  .form-group {
+    margin-bottom: 0.75rem;
+  }
+
+  .field-hint {
+    margin-bottom: 0.375rem;
+  }
+
+  .cfp-input {
+    width: 100%;
+    border: none;
+    transition: box-shadow 0.2s linear;
+    background: transparent;
+    box-shadow: var(--color-primary) 0px 1px;
+    color: var(--color-text);
+  }
+
+  .cfp-input:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-outer);
+    outline-offset: var(--focus-ring-offset);
+    box-shadow: 0 0 0 var(--focus-ring-offset) var(--focus-ring-inner);
+  }
+
+  .cfp-textarea {
+    display: block;
+    width: 100%;
+    border: none;
+    transition: box-shadow 0.2s ease;
+    font-family: inherit;
+    font-size: inherit;
+    background: transparent;
+    box-shadow: var(--color-primary) 0px 1px;
+    color: var(--color-text);
+    resize: none;
+    overflow-x: hidden;
+    overflow-wrap: break-word;
+  }
+
+  .cfp-textarea:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-outer);
+    outline-offset: var(--focus-ring-offset);
+    box-shadow: 0 0 0 var(--focus-ring-offset) var(--focus-ring-inner);
+  }
+
+  .checkbox-toggle {
+    position: relative;
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    cursor: pointer;
+    vertical-align: middle;
+  }
+
+  .checkbox-toggle-input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+    z-index: 1;
+  }
+
+  .checkbox-toggle-faux {
+    display: block;
+    width: 2.4rem;
+    height: 1.5rem;
+    transition:
+      background-color 0.3s ease,
+      border-color 0.3s ease;
+    border-radius: 0.75rem;
+    border: 0.15rem solid var(--color-text);
+    background-color: #767676;
+    position: relative;
+  }
+
+  .checkbox-toggle-faux::after {
+    content: '';
+    top: 0px;
+    bottom: 0px;
+    margin: auto;
+    width: 1.2rem;
+    height: 1.2rem;
+    transition: all 0.3s ease;
+    border-radius: 0.6rem;
+    background-color: var(--color-background);
+    background-size: 0.9rem 0.9rem;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-image: none;
+    position: absolute;
+    box-sizing: border-box;
+    transform: translateX(0);
+  }
+
+  .checkbox-toggle-input:checked + .checkbox-toggle-faux {
+    border-color: var(--color-links);
+    background-color: var(--color-links);
+  }
+
+  .checkbox-toggle-input:checked + .checkbox-toggle-faux::after {
+    box-shadow: none;
+    transform: translateX(0.9rem);
+    background-image: none;
+  }
+
+  .checkbox-toggle:hover .checkbox-toggle-faux {
+    background-color: #666666;
+  }
+
+  .checkbox-toggle:hover
+    .checkbox-toggle-input:checked
+    + .checkbox-toggle-faux {
+    border-color: var(--color-primary-darker);
+    background-color: var(--color-primary-darker);
+  }
+
+  :global(body.light-mode)
+    .checkbox-toggle:hover
+    .checkbox-toggle-input:checked
+    + .checkbox-toggle-faux {
+    border-color: var(--color-text);
+    background-color: var(--color-text);
+  }
+
+  .checkbox-toggle-input:focus-visible + .checkbox-toggle-faux {
+    outline: var(--focus-ring-width) solid var(--focus-ring-outer);
+    outline-offset: var(--focus-ring-offset);
+    box-shadow: 0 0 0 var(--focus-ring-offset) var(--focus-ring-inner);
+  }
+
+  .cfp-button {
+    cursor: pointer;
+    border: 2px solid var(--color-primary);
+    background: transparent;
+    color: var(--color-text);
+  }
+
+  .cfp-button:hover {
+    background: rgba(125, 125, 125, 0.5);
+  }
+
+  .cfp-button:active {
+    background: rgba(125, 125, 125, 0.8);
+  }
+
+  .cfp-button:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-outer);
+    outline-offset: var(--focus-ring-offset);
+    box-shadow: 0 0 0 var(--focus-ring-offset) var(--focus-ring-inner);
+  }
+
+  .cfp-button[disabled]:hover,
+  .cfp-button[disabled]:active {
+    background: none;
+    cursor: initial;
+  }
+
+  .cfp-form :global(.status-banner) {
+    margin-top: 16px;
+    padding: 12px;
+    border-radius: 4px;
+  }
+
+  .cfp-form :global(.status-banner--success) {
+    background-color: #d4edda;
+    color: #155724;
+    border: 1px solid #c3e6cb;
+  }
+
+  .cfp-form :global(.status-banner--error) {
+    background-color: #f8d7da;
+    color: #721c24;
+    border: 1px solid #f5c6cb;
+  }
+
+  @media (forced-colors: active) {
+    .cfp-input:focus-visible,
+    .cfp-textarea:focus-visible,
+    .cfp-button:focus-visible,
+    .checkbox-toggle-input:focus-visible + .checkbox-toggle-faux {
+      outline: var(--focus-ring-width) solid Highlight;
+      outline-offset: var(--focus-ring-offset);
+      box-shadow: none;
+    }
+  }
+</style>
+
+<script>
+  import { initCfpForms } from './cfpFormController'
+
+  initCfpForms()
+</script>
