@@ -8,8 +8,8 @@ import {
   getQnaSessionConfig,
   getSpeakersList,
 } from '../../src/directus'
-import CfpForm from '../../src/features/cfp'
 import { pagePath } from '../../src/utils/paths'
+import CfpForm from '../components/CfpForm.astro'
 import ContactsContent from '../components/ContactsContent.astro'
 import EventsFeed from '../components/events/EventsFeed.astro'
 import SpeakersGrid from '../components/speakers/SpeakersGrid.astro'
@@ -55,13 +55,7 @@ const speakers =
 ---
 
 <BaseLayout title={page.title}>
-  {
-    page.template === 'cfp' && cfpform === 'directus' && (
-      <CfpForm client:only="react">
-        <p slot="fallback" role="status">Загрузка...</p>
-      </CfpForm>
-    )
-  }
+  {page.template === 'cfp' && cfpform === 'directus' && <CfpForm />}
   {
     page.template === 'cfp' && cfpform === 'airtable' && (
       <iframe

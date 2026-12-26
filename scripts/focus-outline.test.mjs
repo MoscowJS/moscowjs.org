@@ -109,4 +109,14 @@ test('Header.astro and shared interactive components use :focus-visible outline 
     /\.checkbox-toggle-input:focus-visible\s*\+\s*\.checkbox-toggle-faux/
   )
   assert.match(checkboxToggle, /@media\s*\(forced-colors:\s*active\)/)
+
+  const cfpFormAstro = readRepoFile('src-astro/components/CfpForm.astro')
+  assert.doesNotMatch(cfpFormAstro, /outline\s*:\s*(none|0)\b/i)
+  assert.doesNotMatch(cfpFormAstro, /--color-outline\b/)
+  assert.doesNotMatch(cfpFormAstro, /:focus(?![a-z-])/)
+  assert.match(
+    cfpFormAstro,
+    /\.checkbox-toggle-input:focus-visible\s*\+\s*\.checkbox-toggle-faux/
+  )
+  assert.match(cfpFormAstro, /@media\s*\(forced-colors:\s*active\)/)
 })
