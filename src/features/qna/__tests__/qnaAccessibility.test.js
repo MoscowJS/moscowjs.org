@@ -1021,7 +1021,7 @@ test('shared dark-mode primitives and Astro island fallbacks meet contrast and s
     'utf8'
   )
   const slugFallbacks = slugAstro.match(/<p[^>]*slot="fallback"[^>]*>/g) || []
-  assert.equal(slugFallbacks.length, 2)
+  assert.equal(slugFallbacks.length, 1)
   for (const tag of slugFallbacks) {
     assert.match(tag, /role="status"/)
   }

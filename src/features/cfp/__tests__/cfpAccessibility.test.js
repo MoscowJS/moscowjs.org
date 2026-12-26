@@ -51,9 +51,27 @@ const { act, Simulate } = require('react-dom/test-utils')
 const { CheckboxToggle, Textarea } = require(
   path.resolve(repoRoot, 'src/components/forms/index.ts')
 )
-const CfpAsyncContainer = require(
-  path.resolve(repoRoot, 'src/features/cfp/index.tsx')
-).default
+const { initCfpForms } = require(
+  path.resolve(repoRoot, 'src-astro/components/cfpFormController.ts')
+)
+
+function renderAstroCfpForm(apiUrl = 'https://bff.test') {
+  const astroSource = fs.readFileSync(
+    path.resolve(repoRoot, 'src-astro/components/CfpForm.astro'),
+    'utf8'
+  )
+  const templateMatch = astroSource.match(/^---[\s\S]*?---\s*([\s\S]*?)<style>/)
+  assert.ok(templateMatch, 'expected template markup in CfpForm.astro')
+  const html = templateMatch[1]
+    .replace(/data-api-url=\{apiUrl\}/g, `data-api-url="${apiUrl}"`)
+    .replace(/\{' '\}/g, ' ')
+
+  const container = document.createElement('div')
+  container.innerHTML = html
+  document.body.appendChild(container)
+  initCfpForms(container)
+  return container
+}
 
 async function flushMicrotasks() {
   for (let i = 0; i < 5; i++) {
@@ -150,21 +168,26 @@ test('CheckboxToggle omits empty label wrapper without children and renders labe
   container.remove()
 })
 
-test('CFP form binds all labels, hints, autocomplete, legend, live regions, and consent validation', async () => {
-  const container = document.createElement('div')
-  document.body.appendChild(container)
+test('Astro CFP form binds all labels, hints, autocomplete, legend, live regions, and consent validation', async () => {
+  const container = renderAstroCfpForm('https://bff.test')
 
   let lastFetch = null
+  let resolveFetch = null
   const origFetch = global.fetch
-  global.fetch = async (url, init) => {
+  global.fetch = (url, init) => {
     lastFetch = { url, init }
-    return { ok: true, json: async () => ({}) }
+    return new Promise(resolve => {
+      resolveFetch = resolve
+    })
   }
 
   try {
-    await act(async () => {
-      ReactDOM.render(React.createElement(CfpAsyncContainer), container)
-    })
+    // Heading and form role
+    const heading = container.querySelector('h2')
+    assert.ok(heading)
+    assert.equal(heading.textContent.trim(), 'Call for Papers')
+    const form = container.querySelector('form[role="form"]')
+    assert.ok(form, 'expected <form role="form">')
 
     // No nested <p> tags
     assert.equal(
@@ -196,13 +219,18 @@ test('CFP form binds all labels, hints, autocomplete, legend, live regions, and 
       assert.ok(label, `expected explicit label[for="${id}"]`)
     }
 
-    // No nested empty label around #cfp-accept
+    // No nested empty label around #cfp-accept and decorative faux toggle
     const acceptCheckbox = container.querySelector('#cfp-accept')
     assert.equal(
       acceptCheckbox.closest('label'),
       null,
       '#cfp-accept must not be wrapped in an empty inner label'
     )
+    const fauxToggle = acceptCheckbox.parentElement.querySelector(
+      '.checkbox-toggle-faux'
+    )
+    assert.ok(fauxToggle)
+    assert.equal(fauxToggle.getAttribute('aria-hidden'), 'true')
 
     // autocomplete="name" on #cfp-name
     const nameInput = container.querySelector('#cfp-name')
@@ -225,52 +253,158 @@ test('CFP form binds all labels, hints, autocomplete, legend, live regions, and 
     const statusRegion = container.querySelector('[role="status"]')
     assert.ok(alertRegion, 'expected persistent role="alert" live region')
     assert.ok(statusRegion, 'expected persistent role="status" live region')
+    assert.equal(alertRegion.getAttribute('aria-live'), 'assertive')
+    assert.equal(alertRegion.getAttribute('aria-atomic'), 'true')
+    assert.equal(statusRegion.getAttribute('aria-live'), 'polite')
+    assert.equal(statusRegion.getAttribute('aria-atomic'), 'true')
     assert.equal(alertRegion.textContent.trim(), '')
     assert.equal(statusRegion.textContent.trim(), '')
 
-    // Submit without accepting Code of Conduct
-    const form = container.querySelector('form')
-    await act(async () => {
-      Simulate.submit(form)
-      await flushMicrotasks()
-    })
+    // Native invalid event on #cfp-accept is prevented and announces error
+    const invalidEvent = new dom.window.Event('invalid', { cancelable: true })
+    acceptCheckbox.dispatchEvent(invalidEvent)
+    assert.equal(invalidEvent.defaultPrevented, true)
+    assert.equal(acceptCheckbox.getAttribute('aria-invalid'), 'true')
+    assert.equal(
+      acceptCheckbox.getAttribute('aria-describedby'),
+      'cfp-accept-error'
+    )
+    assert.equal(alertRegion.id, 'cfp-accept-error')
+    assert.match(
+      alertRegion.textContent,
+      /Необходимо согласиться с правилами поведения MoscowJS/
+    )
+
+    // Check consent toggle -> clears aria-invalid, aria-describedby, id, and error
+    acceptCheckbox.checked = true
+    acceptCheckbox.dispatchEvent(new dom.window.Event('change'))
+    assert.equal(acceptCheckbox.hasAttribute('aria-invalid'), false)
+    assert.equal(acceptCheckbox.hasAttribute('aria-describedby'), false)
+    assert.equal(alertRegion.hasAttribute('id'), false)
+    assert.equal(alertRegion.textContent.trim(), '')
+
+    // Uncheck and submit without accepting Code of Conduct -> zero fetch calls
+    acceptCheckbox.checked = false
+    form.dispatchEvent(new dom.window.Event('submit', { cancelable: true }))
+    await flushMicrotasks()
 
     assert.equal(acceptCheckbox.getAttribute('aria-invalid'), 'true')
     const errorId = acceptCheckbox.getAttribute('aria-describedby')
-    assert.ok(errorId, 'expected aria-describedby pointing to consent error')
-    const errorEl = container.querySelector(`#${errorId}`)
-    assert.ok(errorEl)
+    assert.equal(errorId, 'cfp-accept-error')
+    assert.equal(container.querySelector(`#${errorId}`), alertRegion)
     assert.match(
       alertRegion.textContent,
       /Необходимо согласиться с правилами поведения MoscowJS/
     )
     assert.equal(lastFetch, null, 'must not POST when consent is unchecked')
 
-    // Check consent toggle -> clears aria-invalid and error
-    await act(async () => {
-      Simulate.change(acceptCheckbox, { target: { checked: true } })
-      await flushMicrotasks()
-    })
-    assert.equal(acceptCheckbox.hasAttribute('aria-invalid'), false)
-    assert.equal(acceptCheckbox.hasAttribute('aria-describedby'), false)
+    // Fill all fields, check consent, and submit
+    nameInput.value = 'Иван Иванов'
+    container.querySelector('#cfp-contacts').value = '@ivan_js'
+    container.querySelector('#cfp-title').value = 'Astro без React'
+    container.querySelector('#cfp-theses').value = 'Как ускорить форму CFP'
+    container.querySelector('#cfp-message').value = 'Готов в следующем месяце'
+    acceptCheckbox.checked = true
+    acceptCheckbox.dispatchEvent(new dom.window.Event('change'))
 
-    // Submit with consent checked -> POST and announce via role="status"
-    await act(async () => {
-      Simulate.submit(form)
-      await flushMicrotasks()
-    })
+    const submitButton = container.querySelector('button[type="submit"]')
+    form.dispatchEvent(new dom.window.Event('submit', { cancelable: true }))
 
+    assert.equal(submitButton.disabled, true)
+    assert.equal(submitButton.textContent, 'Отправляется...')
     assert.ok(lastFetch, 'expected POST to /api/v1/cfp')
-    assert.match(lastFetch.url, /\/api\/v1\/cfp$/)
+    assert.equal(lastFetch.url, 'https://bff.test/api/v1/cfp')
     assert.equal(lastFetch.init.method, 'POST')
-    assert.equal(JSON.parse(lastFetch.init.body).accept, 'true')
+    assert.equal(lastFetch.init.headers['Content-Type'], 'application/json')
+    assert.deepEqual(JSON.parse(lastFetch.init.body), {
+      name: 'Иван Иванов',
+      contacts: '@ivan_js',
+      title: 'Astro без React',
+      theses: 'Как ускорить форму CFP',
+      message: 'Готов в следующем месяце',
+      accept: 'true',
+    })
+
+    resolveFetch({ ok: true, json: async () => ({}) })
+    await flushMicrotasks()
+
+    assert.equal(submitButton.disabled, false)
+    assert.equal(submitButton.textContent, 'Отправить')
     assert.match(statusRegion.textContent, /Заявка успешно отправлена/)
     assert.equal(alertRegion.textContent.trim(), '')
+    assert.equal(nameInput.value, '')
+    assert.equal(container.querySelector('#cfp-contacts').value, '')
+    assert.equal(container.querySelector('#cfp-title').value, '')
+    assert.equal(container.querySelector('#cfp-theses').value, '')
+    assert.equal(container.querySelector('#cfp-message').value, '')
+    assert.equal(acceptCheckbox.checked, false)
   } finally {
     global.fetch = origFetch
-    await act(async () => {
-      ReactDOM.unmountComponentAtNode(container)
+    container.remove()
+  }
+})
+
+test('Astro CFP form displays server error message and network fallback without clearing inputs', async () => {
+  const container = renderAstroCfpForm('https://bff.test')
+  const origFetch = global.fetch
+
+  try {
+    const form = container.querySelector('form')
+    const nameInput = container.querySelector('#cfp-name')
+    const contactsInput = container.querySelector('#cfp-contacts')
+    const titleInput = container.querySelector('#cfp-title')
+    const thesesInput = container.querySelector('#cfp-theses')
+    const messageInput = container.querySelector('#cfp-message')
+    const acceptCheckbox = container.querySelector('#cfp-accept')
+    const submitButton = container.querySelector('button[type="submit"]')
+    const alertRegion = container.querySelector('[role="alert"]')
+    const statusRegion = container.querySelector('[role="status"]')
+
+    nameInput.value = 'Мария'
+    contactsInput.value = '@maria'
+    titleInput.value = 'Тестовый доклад'
+    thesesInput.value = 'Основные тезисы'
+    messageInput.value = 'Комментарий'
+    acceptCheckbox.checked = true
+
+    // 1. Non-OK HTTP response with JSON error message
+    global.fetch = async () => ({
+      ok: false,
+      json: async () => ({ message: 'Сервер отклонил заявку' }),
     })
+
+    form.dispatchEvent(new dom.window.Event('submit', { cancelable: true }))
+    await flushMicrotasks()
+
+    assert.match(alertRegion.textContent, /Сервер отклонил заявку/)
+    assert.equal(statusRegion.textContent.trim(), '')
+    assert.equal(submitButton.disabled, false)
+    assert.equal(submitButton.textContent, 'Отправить')
+    assert.equal(nameInput.value, 'Мария')
+    assert.equal(contactsInput.value, '@maria')
+    assert.equal(titleInput.value, 'Тестовый доклад')
+    assert.equal(thesesInput.value, 'Основные тезисы')
+    assert.equal(messageInput.value, 'Комментарий')
+    assert.equal(acceptCheckbox.checked, true)
+
+    // 2. Network failure displays fallback Russian error text
+    global.fetch = async () => {
+      throw new Error('Network down')
+    }
+
+    form.dispatchEvent(new dom.window.Event('submit', { cancelable: true }))
+    await flushMicrotasks()
+
+    assert.match(
+      alertRegion.textContent,
+      /Произошла ошибка при отправке заявки\. Пожалуйста, попробуйте еще раз\./
+    )
+    assert.equal(submitButton.disabled, false)
+    assert.equal(submitButton.textContent, 'Отправить')
+    assert.equal(nameInput.value, 'Мария')
+    assert.equal(acceptCheckbox.checked, true)
+  } finally {
+    global.fetch = origFetch
     container.remove()
   }
 })
