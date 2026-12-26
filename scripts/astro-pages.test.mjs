@@ -880,7 +880,9 @@ test('Astro builds the migrated routes including home page and events from Direc
   assert.match(login, /<title>MoscowJS — Авторизация<\/title>/)
   assert.match(login, /<h1[^>]*>Авторизация<\/h1>/)
   assert.match(login, /<p[^>]*role="status"[^>]*>Загрузка\.\.\.<\/p>/)
-  assert.match(login, /<astro-island/)
+  assert.match(login, /<form[^>]*data-login-form/)
+  assert.match(login, /href="\/coc\/"/)
+  assert.doesNotMatch(login, /<astro-island/)
 
   const htmlFiles = files.filter(file => file.endsWith('.html'))
   for (const file of htmlFiles) {
