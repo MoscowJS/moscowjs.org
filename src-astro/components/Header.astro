@@ -8,9 +8,10 @@ import { sanitizeHref } from '../../src/utils/urls'
 interface Props {
   navigation: ResolvedNavigationItem[]
   pathname: string
+  overHero?: boolean
 }
 
-const { navigation, pathname } = Astro.props
+const { navigation, pathname, overHero = false } = Astro.props
 
 const safeNavigation = navigation.flatMap(item => {
   const url = sanitizeHref(item.url, { context: 'Header.navigation' })
@@ -21,12 +22,12 @@ const isCurrent = (url: string) => (url === pathname ? 'page' : undefined)
 const LogoTag = pathname === '/' ? 'h1' : 'span'
 ---
 
-<header class="header">
+<header class:list={['header', { 'header--over-hero': overHero }]}>
   <div class="container header-grid">
     <a class="logo" href="/">
       <LogoTag class="logo-text" style={`background-image: url(${logo.src})`}>MoscowJS</LogoTag>
     </a>
-    <nav>
+    <nav aria-label="Основная навигация">
       <ul class="menu">
         {
           safeNavigation.map(({ url, title }) => (
@@ -69,8 +70,20 @@ const LogoTag = pathname === '/' ? 'h1' : 'span'
 
   .header {
     position: relative;
+    z-index: 20;
     border-bottom: 5px solid var(--color-primary);
     margin-bottom: 1.5rem;
+  }
+
+  .header--over-hero {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    margin-bottom: 0;
+    --color-text: var(--color-text-white);
+    --color-links: var(--color-primary);
+    color: var(--color-text);
   }
 
   .header-grid {
