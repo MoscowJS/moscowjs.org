@@ -246,11 +246,13 @@ test('supports email sign-in, account creation, and redirects to /', async () =>
     assert.equal(h.calls.signInWithEmailAndPassword[0].password, 'secret123')
     assert.deepEqual(h.calls.navigate, ['/'])
 
-    // Switch to register mode
+    // Switch to register mode (focus must remain on the mode button, not move to emailInput)
     const registerBtn = h.document.querySelector('[data-mode-btn="register"]')
+    registerBtn.focus()
     registerBtn.click()
     assert.equal(registerBtn.getAttribute('aria-pressed'), 'true')
     assert.equal(passwordInput.getAttribute('autocomplete'), 'new-password')
+    assert.equal(h.document.activeElement, registerBtn)
 
     emailInput.value = 'new@moscowjs.org'
     passwordInput.value = 'newpass123'
@@ -268,18 +270,24 @@ test('supports email sign-in, account creation, and redirects to /', async () =>
   }
 })
 
-test('supports password reset with languageCode = "ru" and displays Russian status confirmation', async () => {
+test('supports password reset with languageCode = "ru", displays Russian status confirmation, and restores focus on close', async () => {
   const h = setupHarness()
   try {
     h.triggerAuthState(null)
 
+    const loginForm = h.document.querySelector('[data-login-form]')
+    const emailInput = h.document.querySelector('[data-login-email]')
     const openReset = h.document.querySelector('[data-open-reset]')
+    const closeReset = h.document.querySelector('[data-close-reset]')
     const resetForm = h.document.querySelector('[data-reset-form]')
     const resetEmail = h.document.querySelector('[data-reset-email]')
     const feedback = h.document.querySelector('[data-login-feedback]')
 
+    assert.equal(feedback.hasAttribute('hidden'), false)
+
     openReset.click()
     assert.equal(resetForm.hidden, false)
+    assert.equal(h.document.activeElement, resetEmail)
 
     resetEmail.value = 'forgot@moscowjs.org'
     h.submitForm(resetForm)
@@ -290,8 +298,17 @@ test('supports password reset with languageCode = "ru" and displays Russian stat
       languageCode: 'ru',
       email: 'forgot@moscowjs.org',
     })
+    assert.equal(feedback.hasAttribute('hidden'), false)
     assert.equal(feedback.hidden, false)
     assert.match(feedback.textContent, /forgot@moscowjs\.org/)
+
+    closeReset.focus()
+    closeReset.click()
+    assert.equal(resetForm.hidden, true)
+    assert.equal(loginForm.hidden, false)
+    assert.equal(h.document.activeElement, emailInput)
+    assert.equal(feedback.hasAttribute('hidden'), false)
+    assert.equal(feedback.textContent, '')
   } finally {
     h.teardown()
   }
@@ -436,32 +453,44 @@ test('announces validation and Firebase errors in role="alert" and toggles passw
 
     // Password toggle
     assert.equal(passwordInput.type, 'password')
-    assert.equal(toggleBtn.getAttribute('aria-pressed'), 'false')
+    assert.equal(toggleBtn.hasAttribute('aria-pressed'), false)
+    assert.equal(toggleBtn.getAttribute('aria-label'), 'Показать пароль')
+    assert.equal(toggleBtn.textContent.trim(), 'Показать')
     toggleBtn.click()
     assert.equal(passwordInput.type, 'text')
-    assert.equal(toggleBtn.getAttribute('aria-pressed'), 'true')
+    assert.equal(toggleBtn.hasAttribute('aria-pressed'), false)
     assert.equal(toggleBtn.getAttribute('aria-label'), 'Скрыть пароль')
+    assert.equal(toggleBtn.textContent.trim(), 'Скрыть')
     toggleBtn.click()
     assert.equal(passwordInput.type, 'password')
-    assert.equal(toggleBtn.getAttribute('aria-pressed'), 'false')
+    assert.equal(toggleBtn.hasAttribute('aria-pressed'), false)
+    assert.equal(toggleBtn.getAttribute('aria-label'), 'Показать пароль')
+    assert.equal(toggleBtn.textContent.trim(), 'Показать')
 
     // Validation error on invalid email
+    assert.equal(errorEl.hasAttribute('hidden'), false)
     emailInput.value = 'not-an-email'
     passwordInput.value = '123456'
     h.submitForm(form)
     await flush()
+    assert.equal(errorEl.hasAttribute('hidden'), false)
     assert.equal(errorEl.hidden, false)
     assert.equal(errorEl.getAttribute('role'), 'alert')
     assert.match(errorEl.textContent, /корректный адрес электронной почты/i)
     assert.equal(emailInput.getAttribute('aria-invalid'), 'true')
+    assert.equal(emailInput.getAttribute('aria-describedby'), 'login-error')
+    assert.equal(h.document.activeElement, emailInput)
 
-    // Firebase error announced in role="alert"
+    // Firebase error announced in role="alert" and prior field error cleared
     emailInput.value = 'user@moscowjs.org'
     passwordInput.value = 'wrongpass'
     h.submitForm(form)
     await flush()
+    assert.equal(errorEl.hasAttribute('hidden'), false)
     assert.equal(errorEl.hidden, false)
     assert.equal(errorEl.textContent, 'Неверный пароль.')
+    assert.equal(emailInput.hasAttribute('aria-invalid'), false)
+    assert.equal(emailInput.hasAttribute('aria-describedby'), false)
     assert.deepEqual(h.calls.navigate, [])
   } finally {
     h.teardown()

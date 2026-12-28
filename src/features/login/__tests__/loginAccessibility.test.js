@@ -86,11 +86,19 @@ test('login.astro renders native Russian semantic form controls, autocomplete, /
 
     const errorEl = document.querySelector('[data-login-error]')
     assert.ok(errorEl, 'expected error alert element')
+    assert.equal(errorEl.getAttribute('id'), 'login-error')
     assert.equal(errorEl.getAttribute('role'), 'alert')
+    assert.equal(errorEl.getAttribute('aria-live'), 'assertive')
+    assert.equal(errorEl.getAttribute('aria-atomic'), 'true')
+    assert.equal(errorEl.hasAttribute('hidden'), false)
 
     const feedbackEl = document.querySelector('[data-login-feedback]')
     assert.ok(feedbackEl, 'expected feedback status element')
+    assert.equal(feedbackEl.getAttribute('id'), 'login-feedback')
     assert.equal(feedbackEl.getAttribute('role'), 'status')
+    assert.equal(feedbackEl.getAttribute('aria-live'), 'polite')
+    assert.equal(feedbackEl.getAttribute('aria-atomic'), 'true')
+    assert.equal(feedbackEl.hasAttribute('hidden'), false)
 
     const emailInput = document.querySelector('#login-email')
     const emailLabel = document.querySelector('label[for="login-email"]')
@@ -121,7 +129,7 @@ test('login.astro renders native Russian semantic form controls, autocomplete, /
     assert.ok(passwordToggle, 'expected native password visibility toggle')
     assert.equal(passwordToggle.tagName, 'BUTTON')
     assert.equal(passwordToggle.getAttribute('type'), 'button')
-    assert.equal(passwordToggle.getAttribute('aria-pressed'), 'false')
+    assert.equal(passwordToggle.hasAttribute('aria-pressed'), false)
     assert.equal(passwordToggle.getAttribute('aria-label'), 'Показать пароль')
 
     const guestButton = document.querySelector('[data-guest-signin]')
@@ -156,6 +164,23 @@ test('login.astro styles satisfy WCAG 2.2 AA contrast, focus rings, underlined l
   assert.match(
     normalized,
     /@media\s*\(forced-colors:\s*active\)\s*\{[^}]*outline:\s*var\(--focus-ring-width\b[^;]*\)\s+solid\s+Highlight\b[^}]*box-shadow:\s*none\b/i
+  )
+
+  // Verify empty live regions collapse visually without removing them from the accessibility tree
+  const emptyLiveRegionRule = normalized.match(
+    /\.login-alert:empty\s*,\s*\.login-feedback:empty\s*\{([^}]*)\}/i
+  )
+  assert.ok(
+    emptyLiveRegionRule,
+    'expected .login-alert:empty, .login-feedback:empty rule'
+  )
+  assert.match(emptyLiveRegionRule[1], /margin\s*:\s*0\b/i)
+  assert.match(emptyLiveRegionRule[1], /padding\s*:\s*0\b/i)
+  assert.match(emptyLiveRegionRule[1], /border-width\s*:\s*0\b/i)
+  assert.doesNotMatch(
+    emptyLiveRegionRule[1],
+    /display\s*:\s*none|visibility\s*:\s*hidden/i,
+    'empty live regions must not use display: none or visibility: hidden'
   )
 
   // Verify underlined links (SC 1.4.1) and minimum 24px target sizes (SC 2.5.8)
