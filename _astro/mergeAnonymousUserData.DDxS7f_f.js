@@ -1,0 +1,1 @@
+import{a as e,c as t,n,t as r}from"./database.UkQK9tDU.js";var i=async({anonymousUid:i,signInTarget:a,deleteAnonymousUser:o})=>{let s=r(),c=(await n(e(s,`users/${i}`))).val(),l=await a();c!=null&&l&&await t(e(s,`users/${l}`),c),await o()};export{i as mergeAnonymousUserData};
