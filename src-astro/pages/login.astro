@@ -37,8 +37,20 @@ import BaseLayout from '../layouts/BaseLayout.astro'
       </button>
     </div>
 
-    <p class="login-alert" data-login-error role="alert" hidden></p>
-    <p class="login-feedback" data-login-feedback role="status" hidden></p>
+    <p
+      id="login-error"
+      class="login-alert"
+      data-login-error
+      role="alert"
+      aria-live="assertive"
+      aria-atomic="true"></p>
+    <p
+      id="login-feedback"
+      class="login-feedback"
+      data-login-feedback
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"></p>
 
     <form class="login-form" data-login-form novalidate>
       <div class="field">
@@ -71,7 +83,6 @@ import BaseLayout from '../layouts/BaseLayout.astro'
             class="password-toggle"
             data-password-toggle
             aria-label="Показать пароль"
-            aria-pressed="false"
           >
             Показать
           </button>
@@ -241,6 +252,13 @@ import BaseLayout from '../layouts/BaseLayout.astro'
     color: var(--login-feedback-text);
     background: var(--login-feedback-bg);
     border: 1px solid var(--login-feedback-border);
+  }
+
+  .login-alert:empty,
+  .login-feedback:empty {
+    margin: 0;
+    padding: 0;
+    border-width: 0;
   }
 
   .login-form {

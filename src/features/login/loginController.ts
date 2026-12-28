@@ -169,30 +169,30 @@ export const initLoginPage = (
 
   const clearMessages = () => {
     errorEl.textContent = ''
-    errorEl.hidden = true
     feedbackEl.textContent = ''
-    feedbackEl.hidden = true
     emailInput.removeAttribute('aria-invalid')
+    emailInput.removeAttribute('aria-describedby')
     passwordInput.removeAttribute('aria-invalid')
+    passwordInput.removeAttribute('aria-describedby')
     resetEmailInput.removeAttribute('aria-invalid')
+    resetEmailInput.removeAttribute('aria-describedby')
   }
 
   const showError = (message: string, invalidField?: HTMLInputElement) => {
     feedbackEl.textContent = ''
-    feedbackEl.hidden = true
     errorEl.textContent = message
-    errorEl.hidden = false
     if (invalidField) {
       invalidField.setAttribute('aria-invalid', 'true')
+      if (errorEl.id) {
+        invalidField.setAttribute('aria-describedby', errorEl.id)
+      }
       invalidField.focus()
     }
   }
 
   const showFeedback = (message: string) => {
     errorEl.textContent = ''
-    errorEl.hidden = true
     feedbackEl.textContent = message
-    feedbackEl.hidden = false
   }
 
   const setBusy = (nextBusy: boolean) => {
@@ -215,6 +215,7 @@ export const initLoginPage = (
   }
 
   const setMode = (nextMode: AuthMode) => {
+    const wasReset = mode === 'reset'
     mode = nextMode
     clearMessages()
 
@@ -247,13 +248,16 @@ export const initLoginPage = (
       const btnMode = btn.getAttribute('data-mode-btn')
       btn.setAttribute('aria-pressed', btnMode === nextMode ? 'true' : 'false')
     })
+
+    if (wasReset) {
+      emailInput.focus()
+    }
   }
 
   const handlePasswordToggle = () => {
     if (!passwordToggle) return
     const nextVisible = passwordInput.type === 'password'
     passwordInput.type = nextVisible ? 'text' : 'password'
-    passwordToggle.setAttribute('aria-pressed', nextVisible ? 'true' : 'false')
     passwordToggle.setAttribute(
       'aria-label',
       nextVisible ? 'Скрыть пароль' : 'Показать пароль'
