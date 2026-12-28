@@ -79,9 +79,7 @@ export type MeetupSummary = Pick<
 >
 
 export type MeetupDetailSpeaker = Pick<
-  Speaker<
-    Pick<Talk<never, never, Pick<Paper, 'title'>>, 'id' | 'company' | 'paper'>
-  >,
+  Speaker<Pick<Talk, 'company'>>,
   'id' | 'name' | 'photo' | 'talks'
 >
 
@@ -100,7 +98,7 @@ export type MeetupDetailTalk = Pick<
 export type MeetupDetail = Pick<
   Meetup<
     MeetupDetailTalk,
-    Pick<Venue, 'id' | 'name' | 'slug'>,
+    never,
     Pick<Company, 'id' | 'name' | 'slug'>,
     Pick<Partner, 'id' | 'name' | 'link' | 'description'>
   >,
@@ -120,7 +118,6 @@ export type MeetupDetail = Pick<
   | 'stream_link'
   | 'video_link'
   | 'talks'
-  | 'venue'
   | 'companies'
   | 'partners'
 >
@@ -234,13 +231,8 @@ export const MEETUP_DETAIL_FIELDS = [
   'talks.record',
   'talks.speakers.persons_id.id',
   'talks.speakers.persons_id.name',
-  'talks.speakers.persons_id.talks.talks_id.id',
   'talks.speakers.persons_id.talks.talks_id.company',
-  'talks.speakers.persons_id.talks.talks_id.paper.title',
-  ...directusPhotoFields('talks.speakers.persons_id.photo'),
-  'venue.id',
-  'venue.name',
-  'venue.slug',
+  'talks.speakers.persons_id.photo',
   'companies.companies_id.id',
   'companies.companies_id.name',
   'companies.companies_id.slug',

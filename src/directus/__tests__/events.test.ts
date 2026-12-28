@@ -201,14 +201,8 @@ describe('Events migration routes and Directus queries', () => {
                       persons_id: {
                         id: 's1',
                         name: 'Иван Петров',
-                        photo: {
-                          id: 'photo-1',
-                          filename_download: 'ivan.jpg',
-                          type: 'image/jpeg',
-                          width: 400,
-                          height: 400,
-                        },
-                        talks: [],
+                        photo: 'photo-1',
+                        talks: [{ talks_id: { company: 'Яндекс' } }],
                       },
                     },
                   ],
